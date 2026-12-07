@@ -16,14 +16,25 @@ function cloneDefaultData() {
   return JSON.parse(JSON.stringify(initialTournamentData));
 }
 
+export function getStorageModeLabel() {
+  if (isFirebaseConfigured) return 'Firebase Cloud';
+  return 'Local Demo';
+}
+
 /**
  * Chuẩn hóa dữ liệu đọc từ Firebase RTDB (vì Firebase bỏ qua mảng rỗng []).
  */
 export function normalizeTournamentData(raw) {
   const fallback = cloneDefaultData();
-  if (!raw || typeof raw !== 'object') {
+  if (!raw || typeof raw !== 'object' || Object.keys(raw).length === 0) {
     return fallback;
   }
+
+  const rawStage = raw.wheelState?.stage;
+  const stage =
+    rawStage === 'mythic_wheel' || rawStage === 'finished'
+      ? rawStage
+      : 'blind_bag';
 
   return {
     phase: raw.phase === 'stage2' ? 'stage2' : 'warmup',
@@ -35,6 +46,19 @@ export function normalizeTournamentData(raw) {
         ? raw.players
         : fallback.players,
     wheelState: {
+      stage,
+      blindBagDeck: Array.isArray(raw.wheelState?.blindBagDeck)
+        ? raw.wheelState.blindBagDeck
+        : fallback.wheelState.blindBagDeck,
+      blindBagHistory: Array.isArray(raw.wheelState?.blindBagHistory)
+        ? raw.wheelState.blindBagHistory
+        : [],
+      mythicStep: Number.isFinite(Number(raw.wheelState?.mythicStep))
+        ? Number(raw.wheelState.mythicStep)
+        : 0,
+      mythicHistory: Array.isArray(raw.wheelState?.mythicHistory)
+        ? raw.wheelState.mythicHistory
+        : [],
       currentTurn: raw.wheelState?.currentTurn ?? 1,
       smallPrizeDeck: Array.isArray(raw.wheelState?.smallPrizeDeck)
         ? raw.wheelState.smallPrizeDeck
@@ -76,7 +100,7 @@ function writeLocalTournamentData(data) {
 }
 
 /**
- * Lắng nghe dữ liệu giải đấu theo thời gian thực (Firebase hoặc Local BroadcastChannel).
+ * Lắng nghe dữ liệu giải đấu theo thời gian thực (Firebase RTDB hoặc Local BroadcastChannel).
  */
 export function subscribeTournamentData(onChange) {
   if (isFirebaseConfigured && db) {
@@ -117,7 +141,7 @@ export function subscribeTournamentData(onChange) {
 }
 
 /**
- * Lưu trạng thái giải đấu lên Realtime Database (hoặc Local Store khi dev).
+ * Lưu trạng thái giải đấu lên Firebase RTDB (hoặc Local Store khi dev).
  */
 export async function saveTournamentData(nextData) {
   const payload = normalizeTournamentData({

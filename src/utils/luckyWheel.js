@@ -1,4 +1,8 @@
-import { defaultSmallPrizePool } from '../data/mockData.js';
+import {
+  blindBagPool,
+  defaultSmallPrizePool,
+  mythicPrizeSequence,
+} from '../data/mockData.js';
 
 /**
  * Xáo trộn danh sách phần quà theo thuật toán Fisher-Yates.
@@ -70,7 +74,8 @@ export function getTurnMetadata(remainingCount, smallPrizeDeck = []) {
 export function resolveNextSpin(
   players = [],
   wheelState = {},
-  forcedRandomFn = Math.random
+  forcedRandomFn = Math.random,
+  preferredPrize = null
 ) {
   const safePlayers = Array.isArray(players) ? players.map((p) => ({ ...p })) : [];
   const eligible = getEligiblePlayers(safePlayers);
@@ -192,7 +197,13 @@ export function resolveNextSpin(
     if (smallPrizeDeck.length === 0) {
       smallPrizeDeck = shufflePrizes(defaultSmallPrizePool, forcedRandomFn);
     }
-    const prizeIndex = Math.floor(forcedRandomFn() * smallPrizeDeck.length);
+    const preferredIndex = preferredPrize
+      ? smallPrizeDeck.indexOf(preferredPrize)
+      : -1;
+    const prizeIndex =
+      preferredIndex !== -1
+        ? preferredIndex
+        : Math.floor(forcedRandomFn() * smallPrizeDeck.length);
     selectedPrize = smallPrizeDeck.splice(prizeIndex, 1)[0];
   }
 
@@ -226,5 +237,212 @@ export function resolveNextSpin(
     },
     winners: [entry],
     finished: false,
+  };
+}
+
+/**
+ * Lấy danh sách người chơi chưa mở rương Túi Mù ở Giai đoạn 1.
+ */
+export function getBlindBagEligiblePlayers(players = [], wheelState = {}) {
+  const safePlayers = Array.isArray(players) ? players : [];
+  const rolledIds = new Set(
+    (Array.isArray(wheelState?.blindBagHistory)
+      ? wheelState.blindBagHistory
+      : []
+    ).map((entry) => entry.playerId)
+  );
+  return safePlayers.filter((player) => !rolledIds.has(player.id));
+}
+
+/**
+ * Xử lý 1 lần bấm "Roll 1x" ở Giai đoạn 1 - Túi Mù (Banner Tiêu Chuẩn):
+ * - Rút ngẫu nhiên 1 món từ Pool 1 (blindBagDeck).
+ * - Ghi nhận vào blindBagHistory & history chung, KHÔNG loại người chơi khỏi Giai đoạn 2.
+ */
+export function resolveBlindBagRoll(
+  players = [],
+  wheelState = {},
+  targetPlayerId = null,
+  forcedRandomFn = Math.random
+) {
+  const safePlayers = Array.isArray(players) ? players.map((p) => ({ ...p })) : [];
+  const eligible = getBlindBagEligiblePlayers(safePlayers, wheelState);
+  const existingBlindHistory = Array.isArray(wheelState?.blindBagHistory)
+    ? [...wheelState.blindBagHistory]
+    : [];
+  const existingHistory = Array.isArray(wheelState?.history)
+    ? [...wheelState.history]
+    : [];
+
+  if (eligible.length === 0) {
+    return {
+      players: safePlayers,
+      wheelState: {
+        ...wheelState,
+        blindBagHistory: existingBlindHistory,
+        history: existingHistory,
+      },
+      winner: null,
+      stage1Completed: true,
+    };
+  }
+
+  const targetPlayer =
+    (targetPlayerId !== null &&
+      eligible.find((p) => String(p.id) === String(targetPlayerId))) ||
+    eligible[0];
+
+  let deck =
+    Array.isArray(wheelState?.blindBagDeck) && wheelState.blindBagDeck.length > 0
+      ? [...wheelState.blindBagDeck]
+      : shufflePrizes(blindBagPool, forcedRandomFn);
+
+  const prizeIndex = Math.floor(forcedRandomFn() * deck.length);
+  const selectedPrize = deck.splice(prizeIndex, 1)[0];
+
+  const turn = existingBlindHistory.length + 1;
+  const entry = {
+    turn,
+    stage: 'blind_bag',
+    playerId: targetPlayer.id,
+    playerName: targetPlayer.name,
+    teamName: targetPlayer.teamName,
+    prize: selectedPrize,
+    timestamp: new Date().toISOString(),
+  };
+
+  const nextBlindHistory = [...existingBlindHistory, entry];
+  const remainingAfter = eligible.length - 1;
+
+  return {
+    players: safePlayers,
+    wheelState: {
+      ...wheelState,
+      stage: wheelState?.stage || 'blind_bag',
+      blindBagDeck: deck,
+      blindBagHistory: nextBlindHistory,
+      currentPrize: selectedPrize,
+      lastWinnerIds: [targetPlayer.id],
+      history: [...existingHistory, entry],
+    },
+    winner: entry,
+    stage1Completed: remainingAfter === 0,
+  };
+}
+
+/**
+ * Lấy danh sách người chơi còn trong Vòng Xoay Thần Thoại (Giai đoạn 2: 12 -> 11 -> 10).
+ */
+export function getMythicEligiblePlayers(players = [], wheelState = {}) {
+  const safePlayers = Array.isArray(players) ? players : [];
+  const wonIds = new Set(
+    (Array.isArray(wheelState?.mythicHistory)
+      ? wheelState.mythicHistory
+      : []
+    ).map((entry) => entry.playerId)
+  );
+  return safePlayers.filter((player) => !wonIds.has(player.id));
+}
+
+/**
+ * Lấy món quà Thần Thoại hiện tại theo thứ tự đếm ngược (Giải Ba -> Giải Nhì -> Độc Đắc).
+ */
+export function getCurrentMythicPrize(wheelState = {}) {
+  const step = Number.isFinite(Number(wheelState?.mythicStep))
+    ? Number(wheelState.mythicStep)
+    : 0;
+  return mythicPrizeSequence[step] ?? null;
+}
+
+/**
+ * Xử lý 1 lần bấm quay ở Giai đoạn 2 - Banner Thần Thoại (đếm ngược 3 món giá trị nhất):
+ * - Quay vòng xoay cho món quà hiện tại (rank 3 -> rank 2 -> rank 1).
+ * - Trúng ai gọi tên người đó lên nhận món hiện tại và loại khỏi lượt quay Thần Thoại tiếp theo.
+ */
+export function resolveMythicWheelSpin(
+  players = [],
+  wheelState = {},
+  forcedRandomFn = Math.random
+) {
+  const safePlayers = Array.isArray(players) ? players.map((p) => ({ ...p })) : [];
+  const eligible = getMythicEligiblePlayers(safePlayers, wheelState);
+  const currentStep = Number.isFinite(Number(wheelState?.mythicStep))
+    ? Number(wheelState.mythicStep)
+    : 0;
+  const currentPrize = mythicPrizeSequence[currentStep] ?? null;
+  const existingMythicHistory = Array.isArray(wheelState?.mythicHistory)
+    ? [...wheelState.mythicHistory]
+    : [];
+  const existingHistory = Array.isArray(wheelState?.history)
+    ? [...wheelState.history]
+    : [];
+
+  if (!currentPrize || eligible.length === 0) {
+    return {
+      players: safePlayers,
+      wheelState: {
+        ...wheelState,
+        stage: 'finished',
+        activeStatus: 'finished',
+        mythicHistory: existingMythicHistory,
+        history: existingHistory,
+      },
+      winner: null,
+      finished: true,
+    };
+  }
+
+  const winnerIndex = Math.floor(forcedRandomFn() * eligible.length);
+  const winner = eligible[winnerIndex];
+
+  const turn = existingMythicHistory.length + 1;
+  const entry = {
+    turn,
+    stage: 'mythic_wheel',
+    rank: currentPrize.rank,
+    badge: currentPrize.badge,
+    playerId: winner.id,
+    playerName: winner.name,
+    teamName: winner.teamName,
+    prize: currentPrize.name,
+    timestamp: new Date().toISOString(),
+  };
+
+  const nextStep = currentStep + 1;
+  const finished = nextStep >= mythicPrizeSequence.length;
+
+  return {
+    players: safePlayers,
+    wheelState: {
+      ...wheelState,
+      stage: finished ? 'finished' : 'mythic_wheel',
+      mythicStep: nextStep,
+      mythicHistory: [...existingMythicHistory, entry],
+      activeStatus: finished ? 'finished' : 'idle',
+      currentPrize: currentPrize.name,
+      lastWinnerIds: [winner.id],
+      history: [...existingHistory, entry],
+    },
+    winner: entry,
+    finished,
+  };
+}
+
+/**
+ * Tạo trạng thái vòng quay mới cho lượt Reset của BTC (cả Giai đoạn 1 Túi Mù & Giai đoạn 2 Thần Thoại).
+ */
+export function createResetWheelState(randomFn = Math.random) {
+  return {
+    stage: 'blind_bag',
+    blindBagDeck: shufflePrizes(blindBagPool, randomFn),
+    blindBagHistory: [],
+    mythicStep: 0,
+    mythicHistory: [],
+    currentTurn: 1,
+    smallPrizeDeck: shufflePrizes(defaultSmallPrizePool, randomFn),
+    activeStatus: 'idle',
+    currentPrize: null,
+    lastWinnerIds: [],
+    history: [],
   };
 }

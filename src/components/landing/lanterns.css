@@ -1,0 +1,40 @@
+.tyhb-lantern-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  overflow: hidden;
+  contain: strict;
+}
+
+.tyhb-lantern-layer--paused .tyhb-lantern-item {
+  animation-play-state: paused;
+}
+
+.tyhb-lantern-item {
+  position: absolute;
+  top: -48px;
+  width: auto;
+  height: var(--lh, 18px);
+  opacity: var(--la, 0.65);
+  will-change: transform;
+  animation: tyhb-lantern-fall var(--ld, 24s) linear var(--ldl, 0s) infinite;
+}
+
+@keyframes tyhb-lantern-fall {
+  0% {
+    transform: translate3d(0, -6vh, 0) rotate(-4deg);
+  }
+  50% {
+    transform: translate3d(var(--lx, 18px), 56vh, 0) rotate(5deg);
+  }
+  100% {
+    transform: translate3d(calc(var(--lx, 18px) * -0.5), 114vh, 0) rotate(-4deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tyhb-lantern-layer {
+    display: none;
+  }
+}
