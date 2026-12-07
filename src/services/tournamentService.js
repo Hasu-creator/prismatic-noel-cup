@@ -178,7 +178,7 @@ export function downloadBackupJson(data) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = `prismatic-noel-backup-${stamp}.json`;
+  link.download = `thinh-yen-hop-bich-backup-${stamp}.json`;
   document.body.appendChild(link);
   link.click();
   link.remove();
@@ -192,7 +192,7 @@ export async function parseBackupJsonFile(file) {
   const text = await file.text();
   const parsed = JSON.parse(text);
   if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.teams)) {
-    throw new Error('File backup không đúng định dạng giải đấu PRISMATIC NOEL.');
+    throw new Error('File backup không đúng định dạng giải đấu Thịnh Yến Hợp Bích.');
   }
   return normalizeTournamentData(parsed);
 }

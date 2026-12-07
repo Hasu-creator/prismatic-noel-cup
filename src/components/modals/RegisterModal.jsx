@@ -47,10 +47,10 @@ export default function RegisterModal({ isOpen, onClose }) {
               id="register-modal-title"
               className="font-['Display',serif] text-lg font-bold text-[#fbefd2]"
             >
-              Đăng ký DOUBLE UP CUP 2026
+              Đăng ký Thịnh Yến Hợp Bích 2026
             </h2>
             <p className="text-xs font-medium text-[#e9c27a]/85">
-              Thịnh Yến Hợp Bích · Biểu mẫu Ban Tổ Chức
+              Double Up 2v2 · Biểu mẫu Ban Tổ Chức
             </p>
           </div>
         </div>

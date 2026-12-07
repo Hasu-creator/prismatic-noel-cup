@@ -1701,10 +1701,10 @@ export default function LuckyWheel() {
                 <TftMarkSvg className="h-10 w-auto shrink-0" />
                 <div>
                   <h2 className="font-['Display',serif] text-base font-bold tracking-wider text-[#fbefd2]">
-                    DOUBLE UP CUP
+                    THỊNH YẾN HỢP BÍCH
                   </h2>
                   <p className="text-xs text-[#e9c27a]/85">
-                    Thịnh Yến Hợp Bích 2026
+                    Giải đấu Double Up 2026
                   </p>
                 </div>
               </div>

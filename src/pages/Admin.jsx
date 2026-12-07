@@ -303,7 +303,7 @@ export default function Admin() {
           <div className="flex items-center gap-2">
             <ShieldCheck className="h-5 w-5 text-cyan-400" />
             <h1 className="text-xl font-bold text-white">
-              Bảng Điều Khiển BTC — PRISMATIC NOEL
+              Bảng Điều Khiển BTC — THỊNH YẾN HỢP BÍCH
             </h1>
           </div>
           <p className="mt-1 text-xs text-slate-400">
@@ -480,7 +480,7 @@ export default function Admin() {
                   <th className="py-2 pr-3">#</th>
                   <th className="py-2 pr-3">Đội</th>
                   <th className="py-2 pr-3 text-right">Warm up</th>
-                  <th className="py-2 pr-3 text-right">Hạt giống</th>
+                  <th className="py-2 pr-3 text-right">Điểm khởi đầu</th>
                   <th className="py-2 pr-3 text-right">Tổng Chặng 2</th>
                   <th className="py-2 text-right">Trạng thái</th>
                 </tr>

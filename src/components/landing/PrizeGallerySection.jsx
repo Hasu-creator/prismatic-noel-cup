@@ -6,8 +6,8 @@ function PrizeCardArt({ card }) {
   if (card.artType === 'duo-img') {
     return (
       <div className="art duo">
-        <img src={card.image} alt="" />
-        <img src={card.image} alt={card.alt} />
+        <img src={card.image} alt="" decoding="async" draggable={false} />
+        <img src={card.image} alt={card.alt} decoding="async" draggable={false} />
       </div>
     );
   }
@@ -15,8 +15,8 @@ function PrizeCardArt({ card }) {
   if (card.artType === 'duo-pk') {
     return (
       <div className="art duo pk">
-        <img src={card.image} alt="" />
-        <img src={card.image} alt={card.alt} />
+        <img src={card.image} alt="" decoding="async" draggable={false} />
+        <img src={card.image} alt={card.alt} decoding="async" draggable={false} />
       </div>
     );
   }
@@ -52,7 +52,7 @@ function PrizeCardArt({ card }) {
 
   return (
     <div className="art">
-      <img src={card.image} alt={card.alt} />
+      <img src={card.image} alt={card.alt} decoding="async" draggable={false} />
     </div>
   );
 }
@@ -195,6 +195,9 @@ function StandardCard({ card, isClone }) {
 export default function PrizeGallerySection() {
   const galleryRef = useRef(null);
   const idleRef = useRef(Date.now());
+  const stepRef = useRef(270);
+  const widthRef = useRef(0);
+  const activeIdxRef = useRef(-1);
   const cardsCount = PRIZE_CARDS.length;
 
   const loopedCards = useMemo(
@@ -210,89 +213,185 @@ export default function PrizeGallerySection() {
     []
   );
 
-  const getStep = useCallback(() => {
+  const go = useCallback((dir) => {
     const g = galleryRef.current;
-    if (!g) return 270;
-    const cards = g.querySelectorAll('.pcard');
-    if (cards.length < 2) return 270;
-    const step = cards[1].getBoundingClientRect().left - cards[0].getBoundingClientRect().left;
-    return step > 0 ? step : 270;
+    if (!g) return;
+    const step = stepRef.current || 270;
+    const idx = Math.round(g.scrollLeft / step);
+    g.scrollTo({ left: (idx + dir) * step, behavior: 'smooth' });
   }, []);
-
-  const go = useCallback(
-    (dir) => {
-      const g = galleryRef.current;
-      if (!g) return;
-      const step = getStep();
-      const idx = Math.round(g.scrollLeft / step);
-      g.scrollTo({ left: (idx + dir) * step, behavior: 'smooth' });
-    },
-    [getStep]
-  );
 
   useEffect(() => {
     const g = galleryRef.current;
     if (!g) return undefined;
 
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const supportsViewTimeline =
+      typeof CSS !== 'undefined' && Boolean(CSS.supports?.('animation-timeline: view(inline)'));
+    const supportsScrollEnd = 'onscrollend' in window;
     const cards = [...g.querySelectorAll('.pcard')];
     const n = cardsCount;
 
-    const idx = () => Math.round(g.scrollLeft / getStep());
-
-    const jump = (i) => {
-      g.style.scrollSnapType = 'none';
-      g.scrollLeft = i * getStep();
-      void g.offsetWidth;
-      g.style.scrollSnapType = '';
+    const measureMetrics = () => {
+      if (cards.length >= 2) {
+        const step = cards[1].offsetLeft - cards[0].offsetLeft;
+        stepRef.current = step > 0 ? step : 270;
+      }
+      widthRef.current = g.clientWidth;
     };
 
-    const depth = () => {
-      const r = g.getBoundingClientRect();
-      const c = r.left + r.width / 2;
-      // Pure read pass first to prevent layout thrashing
-      const rects = cards.map((el) => el.getBoundingClientRect());
-      // Pure write pass
-      cards.forEach((el, idxCard) => {
-        const b = rects[idxCard];
-        const d = (b.left + b.width / 2 - c) / Math.max(1, b.width);
-        const absD = Math.abs(d);
-        const isNear = absD <= 1.8;
-        el.classList.toggle('is-near', isNear);
-        const a = Math.min(absD, 1.6);
-        el.style.transform = reduce
-          ? ''
-          : `translate3d(0, ${a * 18}px, 0) scale(${1 - a * 0.1})`;
-        el.style.opacity = String(1 - a * 0.28);
-        el.style.zIndex = String(10 - Math.round(a * 3));
+    const idx = () => Math.round(g.scrollLeft / stepRef.current);
+
+    let snapRestoreRaf = 0;
+    let lastScrollLeft = -1;
+
+    const jump = (i) => {
+      if (snapRestoreRaf) {
+        cancelAnimationFrame(snapRestoreRaf);
+        snapRestoreRaf = 0;
+      }
+      g.style.scrollSnapType = 'none';
+      g.scrollLeft = i * stepRef.current;
+      lastScrollLeft = g.scrollLeft;
+      snapRestoreRaf = requestAnimationFrame(() => {
+        snapRestoreRaf = 0;
+        g.style.scrollSnapType = '';
       });
     };
 
-    let gt = false;
-    let rafScroll = 0;
-    let settleTimer = 0;
-    let vis = false;
-
-    const onScroll = () => {
-      if (!gt) {
-        gt = true;
-        rafScroll = requestAnimationFrame(() => {
-          gt = false;
-          depth();
-        });
+    const updateActive = (nextIdx) => {
+      const clamped = Math.max(0, Math.min(cards.length - 1, nextIdx));
+      if (clamped === activeIdxRef.current) return;
+      if (activeIdxRef.current >= 0 && cards[activeIdxRef.current]) {
+        cards[activeIdxRef.current].classList.remove('is-active');
       }
-      clearTimeout(settleTimer);
-      settleTimer = window.setTimeout(() => {
-        const i = idx();
-        if (i < n) jump(i + n);
-        else if (i >= 2 * n) jump(i - n);
-        depth();
-      }, 140);
+      if (cards[clamped]) {
+        cards[clamped].classList.add('is-active');
+      }
+      activeIdxRef.current = clamped;
     };
 
-    const onResize = () => {
-      jump(n + (((idx() % n) + n) % n));
-      depth();
+    const cardCache = cards.map(() => ({ transform: '', opacity: '', willChange: '' }));
+    let prevStart = 0;
+    let prevEnd = cards.length - 1;
+
+    const writeCardStyle = (el, cache, transform, opacity, willChange) => {
+      if (cache.transform !== transform) {
+        cache.transform = transform;
+        el.style.transform = transform;
+      }
+      if (cache.opacity !== opacity) {
+        cache.opacity = opacity;
+        el.style.opacity = opacity;
+      }
+      if (cache.willChange !== willChange) {
+        cache.willChange = willChange;
+        el.style.willChange = willChange;
+      }
+    };
+
+    const depth = (forceAll = false) => {
+      const step = stepRef.current || 270;
+      const centerPos = g.scrollLeft / step;
+      const centerIdx = Math.round(centerPos);
+      updateActive(centerIdx);
+
+      if (supportsViewTimeline || reduce) return;
+
+      const halfSpan = Math.ceil((widthRef.current || g.clientWidth) / step / 2) + 2;
+      const start = Math.max(0, centerIdx - halfSpan);
+      const end = Math.min(cards.length - 1, centerIdx + halfSpan);
+      const offTransform = 'translate3d(0, 38px, 0) scale(0.78)';
+      const offOpacity = '0.25';
+
+      if (forceAll) {
+        for (let k = 0; k < start; k += 1) {
+          writeCardStyle(cards[k], cardCache[k], offTransform, offOpacity, '');
+        }
+        for (let k = end + 1; k < cards.length; k += 1) {
+          writeCardStyle(cards[k], cardCache[k], offTransform, offOpacity, '');
+        }
+      } else {
+        for (let k = prevStart; k < start && k <= prevEnd; k += 1) {
+          writeCardStyle(cards[k], cardCache[k], offTransform, offOpacity, '');
+        }
+        for (let k = Math.max(prevStart, end + 1); k <= prevEnd; k += 1) {
+          writeCardStyle(cards[k], cardCache[k], offTransform, offOpacity, '');
+        }
+      }
+
+      for (let k = start; k <= end; k += 1) {
+        const absD = Math.abs(k - centerPos);
+        const y = +(Math.min(absD, 2.7) * 14).toFixed(2);
+        const sc = +Math.max(0.78, 1 - Math.min(absD, 2.5) * 0.088).toFixed(4);
+        const op = +Math.max(0.25, 1 - absD * 0.24).toFixed(3);
+        writeCardStyle(
+          cards[k],
+          cardCache[k],
+          `translate3d(0, ${y}px, 0) scale(${sc})`,
+          String(op),
+          'transform, opacity'
+        );
+      }
+
+      prevStart = start;
+      prevEnd = end;
+    };
+
+    let settleTimer = 0;
+    let dragResetTimer = 0;
+    let vis = false;
+    let isTouchInteracting = false;
+    let isMouseDown = false;
+    let isMouseDragging = false;
+    let didDrag = false;
+    let pendingSettle = false;
+    let dragStartX = 0;
+    let dragStartScroll = 0;
+    let lastPointerX = 0;
+    let lastPointerTime = 0;
+    let velocity = 0;
+
+    const isInteracting = () => isTouchInteracting || isMouseDown;
+
+    const settleLoop = () => {
+      if (isInteracting()) {
+        pendingSettle = true;
+        return;
+      }
+      pendingSettle = false;
+      const i = idx();
+      if (i < n || i >= 2 * n) {
+        const wrapped = n + (((i % n) + n) % n);
+        jump(wrapped);
+        depth(true);
+      }
+    };
+
+    const onScroll = () => {
+      const sl = g.scrollLeft;
+      if (sl !== lastScrollLeft) {
+        lastScrollLeft = sl;
+        depth();
+      }
+      if (!supportsScrollEnd) {
+        clearTimeout(settleTimer);
+        settleTimer = window.setTimeout(settleLoop, 180);
+      }
+    };
+
+    const onScrollEnd = () => {
+      settleLoop();
+    };
+
+    const handleResize = () => {
+      const prevWidth = widthRef.current;
+      const prevStep = stepRef.current;
+      measureMetrics();
+      if (widthRef.current !== prevWidth || stepRef.current !== prevStep) {
+        jump(n + (((idx() % n) + n) % n));
+        depth(true);
+      }
     };
 
     const onKeyDown = (e) => {
@@ -309,25 +408,130 @@ export default function PrizeGallerySection() {
       idleRef.current = Date.now();
     };
 
+    const onTouchStart = () => {
+      isTouchInteracting = true;
+      markIdle();
+    };
+
+    const onTouchEnd = () => {
+      isTouchInteracting = false;
+      markIdle();
+      if (pendingSettle) {
+        pendingSettle = false;
+        clearTimeout(settleTimer);
+        settleTimer = window.setTimeout(settleLoop, 140);
+      }
+    };
+
+    const onPointerDown = (e) => {
+      markIdle();
+      if (e.pointerType !== 'mouse' || e.button !== 0) return;
+      isMouseDown = true;
+      isMouseDragging = false;
+      didDrag = false;
+      dragStartX = e.clientX;
+      dragStartScroll = g.scrollLeft;
+      lastPointerX = e.clientX;
+      lastPointerTime = performance.now();
+      velocity = 0;
+    };
+
+    const onPointerMove = (e) => {
+      if (!isMouseDown) return;
+      const dx = e.clientX - dragStartX;
+      if (!isMouseDragging) {
+        if (Math.abs(dx) <= 4) return;
+        isMouseDragging = true;
+        didDrag = true;
+        g.classList.add('is-dragging');
+        try {
+          g.setPointerCapture(e.pointerId);
+        } catch {
+          // Ignore capture failure on detached nodes
+        }
+      }
+      const now = performance.now();
+      const dt = now - lastPointerTime;
+      if (dt > 0) {
+        velocity = (e.clientX - lastPointerX) / dt;
+        lastPointerX = e.clientX;
+        lastPointerTime = now;
+      }
+      g.scrollLeft = dragStartScroll - dx;
+    };
+
+    const finishMouseDrag = (e) => {
+      if (!isMouseDown) return;
+      isMouseDown = false;
+      markIdle();
+      if (isMouseDragging) {
+        isMouseDragging = false;
+        g.classList.remove('is-dragging');
+        try {
+          if (g.hasPointerCapture?.(e.pointerId)) g.releasePointerCapture(e.pointerId);
+        } catch {
+          // Ignore release failure
+        }
+        const step = stepRef.current || 270;
+        const flingCards = Math.max(-2, Math.min(2, Math.round((-velocity * 180) / step)));
+        const currentIdx = Math.round(g.scrollLeft / step);
+        const targetIdx = Math.max(0, Math.min(cards.length - 1, currentIdx + flingCards));
+        g.scrollTo({ left: targetIdx * step, behavior: 'smooth' });
+        clearTimeout(dragResetTimer);
+        dragResetTimer = window.setTimeout(() => {
+          didDrag = false;
+        }, 0);
+        if (pendingSettle && !supportsScrollEnd) {
+          pendingSettle = false;
+          clearTimeout(settleTimer);
+          settleTimer = window.setTimeout(settleLoop, 180);
+        }
+      } else if (pendingSettle) {
+        pendingSettle = false;
+        clearTimeout(settleTimer);
+        settleTimer = window.setTimeout(settleLoop, 140);
+      }
+    };
+
     const cardListeners = cards.map((el, i) => {
       const onClick = () => {
+        if (didDrag) {
+          didDrag = false;
+          return;
+        }
         if (i !== idx()) {
-          g.scrollTo({ left: i * getStep(), behavior: 'smooth' });
+          g.scrollTo({ left: i * stepRef.current, behavior: 'smooth' });
         }
       };
       el.addEventListener('click', onClick);
       return () => el.removeEventListener('click', onClick);
     });
 
-    const idleEvents = ['pointerdown', 'touchstart', 'wheel', 'keydown'];
+    const idleEvents = ['wheel', 'keydown'];
     idleEvents.forEach((ev) => g.addEventListener(ev, markIdle, { passive: true }));
+    g.addEventListener('touchstart', onTouchStart, { passive: true });
+    g.addEventListener('touchend', onTouchEnd, { passive: true });
+    g.addEventListener('touchcancel', onTouchEnd, { passive: true });
+    g.addEventListener('pointerdown', onPointerDown);
+    g.addEventListener('pointermove', onPointerMove);
+    g.addEventListener('pointerup', finishMouseDrag);
+    g.addEventListener('pointercancel', finishMouseDrag);
     g.addEventListener('scroll', onScroll, { passive: true });
+    if (supportsScrollEnd) g.addEventListener('scrollend', onScrollEnd);
     g.addEventListener('keydown', onKeyDown);
-    window.addEventListener('resize', onResize);
+
+    let ro = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(handleResize);
+      ro.observe(g);
+    } else {
+      window.addEventListener('resize', handleResize);
+    }
 
     const initRaf = requestAnimationFrame(() => {
+      measureMetrics();
       jump(n);
-      depth();
+      depth(true);
     });
 
     const io = new IntersectionObserver(
@@ -342,23 +546,33 @@ export default function PrizeGallerySection() {
 
     const autoTimer = !reduce
       ? window.setInterval(() => {
-          if (vis && Date.now() - idleRef.current > 6000) go(1);
+          if (vis && !isInteracting() && Date.now() - idleRef.current > 6000) go(1);
         }, 3800)
       : 0;
 
     return () => {
       cancelAnimationFrame(initRaf);
-      cancelAnimationFrame(rafScroll);
+      if (snapRestoreRaf) cancelAnimationFrame(snapRestoreRaf);
       clearTimeout(settleTimer);
+      clearTimeout(dragResetTimer);
       if (autoTimer) clearInterval(autoTimer);
       io.disconnect();
+      ro?.disconnect();
+      if (!ro) window.removeEventListener('resize', handleResize);
+      g.removeEventListener('touchstart', onTouchStart);
+      g.removeEventListener('touchend', onTouchEnd);
+      g.removeEventListener('touchcancel', onTouchEnd);
+      g.removeEventListener('pointerdown', onPointerDown);
+      g.removeEventListener('pointermove', onPointerMove);
+      g.removeEventListener('pointerup', finishMouseDrag);
+      g.removeEventListener('pointercancel', finishMouseDrag);
       g.removeEventListener('scroll', onScroll);
+      if (supportsScrollEnd) g.removeEventListener('scrollend', onScrollEnd);
       g.removeEventListener('keydown', onKeyDown);
-      window.removeEventListener('resize', onResize);
       idleEvents.forEach((ev) => g.removeEventListener(ev, markIdle));
       cardListeners.forEach((cleanup) => cleanup());
     };
-  }, [cardsCount, getStep, go]);
+  }, [cardsCount, go]);
 
   return (
     <div className="gifts">
