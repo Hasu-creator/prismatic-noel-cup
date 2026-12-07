@@ -2200,59 +2200,6 @@
   }
 }
 
-@supports (animation-timeline: view(inline)) {
-  @media (prefers-reduced-motion: no-preference) {
-    .tyhb-landing .pcard {
-      animation-name: tyhb-card-depth-sm;
-      animation-timing-function: linear;
-      animation-fill-mode: both;
-      animation-timeline: view(inline);
-      animation-range: cover 0% cover 100%;
-      will-change: transform, opacity;
-    }
-
-    @media (min-width: 768px) {
-      .tyhb-landing .pcard {
-        animation-name: tyhb-card-depth-lg;
-      }
-    }
-  }
-}
-
-@keyframes tyhb-card-depth-sm {
-  0%,
-  100% {
-    transform: translate3d(0, 22px, 0) scale(0.87);
-    opacity: 0.65;
-  }
-  50% {
-    transform: translate3d(0, 0, 0) scale(1);
-    opacity: 1;
-  }
-}
-
-@keyframes tyhb-card-depth-lg {
-  0%,
-  100% {
-    transform: translate3d(0, 38px, 0) scale(0.78);
-    opacity: 0.25;
-  }
-  18%,
-  82% {
-    transform: translate3d(0, 24px, 0) scale(0.85);
-    opacity: 0.56;
-  }
-  34%,
-  66% {
-    transform: translate3d(0, 14px, 0) scale(0.91);
-    opacity: 0.78;
-  }
-  50% {
-    transform: translate3d(0, 0, 0) scale(1);
-    opacity: 1;
-  }
-}
-
 @keyframes tyhb-kvPar {
   to {
     transform: translate3d(0, 40svh, 0);
