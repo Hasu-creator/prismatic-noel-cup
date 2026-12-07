@@ -30,7 +30,7 @@ export const PRIZE_CARDS = [
     isChamp: true,
     tab: 'CẶP ĐÔI VÔ ĐỊCH',
     title: 'Cặp vé Pass TFT Set\u00A019',
-    value: 'Trị giá 400.000đ',
+    value: 'Trị giá 2590RP',
     bgPos: '70% 32%',
     artType: 'duo-img',
     image: '/landing/img/pass.webp',
