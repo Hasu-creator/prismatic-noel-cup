@@ -1,6 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import '../components/landing/landing.css';
-import LandingDefs from '../components/landing/LandingDefs';
+import LandingDefs, { TftMarkSvg } from '../components/landing/LandingDefs';
 import LanternCanvas from '../components/landing/LanternCanvas';
 import HeroSection from '../components/landing/HeroSection';
 import PrizePoolSection from '../components/landing/PrizePoolSection';
@@ -10,6 +10,25 @@ import CreditsSection from '../components/landing/CreditsSection';
 
 export default function Home() {
   const containerRef = useRef(null);
+  const [heroReady, setHeroReady] = useState(false);
+  const [preloaderGone, setPreloaderGone] = useState(false);
+  const markHeroReady = useCallback(() => setHeroReady(true), []);
+
+  useEffect(() => {
+    if (heroReady) return undefined;
+    const timer = window.setTimeout(() => setHeroReady(true), 2800);
+    return () => window.clearTimeout(timer);
+  }, [heroReady]);
+
+  useEffect(() => {
+    if (!heroReady) return undefined;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setPreloaderGone(true);
+      return undefined;
+    }
+    const timer = window.setTimeout(() => setPreloaderGone(true), 420);
+    return () => window.clearTimeout(timer);
+  }, [heroReady]);
 
   useEffect(() => {
     const root = containerRef.current;
@@ -43,8 +62,24 @@ export default function Home() {
       <LanternCanvas />
       <LandingDefs />
 
+      {!preloaderGone && (
+        <div
+          className={`tyhb-preloader${heroReady ? ' is-done' : ''}`}
+          role="status"
+          aria-live="polite"
+          aria-label="Đang tải trang"
+        >
+          <div className="tyhb-preloader-inner">
+            <TftMarkSvg className="tyhb-preloader-mark" />
+            <div className="tyhb-preloader-bar" aria-hidden="true">
+              <span />
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="tyhb-app">
-        <HeroSection />
+        <HeroSection isReady={heroReady} onHeroReady={markHeroReady} />
         <section className="s2" id="s2">
           <PrizePoolSection />
           <PrizeGallerySection />

@@ -23,6 +23,8 @@ export default function CreditsSection() {
               style={{ '--d': sponsor.delay }}
               src={sponsor.src}
               alt={sponsor.name}
+              loading="lazy"
+              decoding="async"
             />
           ))}
         </div>

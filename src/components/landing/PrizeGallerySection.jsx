@@ -6,8 +6,8 @@ function PrizeCardArt({ card }) {
   if (card.artType === 'duo-img') {
     return (
       <div className="art duo">
-        <img src={card.image} alt="" decoding="async" draggable={false} />
-        <img src={card.image} alt={card.alt} decoding="async" draggable={false} />
+        <img src={card.image} alt="" loading="lazy" decoding="async" draggable={false} />
+        <img src={card.image} alt={card.alt} loading="lazy" decoding="async" draggable={false} />
       </div>
     );
   }
@@ -15,8 +15,8 @@ function PrizeCardArt({ card }) {
   if (card.artType === 'duo-pk') {
     return (
       <div className="art duo pk">
-        <img src={card.image} alt="" decoding="async" draggable={false} />
-        <img src={card.image} alt={card.alt} decoding="async" draggable={false} />
+        <img src={card.image} alt="" loading="lazy" decoding="async" draggable={false} />
+        <img src={card.image} alt={card.alt} loading="lazy" decoding="async" draggable={false} />
       </div>
     );
   }
@@ -52,7 +52,7 @@ function PrizeCardArt({ card }) {
 
   return (
     <div className="art">
-      <img src={card.image} alt={card.alt} decoding="async" draggable={false} />
+      <img src={card.image} alt={card.alt} loading="lazy" decoding="async" draggable={false} />
     </div>
   );
 }

@@ -1,15 +1,60 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { HERO_DATA } from '../../data/landingData';
 import { HeroTitleSvg, TftMarkSvg } from './LandingDefs';
 
 /**
  * Full-bleed hero section with key visual, scroll-fade fallback, event meta, and register CTA.
  */
-export default function HeroSection() {
+export default function HeroSection({ isReady = true, onHeroReady }) {
   const sectionRef = useRef(null);
   const dimRef = useRef(null);
   const contentRef = useRef(null);
   const logoRef = useRef(null);
+  const kvImgRef = useRef(null);
+  const notifiedRef = useRef(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    const done = () => {
+      if (cancelled || notifiedRef.current) return;
+      notifiedRef.current = true;
+      onHeroReady?.();
+    };
+
+    const img = kvImgRef.current;
+    if (img && img.complete) {
+      if (img.naturalWidth > 0 && typeof img.decode === 'function') {
+        img.decode().catch(() => {}).finally(done);
+      } else {
+        done();
+      }
+    }
+
+    return () => {
+      cancelled = true;
+    };
+  }, [onHeroReady]);
+
+  const handleKvLoad = useCallback(() => {
+    if (notifiedRef.current) return;
+    const img = kvImgRef.current;
+    const done = () => {
+      if (notifiedRef.current) return;
+      notifiedRef.current = true;
+      onHeroReady?.();
+    };
+    if (img && typeof img.decode === 'function') {
+      img.decode().catch(() => {}).finally(done);
+    } else {
+      done();
+    }
+  }, [onHeroReady]);
+
+  const handleKvError = useCallback(() => {
+    if (notifiedRef.current) return;
+    notifiedRef.current = true;
+    onHeroReady?.();
+  }, [onHeroReady]);
 
   useEffect(() => {
     const root = sectionRef.current;
@@ -67,9 +112,17 @@ export default function HeroSection() {
   }, []);
 
   return (
-    <section ref={sectionRef} className="s1" id="top">
+    <section ref={sectionRef} className={`s1${isReady ? ' is-ready' : ''}`} id="top">
       <div className="kv">
-        <img src={HERO_DATA.keyVisual} alt={HERO_DATA.keyVisualAlt} />
+        <img
+          ref={kvImgRef}
+          src={HERO_DATA.keyVisual}
+          alt={HERO_DATA.keyVisualAlt}
+          fetchPriority="high"
+          decoding="sync"
+          onLoad={handleKvLoad}
+          onError={handleKvError}
+        />
         <div className="tint" />
         <div className="dim" ref={dimRef} />
       </div>
