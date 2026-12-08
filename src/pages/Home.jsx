@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import Lenis from 'lenis';
+import 'lenis/dist/lenis.css';
 import '../components/landing/landing.css';
 import LandingDefs, { TftMarkSvg } from '../components/landing/LandingDefs';
 import LanternCanvas from '../components/landing/LanternCanvas';
+import ScrollBeam from '../components/landing/ScrollBeam';
 import HeroSection from '../components/landing/HeroSection';
 import PrizePoolSection from '../components/landing/PrizePoolSection';
 import PrizeGallerySection from '../components/landing/PrizeGallerySection';
@@ -24,6 +27,7 @@ export default function Home() {
   const [secondaryLoaded, setSecondaryLoaded] = useState(0);
   const [timedOut, setTimedOut] = useState(false);
   const [preloaderGone, setPreloaderGone] = useState(false);
+  const [lenisInstance, setLenisInstance] = useState(null);
   const markHeroReady = useCallback(() => setHeroLoaded(true), []);
 
   const totalAssets = 1 + CRITICAL_SECONDARY_IMAGES.length;
@@ -79,6 +83,34 @@ export default function Home() {
     const timer = window.setTimeout(() => setPreloaderGone(true), 420);
     return () => window.clearTimeout(timer);
   }, [pageReady]);
+
+  useEffect(() => {
+    const html = document.documentElement;
+    html.classList.add('tyhb-hide-scrollbar');
+
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce) {
+      return () => {
+        html.classList.remove('tyhb-hide-scrollbar');
+      };
+    }
+
+    const lenis = new Lenis({
+      autoRaf: true,
+      lerp: 0.17,
+      smoothWheel: true,
+      wheelMultiplier: 1.15,
+      anchors: true,
+      respectReducedMotion: true,
+    });
+    setLenisInstance(lenis);
+
+    return () => {
+      setLenisInstance(null);
+      lenis.destroy();
+      html.classList.remove('tyhb-hide-scrollbar');
+    };
+  }, []);
 
   useEffect(() => {
     const root = containerRef.current;
@@ -163,6 +195,7 @@ export default function Home() {
       <div className="tyhb-bg" aria-hidden="true" />
       <LanternCanvas />
       <LandingDefs />
+      <ScrollBeam lenis={lenisInstance} visible={pageReady} />
 
       {!preloaderGone && (
         <div

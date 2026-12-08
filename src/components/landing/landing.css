@@ -40,6 +40,87 @@
   background: var(--deep);
 }
 
+/* ---------- THIN GOLD SCROLL BEAM ---------- */
+.tyhb-scroll-beam {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 14px);
+  bottom: calc(env(safe-area-inset-bottom) + 14px);
+  right: 0;
+  width: 16px;
+  z-index: 35;
+  pointer-events: none;
+  opacity: 0.32;
+  transition: opacity 0.35s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tyhb-scroll-beam {
+    pointer-events: auto;
+    cursor: grab;
+    touch-action: none;
+  }
+
+  .tyhb-scroll-beam:hover {
+    opacity: 0.72;
+  }
+}
+
+.tyhb-scroll-beam.is-active,
+.tyhb-scroll-beam.is-dragging {
+  opacity: 0.92;
+}
+
+.tyhb-scroll-beam.is-dragging {
+  cursor: grabbing;
+}
+
+html.tyhb-beam-dragging,
+html.tyhb-beam-dragging * {
+  cursor: grabbing !important;
+  user-select: none !important;
+}
+
+.tyhb-scroll-beam.is-hidden {
+  opacity: 0;
+  pointer-events: none !important;
+}
+
+.tyhb-scroll-beam-track {
+  position: absolute;
+  right: 7px;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgba(233, 194, 122, 0.14) 12%,
+    rgba(233, 194, 122, 0.14) 88%,
+    transparent 100%
+  );
+}
+
+.tyhb-scroll-beam-thumb {
+  position: absolute;
+  right: 6.25px;
+  top: 0;
+  width: 2.5px;
+  height: 56px;
+  border-radius: 999px;
+  pointer-events: auto;
+  touch-action: none;
+  will-change: transform;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 244, 204, 0.15) 0%,
+    #fff4cc 35%,
+    #e9c27a 70%,
+    rgba(233, 194, 122, 0.15) 100%
+  );
+  box-shadow: 0 0 8px rgba(233, 194, 122, 0.42);
+}
+
 /* ---------- SCREEN 1: HERO ---------- */
 .tyhb-landing .s1 {
   position: relative;
@@ -1056,6 +1137,11 @@
   padding: 60px calc(50% - var(--card-w, 256px) / 2) 90px;
   margin: -38px 0 -60px;
   scrollbar-width: none;
+}
+
+.tyhb-landing .gallery:focus,
+.tyhb-landing .gallery:focus-visible {
+  outline: none;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -2827,6 +2913,7 @@
   }
   .tyhb-preloader,
   .tyhb-preloader-bar span,
+  .tyhb-scroll-beam,
   .tyhb-landing .cta-poro {
     transition: none;
   }

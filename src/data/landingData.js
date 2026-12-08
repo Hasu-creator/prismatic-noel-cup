@@ -87,6 +87,16 @@ export const PRIZE_CARDS = [
     image: '/landing/img/wrist.webp',
     alt: 'Đồ kê tay TFT Pengu',
   },
+  {
+    id: 'other-gifts',
+    isChamp: false,
+    tab: 'QUÀ TẶNG MAY MẮN',
+    title: 'Nhiều phần quà khác',
+    bgPos: '60% 45%',
+    artType: 'single-img',
+    image: '/landing/img/other-gifts.png',
+    alt: 'Dây đeo thẻ VCS, bao đựng thẻ VCS, gấu bông Capybara và ví đựng thẻ VCS',
+  },
 ];
 
 export const FORMAT_DATA = {
