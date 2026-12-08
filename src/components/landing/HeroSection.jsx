@@ -210,6 +210,13 @@ export default function HeroSection({ isReady = true, onHeroReady }) {
             </g>
           </svg>
           <span>{HERO_DATA.ctaText}</span>
+          <div className="cta-poro" aria-hidden="true">
+            <img
+              src={encodeURI('/landing/img/Poro Chibi Rực Rỡ Trong Khung Hoa Sen.png')}
+              alt=""
+              decoding="async"
+            />
+          </div>
         </a>
 
         <a className="scroll rise" style={{ animationDelay: '.6s' }} href="#s2" aria-label="Cuộn xuống">

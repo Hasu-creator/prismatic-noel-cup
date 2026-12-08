@@ -1,5 +1,4 @@
-import { Fragment, useState } from 'react';
-import { Flame } from 'lucide-react';
+import { Fragment } from 'react';
 import { FORMAT_DATA } from '../../data/landingData';
 import { CrownIcon } from './LandingDefs';
 
@@ -8,28 +7,23 @@ import { CrownIcon } from './LandingDefs';
  */
 export default function FormatSection() {
   const { stage1, stage2 } = FORMAT_DATA;
-  const [openTip, setOpenTip] = useState(null);
-
-  const toggleTip = (id) => {
-    setOpenTip((prev) => (prev === id ? null : id));
-  };
 
   return (
     <div className="fmt" id="the-thuc">
-      <span className="lbl rv">{FORMAT_DATA.eyebrow}</span>
-      <h2 className="f-h rv" style={{ '--d': '.05s' }}>
-        {FORMAT_DATA.heading}
-      </h2>
-      <div className="f-meta rv" style={{ '--d': '.1s' }}>
-        {FORMAT_DATA.metaChips.map((chip, idx) => (
-          <Fragment key={chip}>
-            {idx > 0 && <i aria-hidden="true" />}
-            <span>{chip}</span>
-          </Fragment>
-        ))}
+      <div className="fmt-intro rv-scrub rv-scrub-rise" data-scrub-end="0.34">
+        <span className="lbl">{FORMAT_DATA.eyebrow}</span>
+        <h2 className="f-h">{FORMAT_DATA.heading}</h2>
+        <div className="f-meta">
+          {FORMAT_DATA.metaChips.map((chip, idx) => (
+            <Fragment key={chip}>
+              {idx > 0 && <i aria-hidden="true" />}
+              <span>{chip}</span>
+            </Fragment>
+          ))}
+        </div>
       </div>
 
-      <div className="map rv" style={{ '--d': '.15s' }}>
+      <div className="map rv rv-map">
         {FORMAT_DATA.nodes.map((node) => (
           <div key={node.title} className={node.isWin ? 'node win' : 'node'}>
             <span className="ic">{node.isWin ? <CrownIcon /> : node.iconText}</span>
@@ -40,7 +34,7 @@ export default function FormatSection() {
       </div>
 
       <div className="stages-grid">
-        <section className="stg rv">
+        <section className="stg rv rv-left">
           <header>
             <span className="no">{stage1.no}</span>
             <div>
@@ -58,68 +52,42 @@ export default function FormatSection() {
             <p className="fmt-sub-line">{stage1.ruleSummary}</p>
           </div>
 
-          <button
-            type="button"
-            className={`fmt-adv fmt-has-pop ${openTip === 's1-adv' ? 'is-open' : ''}`}
-            onClick={() => toggleTip('s1-adv')}
-            aria-expanded={openTip === 's1-adv'}
-          >
-            <span className="fmt-adv-top">
-              <span className="fmt-convert">
-                <span className="fmt-convert-chip">{stage1.advantageFlow.from}</span>
-                <span className="fmt-convert-arrow" aria-hidden="true">
-                  →
-                </span>
-                <span className="fmt-convert-chip accent">{stage1.advantageFlow.to}</span>
+          <div className="fmt-adv">
+            <div className="fmt-convert">
+              <span className="fmt-convert-chip">{stage1.advantageFlow.from}</span>
+              <span className="fmt-convert-arrow" aria-hidden="true">
+                →
               </span>
-              <span className="fmt-tip-dot" aria-hidden="true">
-                i
-              </span>
-            </span>
-            <span className="fmt-podium" aria-hidden="true">
-              <span className="fmt-tier t1">
+              <span className="fmt-convert-chip accent">{stage1.advantageFlow.to}</span>
+            </div>
+            <div className="fmt-podium" aria-hidden="true">
+              <div className="fmt-tier t1">
                 <em>#1</em>
                 <i />
-              </span>
-              <span className="fmt-tier t2">
+              </div>
+              <div className="fmt-tier t2">
                 <em>#2</em>
                 <i />
-              </span>
-              <span className="fmt-tier t3">
+              </div>
+              <div className="fmt-tier t3">
                 <em>#3</em>
                 <i />
-              </span>
-              <span className="fmt-tier t4">
+              </div>
+              <div className="fmt-tier t4">
                 <em>···</em>
                 <i />
-              </span>
-            </span>
-            <span className="fmt-sub-line">{stage1.advantageSummary}</span>
-            <span className="fmt-pop" role="tooltip">
-              {stage1.advantageTooltip}
-            </span>
-          </button>
+              </div>
+            </div>
+            <p className="fmt-sub-line">{stage1.advantageSummary}</p>
+          </div>
         </section>
 
-        <div className="flow rv">
+        <div className="flow rv rv-zoom">
           <i aria-hidden="true" />
-          <button
-            type="button"
-            className={`flow-pill fmt-has-pop ${openTip === 'break' ? 'is-open' : ''}`}
-            onClick={() => toggleTip('break')}
-            aria-expanded={openTip === 'break'}
-          >
-            <strong>{FORMAT_DATA.breakLabel}</strong>
-            <span className="fmt-tip-dot" aria-hidden="true">
-              i
-            </span>
-            <span className="fmt-pop fmt-pop-center" role="tooltip">
-              {FORMAT_DATA.breakTooltip}
-            </span>
-          </button>
+          <span className="flow-label">{FORMAT_DATA.breakLabel}</span>
         </div>
 
-        <section className="stg s2c rv">
+        <section className="stg s2c rv rv-right">
           <header>
             <span className="no">{stage2.no}</span>
             <div>
@@ -129,36 +97,23 @@ export default function FormatSection() {
             <span className="tag">{stage2.tag}</span>
           </header>
 
-          <button
-            type="button"
-            className={`fmt-carry fmt-has-pop ${openTip === 's2-carry' ? 'is-open' : ''}`}
-            onClick={() => toggleTip('s2-carry')}
-            aria-expanded={openTip === 's2-carry'}
-          >
-            <span className="fmt-carry-row">
-              <span className="fmt-carry-formula">
-                {stage2.carryFormula.map((item, idx) => (
-                  <Fragment key={item.title}>
-                    {idx > 0 && (
-                      <span className="fmt-plus" aria-hidden="true">
-                        +
-                      </span>
-                    )}
-                    <span className={item.isAccent ? 'fmt-carry-chip accent' : 'fmt-carry-chip'}>
-                      <b>{item.title}</b>
-                      <small>{item.sub}</small>
+          <div className="fmt-carry">
+            <div className="fmt-carry-formula">
+              {stage2.carryFormula.map((item, idx) => (
+                <Fragment key={item.title}>
+                  {idx > 0 && (
+                    <span className="fmt-plus" aria-hidden="true">
+                      +
                     </span>
-                  </Fragment>
-                ))}
-              </span>
-              <span className="fmt-tip-dot" aria-hidden="true">
-                i
-              </span>
-            </span>
-            <span className="fmt-pop" role="tooltip">
-              {stage2.carryTooltip}
-            </span>
-          </button>
+                  )}
+                  <div className={item.isAccent ? 'fmt-carry-chip accent' : 'fmt-carry-chip'}>
+                    <b>{item.title}</b>
+                    <small>{item.sub}</small>
+                  </div>
+                </Fragment>
+              ))}
+            </div>
+          </div>
 
           <div className="cm-arena">
             <div className="cm-arena-head">
@@ -175,66 +130,24 @@ export default function FormatSection() {
                       <i />
                     </span>
                   )}
-                  <button
-                    type="button"
-                    className={`${step.isWin ? 'cm-card win' : 'cm-card'} fmt-has-pop ${
-                      openTip === step.id ? 'is-open' : ''
-                    }`}
-                    onClick={() => toggleTip(step.id)}
-                    aria-expanded={openTip === step.id}
-                  >
-                    <span className="fmt-tip-dot" aria-hidden="true">
-                      i
-                    </span>
+                  <div className={step.isWin ? 'cm-card win' : 'cm-card'}>
                     <span className="cm-card-ic">
-                      {step.isWin ? <CrownIcon /> : <Flame size={18} strokeWidth={2.2} />}
+                      {step.isWin ? <CrownIcon /> : <i className="cm-gem" aria-hidden="true" />}
                     </span>
                     <b>{step.title}</b>
                     <small>{step.summary}</small>
-                    <span
-                      className={step.isWin ? 'fmt-pop' : 'fmt-pop fmt-pop-left'}
-                      role="tooltip"
-                    >
-                      {step.tooltip}
-                    </span>
-                  </button>
+                  </div>
                 </Fragment>
-              ))}
-            </div>
-
-            <div className="cm-rail" aria-hidden="true">
-              <span className="cm-rail-line" />
-              {stage2.railLabels.map((label, idx) => (
-                <span
-                  key={label}
-                  className={
-                    idx === 2 ? 'cm-rail-node win' : idx === 1 ? 'cm-rail-node mid' : 'cm-rail-node'
-                  }
-                >
-                  <i />
-                  <em>{label}</em>
-                </span>
               ))}
             </div>
           </div>
         </section>
       </div>
 
-      <button
-        type="button"
-        className={`fmt-footer-note fmt-has-pop rv ${openTip === 'footer' ? 'is-open' : ''}`}
-        onClick={() => toggleTip('footer')}
-        aria-expanded={openTip === 'footer'}
-      >
+      <div className="fmt-footer-note rv">
         <i className="fmt-diamond" aria-hidden="true" />
         <span className="fmt-footer-text">{FORMAT_DATA.footerSummary}</span>
-        <span className="fmt-tip-dot" aria-hidden="true">
-          i
-        </span>
-        <span className="fmt-pop fmt-pop-center" role="tooltip">
-          {FORMAT_DATA.footerTooltip}
-        </span>
-      </button>
+      </div>
     </div>
   );
 }

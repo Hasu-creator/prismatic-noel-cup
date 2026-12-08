@@ -101,29 +101,27 @@ export const PRIZE_CARDS = [
 export const FORMAT_DATA = {
   eyebrow: 'Thể lệ',
   heading: 'Thịnh Yến Hợp Bích',
-  metaChips: ['Double Up 2v2', 'Cố định đồng đội', '5 – 6 ván'],
+  metaChips: ['Double Up 2v2', 'Cố định đồng đội', 'Dự kiến 5 – 6 ván'],
   nodes: [
-    { iconText: '01', title: 'Phân hạng', subtitle: 'Tích điểm', isWin: false },
+    { iconText: '01', title: 'Phân hạng', subtitle: 'Đấu xếp hạng', isWin: false },
     { iconText: '02', title: 'Chung kết', subtitle: 'Checkmate', isWin: false },
-    { iconText: null, title: 'Vô địch', subtitle: 'Top 1 chốt hạ', isWin: true },
+    { iconText: null, title: 'Vô địch', subtitle: 'Top 1 khi Checkmate', isWin: true },
   ],
-  breakLabel: 'Break-time',
-  breakTooltip: 'Nghỉ giữa Chặng 1 & Chặng 2 để các đội nạp năng lượng và lên chiến thuật.',
+  breakLabel: 'Nghỉ giữa chặng',
   stage1: {
     no: '01',
     subtitle: 'Chặng 1',
     title: 'Vòng Phân Hạng',
-    tag: 'Tích điểm',
-    ruleTitle: 'Đấu số ván cố định',
-    ruleBadge: 'Không Checkmate',
+    tag: 'Xếp hạng',
+    ruleTitle: 'Đấu cố định số ván',
+    ruleBadge: 'Điểm không cộng dồn',
     ruleSummary: 'Tính điểm xếp hạng các đội từ cao xuống thấp.',
     advantageFlow: {
       from: 'Hạng Chặng 1',
       to: 'Điểm Khởi Đầu',
     },
-    advantageSummary: 'Hạng càng cao, Điểm Khởi Đầu Chặng 2 càng lớn.',
-    advantageTooltip:
-      'Điểm Khởi Đầu lớn giúp đội bạn chạm ngưỡng Checkmate sớm hơn và cần ít ván thắng hơn đối thủ.',
+    advantageSummary:
+      'Thứ hạng Chặng 1 quy đổi thành Điểm Khởi Đầu Chặng 2 — hạng càng cao, điểm khởi đầu càng lớn.',
   },
   stage2: {
     no: '02',
@@ -131,35 +129,27 @@ export const FORMAT_DATA = {
     title: 'Vòng Chung Kết',
     tag: 'Checkmate',
     carryFormula: [
-      { title: 'Điểm Khởi Đầu', sub: 'Từ Chặng 1', isAccent: false },
+      { title: 'Điểm Khởi Đầu', sub: 'Quy đổi từ Chặng 1', isAccent: false },
       { title: 'Điểm Chặng 2', sub: 'Tích lũy từng ván', isAccent: true },
     ],
-    carryTooltip:
-      'Toàn bộ Điểm Khởi Đầu quy đổi từ Chặng 1 được cộng dồn trực tiếp cùng điểm Chặng 2 để chạm ngưỡng Checkmate.',
-    arenaTitle: 'Cuộc đua dứt điểm',
+    arenaTitle: 'Điều kiện vô địch',
     steps: [
       {
         id: 's2-step1',
-        title: 'Bật Checkmate',
-        summary: 'Chạm ngưỡng điểm BTC',
-        tooltip:
-          'Khi tổng điểm chạm ngưỡng quy định của BTC, đội sẽ kích hoạt trạng thái Checkmate từ ván kế tiếp.',
+        title: 'Checkmate',
+        summary: 'Tổng điểm chạm ngưỡng quy định của BTC.',
         isWin: false,
       },
       {
         id: 's2-step2',
-        title: 'Đăng quang',
-        summary: 'Top 1 ván kế tiếp',
-        tooltip:
-          'Đang ở trạng thái Checkmate, chỉ cần giành Top 1 ở ván tiếp theo để vô địch và kết thúc giải đấu ngay lập tức.',
+        title: 'Vô địch',
+        summary: 'Đang Checkmate và giành Top 1 ở ván tiếp theo.',
         isWin: true,
       },
     ],
-    railLabels: ['Khởi đầu', 'Checkmate', 'Vô địch'],
   },
-  footerSummary: 'Bảng điểm chi tiết, số ván & lịch thi đấu công bố sau khi chốt đăng ký.',
-  footerTooltip:
-    'Quy mô sảnh đấu sẽ được BTC chốt theo số đội đăng ký thực tế, sau đó công bố bảng điểm từng chặng và lịch thi đấu chính thức.',
+  footerSummary:
+    'Quy mô sảnh đấu, bảng điểm chi tiết và lịch thi đấu chính thức sẽ được BTC công bố sau khi chốt danh sách đăng ký.',
 };
 
 export const CREDITS_DATA = {

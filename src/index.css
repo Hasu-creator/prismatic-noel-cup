@@ -81,3 +81,185 @@ html {
     font-family: 'Sans', system-ui, sans-serif;
   }
 }
+
+.site-footer-inner {
+  width: 100%;
+  max-width: 1800px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 24px 16px;
+  text-align: center;
+}
+
+.site-footer-brand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+@media (min-width: 768px) {
+  .site-footer-inner {
+    flex-direction: row;
+    gap: 32px;
+    padding: 28px clamp(24px, 3vw, 56px);
+    text-align: left;
+  }
+
+  .site-footer-brand {
+    justify-content: flex-start;
+    gap: 10px;
+  }
+
+  .site-footer-copy {
+    text-align: right;
+  }
+}
+
+/* ---------- SCROLL TO TOP MEDALLION ("NGỌC BÍCH ĐĂNG TIÊU") ---------- */
+.stt-btn {
+  position: fixed;
+  right: clamp(16px, 2.4vw, 32px);
+  bottom: calc(env(safe-area-inset-bottom) + clamp(24px, 3vw, 36px));
+  z-index: 45;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  overflow: visible;
+  opacity: 0;
+  transform: translate3d(0, 16px, 0) scale(0.9);
+  pointer-events: none;
+  transition: opacity 0.32s cubic-bezier(0.2, 0.8, 0.2, 1),
+    transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.stt-btn::before {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    circle,
+    rgba(233, 194, 122, 0.34) 0%,
+    rgba(224, 71, 58, 0.16) 45%,
+    transparent 72%
+  );
+  opacity: 0.45;
+  transition: opacity 0.28s ease, transform 0.28s ease;
+}
+
+.stt-btn.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  pointer-events: auto;
+}
+
+.stt-btn:hover {
+  transform: translate3d(0, -3px, 0) scale(1.03);
+}
+
+.stt-btn:hover::before {
+  opacity: 1;
+  transform: scale(1.12);
+}
+
+.stt-btn:active {
+  transform: translate3d(0, -1px, 0) scale(0.96);
+}
+
+.stt-btn:focus-visible {
+  outline: 2px solid #f4d488;
+  outline-offset: 4px;
+  border-radius: 50%;
+}
+
+.stt-medallion {
+  width: 100%;
+  height: 100%;
+  display: block;
+  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.5));
+}
+
+.stt-core-glow {
+  opacity: 0.14;
+  transition: opacity 0.28s ease;
+}
+
+.stt-btn:hover .stt-core-glow {
+  opacity: 0.85;
+}
+
+.stt-arrow {
+  transition: transform 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.stt-btn:hover .stt-arrow {
+  transform: translateY(-2px);
+}
+
+.stt-tassel {
+  position: absolute;
+  top: calc(100% - 4px);
+  left: 50%;
+  width: 20px;
+  height: 22px;
+  margin-left: -10px;
+  pointer-events: none;
+  transform-origin: 50% 2px;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.45));
+}
+
+.stt-btn:hover .stt-tassel {
+  animation: stt-sway 1.8s ease-in-out infinite;
+}
+
+@keyframes stt-sway {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(-7deg);
+  }
+  75% {
+    transform: rotate(6deg);
+  }
+}
+
+@media (min-width: 768px) {
+  .stt-btn {
+    width: 58px;
+    height: 58px;
+  }
+
+  .stt-tassel {
+    width: 22px;
+    height: 24px;
+    margin-left: -11px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stt-btn,
+  .stt-btn::before,
+  .stt-core-glow,
+  .stt-arrow {
+    transition: none;
+  }
+
+  .stt-btn:hover .stt-tassel {
+    animation: none;
+  }
+}

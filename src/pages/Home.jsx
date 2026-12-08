@@ -35,7 +35,8 @@ export default function Home() {
     if (!root) return undefined;
 
     const targets = [...root.querySelectorAll('.rv')];
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce) {
       targets.forEach((el) => el.classList.add('in'));
       return undefined;
     }
@@ -49,11 +50,62 @@ export default function Home() {
           }
         });
       },
-      { threshold: 0.2, rootMargin: '0px 0px -6% 0px' }
+      { threshold: 0.15, rootMargin: '0px 0px -18% 0px' }
     );
 
     targets.forEach((el) => io.observe(el));
-    return () => io.disconnect();
+
+    const supportsViewTimeline =
+      typeof CSS !== 'undefined' && CSS.supports?.('animation-timeline: view()');
+    const scrubTargets = !supportsViewTimeline ? [...root.querySelectorAll('.rv-scrub')] : [];
+    if (scrubTargets.length > 0) {
+      root.classList.add('has-js-scrub');
+    }
+
+    let rafId = 0;
+    let ticking = false;
+
+    const updateScrollEffects = () => {
+      ticking = false;
+      const vh = window.innerHeight || 1;
+
+      if (scrubTargets.length > 0) {
+        scrubTargets.forEach((el) => {
+          const rect = el.getBoundingClientRect();
+          const endRatio = Number(el.dataset.scrubEnd) || 0.38;
+          const total = (vh + rect.height) * endRatio;
+          const progress = Math.max(0, Math.min(1, (vh - rect.top) / Math.max(1, total)));
+          el.style.setProperty('--scrub', progress.toFixed(3));
+        });
+      }
+
+      if (vh + window.scrollY >= document.documentElement.scrollHeight - 48) {
+        targets.forEach((el) => {
+          if (!el.classList.contains('in') && el.getBoundingClientRect().top < vh) {
+            el.classList.add('in');
+            io.unobserve(el);
+          }
+        });
+      }
+    };
+
+    const scheduleFrame = () => {
+      if (ticking) return;
+      ticking = true;
+      rafId = requestAnimationFrame(updateScrollEffects);
+    };
+
+    window.addEventListener('scroll', scheduleFrame, { passive: true });
+    window.addEventListener('resize', scheduleFrame, { passive: true });
+    updateScrollEffects();
+
+    return () => {
+      io.disconnect();
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', scheduleFrame);
+      window.removeEventListener('resize', scheduleFrame);
+      root.classList.remove('has-js-scrub');
+    };
   }, []);
 
   return (

@@ -8,7 +8,7 @@ export default function CreditsSection() {
     <>
       <div className="blk org">
         <span className="lbl rv">{CREDITS_DATA.organiserLabel}</span>
-        <span className="name rv" style={{ '--d': '.08s' }}>
+        <span className="name rv rv-blur" style={{ '--d': '.12s' }}>
           {CREDITS_DATA.organiserName}
         </span>
       </div>
@@ -16,11 +16,11 @@ export default function CreditsSection() {
       <div className="blk spons">
         <span className="lbl rv">{CREDITS_DATA.sponsorsLabel}</span>
         <div className="row">
-          {CREDITS_DATA.sponsors.map((sponsor) => (
+          {CREDITS_DATA.sponsors.map((sponsor, idx) => (
             <img
               key={sponsor.name}
               className={`${sponsor.className ? `${sponsor.className} ` : ''}rv pop`}
-              style={{ '--d': sponsor.delay }}
+              style={{ '--d': idx === 0 ? '.14s' : '.32s' }}
               src={sponsor.src}
               alt={sponsor.name}
               loading="lazy"

@@ -634,8 +634,67 @@ export default function PrizeGallerySection() {
 
   return (
     <div className="gifts">
-      <span className="lbl rv">Phần quà</span>
-      <div className="gallery-wrap">
+      <div className="gifts-head rv rv-plaque">
+        <span className="gifts-wing" aria-hidden="true">
+          <i className="gifts-line" />
+          <i className="gifts-gem" />
+        </span>
+
+        <div className="gifts-plaque">
+          <svg
+            className="gifts-plaque-svg"
+            viewBox="0 0 212 42"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            <defs>
+              <linearGradient id="gifts-plaque-bg" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#1b544b" />
+                <stop offset="55%" stopColor="#0f342e" />
+                <stop offset="100%" stopColor="#09211d" />
+              </linearGradient>
+              <linearGradient id="gifts-plaque-gold" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="#fff4cc" />
+                <stop offset="30%" stopColor="#f1c862" />
+                <stop offset="65%" stopColor="#e9c27a" />
+                <stop offset="100%" stopColor="#a86d1d" />
+              </linearGradient>
+            </defs>
+            <path
+              d="M15 3 H197 A9 9 0 0 0 206 12 L210 21 L206 30 A9 9 0 0 0 197 39 H15 A9 9 0 0 0 6 30 L2 21 L6 12 A9 9 0 0 0 15 3 Z"
+              fill="url(#gifts-plaque-bg)"
+            />
+            <path
+              d="M15 3 H197 A9 9 0 0 0 206 12 L210 21 L206 30 A9 9 0 0 0 197 39 H15 A9 9 0 0 0 6 30 L2 21 L6 12 A9 9 0 0 0 15 3 Z"
+              fill="none"
+              stroke="#4a2606"
+              strokeWidth="3.6"
+            />
+            <path
+              d="M15 3 H197 A9 9 0 0 0 206 12 L210 21 L206 30 A9 9 0 0 0 197 39 H15 A9 9 0 0 0 6 30 L2 21 L6 12 A9 9 0 0 0 15 3 Z"
+              fill="none"
+              stroke="url(#gifts-plaque-gold)"
+              strokeWidth="2"
+            />
+            <path
+              d="M17 7.5 H195 A6 6 0 0 0 201 13.5 L204 21 L201 28.5 A6 6 0 0 0 195 34.5 H17 A6 6 0 0 0 11 28.5 L8 21 L11 13.5 A6 6 0 0 0 17 7.5 Z"
+              fill="none"
+              stroke="#f6d27a"
+              strokeOpacity="0.42"
+              strokeWidth="0.9"
+            />
+          </svg>
+          <i className="gifts-star" aria-hidden="true" />
+          <span className="gifts-title">Phần quà</span>
+          <i className="gifts-star" aria-hidden="true" />
+        </div>
+
+        <span className="gifts-wing is-right" aria-hidden="true">
+          <i className="gifts-line" />
+          <i className="gifts-gem" />
+        </span>
+      </div>
+      <div className="gallery-wrap rv-scrub rv-scrub-rise" data-scrub-end="0.34">
         <button
           type="button"
           className="gal-nav prev"
@@ -648,7 +707,7 @@ export default function PrizeGallerySection() {
           <ChevronLeft className="h-5 w-5" />
         </button>
 
-        <div className="gallery rv" ref={galleryRef} tabIndex={0} aria-label="Danh sách phần quà">
+        <div className="gallery" ref={galleryRef} tabIndex={0} aria-label="Danh sách phần quà">
           {loopedCards.map(({ card, isClone, key }) =>
             card.isChamp ? (
               <ChampCard key={key} card={card} isClone={isClone} eager={eagerImages} />

@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import Footer from './components/layout/Footer';
+import ScrollToTopButton from './components/layout/ScrollToTopButton';
 import Home from './pages/Home';
 
 const Leaderboard = lazy(() => import('./pages/Leaderboard'));
@@ -24,6 +25,7 @@ export default function App() {
         </main>
 
         <Footer />
+        <ScrollToTopButton />
       </div>
     </BrowserRouter>
   );
