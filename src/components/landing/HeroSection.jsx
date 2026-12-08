@@ -117,6 +117,8 @@ export default function HeroSection({ isReady = true, onHeroReady }) {
         <img
           ref={kvImgRef}
           src={HERO_DATA.keyVisual}
+          srcSet={`${HERO_DATA.keyVisualMobile} 780w, ${HERO_DATA.keyVisual} 1440w`}
+          sizes="100vw"
           alt={HERO_DATA.keyVisualAlt}
           fetchPriority="high"
           decoding="sync"
@@ -212,8 +214,9 @@ export default function HeroSection({ isReady = true, onHeroReady }) {
           <span>{HERO_DATA.ctaText}</span>
           <div className="cta-poro" aria-hidden="true">
             <img
-              src={encodeURI('/landing/img/Poro Chibi Rực Rỡ Trong Khung Hoa Sen.png')}
+              src="/landing/img/cta-poro.webp"
               alt=""
+              loading="lazy"
               decoding="async"
             />
           </div>

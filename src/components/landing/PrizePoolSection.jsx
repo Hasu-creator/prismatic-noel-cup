@@ -144,7 +144,7 @@ export default function PrizePoolSection() {
               style={{ '--d': poro.delay }}
             >
               <div className="bob">
-                <img src={poro.src} alt="" loading="lazy" decoding="async" />
+                <img src={poro.src} alt="" decoding="async" />
               </div>
             </div>
           );

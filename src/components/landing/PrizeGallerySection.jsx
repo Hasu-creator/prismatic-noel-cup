@@ -1,19 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { PRIZE_CARDS } from '../../data/landingData';
 
-const UNIQUE_PRIZE_IMAGES = [
-  ...new Set(PRIZE_CARDS.map((card) => card.image).filter((src) => src.startsWith('/'))),
-];
-
-function PrizeCardArt({ card, eager = false }) {
-  const imgLoading = eager ? 'eager' : 'lazy';
-
+function PrizeCardArt({ card }) {
   if (card.artType === 'duo-img') {
     return (
       <div className="art duo">
-        <img src={card.image} alt="" loading={imgLoading} decoding="async" draggable={false} />
-        <img src={card.image} alt={card.alt} loading={imgLoading} decoding="async" draggable={false} />
+        <img src={card.image} alt="" decoding="async" draggable={false} />
+        <img src={card.image} alt={card.alt} decoding="async" draggable={false} />
       </div>
     );
   }
@@ -21,8 +15,8 @@ function PrizeCardArt({ card, eager = false }) {
   if (card.artType === 'duo-pk') {
     return (
       <div className="art duo pk">
-        <img src={card.image} alt="" loading={imgLoading} decoding="async" draggable={false} />
-        <img src={card.image} alt={card.alt} loading={imgLoading} decoding="async" draggable={false} />
+        <img src={card.image} alt="" decoding="async" draggable={false} />
+        <img src={card.image} alt={card.alt} decoding="async" draggable={false} />
       </div>
     );
   }
@@ -58,12 +52,12 @@ function PrizeCardArt({ card, eager = false }) {
 
   return (
     <div className="art">
-      <img src={card.image} alt={card.alt} loading={imgLoading} decoding="async" draggable={false} />
+      <img src={card.image} alt={card.alt} decoding="async" draggable={false} />
     </div>
   );
 }
 
-function ChampCard({ card, isClone, eager = false }) {
+function ChampCard({ card, isClone }) {
   return (
     <article
       className="pcard champ"
@@ -136,7 +130,7 @@ function ChampCard({ card, isClone, eager = false }) {
 
       <i className="moon" />
       <i className="dust" />
-      <PrizeCardArt card={card} eager={eager} />
+      <PrizeCardArt card={card} />
 
       <div className="name">
         <svg className="plq" viewBox="0 0 228 70" aria-hidden="true">
@@ -181,12 +175,12 @@ function ChampCard({ card, isClone, eager = false }) {
   );
 }
 
-function StandardCard({ card, isClone, eager = false }) {
+function StandardCard({ card, isClone }) {
   return (
     <article className="pcard" style={{ '--bp': card.bgPos }} aria-hidden={isClone ? 'true' : undefined}>
       <div className="in" />
       <div className="tab">{card.tab}</div>
-      <PrizeCardArt card={card} eager={eager} />
+      <PrizeCardArt card={card} />
       <div className="name">
         <b>{card.title}</b>
         {card.value && <small>{card.value}</small>}
@@ -204,48 +198,7 @@ export default function PrizeGallerySection() {
   const stepRef = useRef(270);
   const widthRef = useRef(0);
   const activeIdxRef = useRef(-1);
-  const [eagerImages, setEagerImages] = useState(false);
   const cardsCount = PRIZE_CARDS.length;
-
-  useEffect(() => {
-    const g = galleryRef.current;
-    if (!g) return undefined;
-
-    let warmed = false;
-    let io = null;
-    let timer = 0;
-
-    const triggerWarmup = () => {
-      if (warmed) return;
-      warmed = true;
-      setEagerImages(true);
-      io?.disconnect();
-      if (timer) window.clearTimeout(timer);
-      UNIQUE_PRIZE_IMAGES.forEach((src) => {
-        const img = new Image();
-        img.decoding = 'async';
-        img.src = src;
-        img.decode?.().catch(() => {});
-      });
-    };
-
-    if (typeof IntersectionObserver !== 'undefined') {
-      io = new IntersectionObserver(
-        (entries) => {
-          if (entries[0]?.isIntersecting) triggerWarmup();
-        },
-        { rootMargin: '700px 0px' }
-      );
-      io.observe(g);
-    }
-
-    timer = window.setTimeout(triggerWarmup, 1400);
-
-    return () => {
-      io?.disconnect();
-      if (timer) window.clearTimeout(timer);
-    };
-  }, []);
 
   const loopedCards = useMemo(
     () =>
@@ -710,9 +663,9 @@ export default function PrizeGallerySection() {
         <div className="gallery" ref={galleryRef} tabIndex={0} aria-label="Danh sách phần quà">
           {loopedCards.map(({ card, isClone, key }) =>
             card.isChamp ? (
-              <ChampCard key={key} card={card} isClone={isClone} eager={eagerImages} />
+              <ChampCard key={key} card={card} isClone={isClone} />
             ) : (
-              <StandardCard key={key} card={card} isClone={isClone} eager={eagerImages} />
+              <StandardCard key={key} card={card} isClone={isClone} />
             )
           )}
         </div>

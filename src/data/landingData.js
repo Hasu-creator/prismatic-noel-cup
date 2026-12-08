@@ -2,6 +2,7 @@ export const HERO_DATA = {
   eyebrow: 'GIẢI ĐẤU YEAR END PARTY 2026',
   titleLabel: 'Thịnh Yến Hợp Bích',
   keyVisual: '/landing/img/kv-1440.webp',
+  keyVisualMobile: '/landing/img/kv-768.webp',
   keyVisualAlt: 'Teamfight Tactics Gufeng key visual',
   infoCards: [
     { value: '27.12', label: 'Chủ Nhật' },
