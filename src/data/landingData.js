@@ -48,16 +48,6 @@ export const PRIZE_CARDS = [
     alt: 'Pokémon 30th Celebration',
   },
   {
-    id: 'code-tft',
-    isChamp: false,
-    tab: 'QUÀ TẶNG MAY MẮN',
-    title: '2 code nạp TFT 50K',
-    bgPos: '60% 55%',
-    artType: 'duo-voucher',
-    image: '#voucher',
-    alt: 'Code nạp TFT 50K',
-  },
-  {
     id: 'vsj',
     isChamp: false,
     tab: 'QUÀ TẶNG MAY MẮN',
