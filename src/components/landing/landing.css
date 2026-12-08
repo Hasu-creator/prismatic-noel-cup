@@ -1123,20 +1123,14 @@ html.tyhb-beam-dragging * {
 
 .tyhb-landing .gallery {
   position: relative;
-  margin-top: 18px;
-  display: flex;
-  gap: var(--card-gap, 14px);
-  overflow-x: auto;
-  overflow-y: visible;
-  scroll-snap-type: x mandatory;
-  -webkit-overflow-scrolling: touch;
-  overscroll-behavior-x: contain;
-  touch-action: pan-x pan-y;
+  width: 100%;
+  height: calc(var(--card-w, 256px) * 392 / 256 + 150px);
+  column-gap: var(--card-gap, 14px);
+  overflow: clip;
+  touch-action: pan-y;
   user-select: none;
   -webkit-user-select: none;
-  padding: 60px calc(50% - var(--card-w, 256px) / 2) 90px;
   margin: -38px 0 -60px;
-  scrollbar-width: none;
 }
 
 .tyhb-landing .gallery:focus,
@@ -1152,18 +1146,14 @@ html.tyhb-beam-dragging * {
 
 .tyhb-landing .gallery.is-dragging {
   cursor: grabbing;
-  scroll-snap-type: none;
-}
-
-.tyhb-landing .gallery::-webkit-scrollbar {
-  display: none;
 }
 
 .tyhb-landing .pcard {
-  flex: 0 0 var(--card-w, 256px);
-  min-width: 0;
-  scroll-snap-align: center;
-  position: relative;
+  position: absolute;
+  left: 50%;
+  top: 60px;
+  width: var(--card-w, 256px);
+  margin-left: calc(var(--card-w, 256px) / -2);
   aspect-ratio: 256 / 392;
   height: auto;
   z-index: 1;
@@ -1176,7 +1166,7 @@ html.tyhb-beam-dragging * {
 }
 
 .tyhb-landing .pcard.is-active {
-  z-index: 5;
+  z-index: 10;
 }
 
 .tyhb-landing .pcard img {
