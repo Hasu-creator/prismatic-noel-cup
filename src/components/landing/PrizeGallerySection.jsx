@@ -50,6 +50,25 @@ function PrizeCardArt({ card }) {
     );
   }
 
+  if (card.artType === 'quad-voucher') {
+    return (
+      <div className="art quad">
+        <svg className="vch" viewBox="0 0 300 190" aria-hidden="true">
+          <use href={card.image} />
+        </svg>
+        <svg className="vch" viewBox="0 0 300 190" aria-hidden="true">
+          <use href={card.image} />
+        </svg>
+        <svg className="vch" viewBox="0 0 300 190" aria-hidden="true">
+          <use href={card.image} />
+        </svg>
+        <svg className="vch" viewBox="0 0 300 190" role="img" aria-label={card.alt}>
+          <use href={card.image} />
+        </svg>
+      </div>
+    );
+  }
+
   return (
     <div className="art">
       <img src={card.image} alt={card.alt} decoding="async" draggable={false} />
@@ -177,7 +196,11 @@ function ChampCard({ card, isClone }) {
 
 function StandardCard({ card, isClone }) {
   return (
-    <article className="pcard" style={{ '--bp': card.bgPos }} aria-hidden={isClone ? 'true' : undefined}>
+    <article
+      className={`pcard${card.variant ? ` ${card.variant}` : ''}`}
+      style={{ '--bp': card.bgPos }}
+      aria-hidden={isClone ? 'true' : undefined}
+    >
       <div className="in" />
       <div className="tab">{card.tab}</div>
       <PrizeCardArt card={card} />

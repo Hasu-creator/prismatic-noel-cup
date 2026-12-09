@@ -132,6 +132,121 @@ export default function LandingDefs() {
           </g>
         </symbol>
 
+        <linearGradient id="vmt-drink" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#5c3590" />
+          <stop offset=".55" stopColor="#3c1e66" />
+          <stop offset="1" stopColor="#261047" />
+        </linearGradient>
+        <symbol id="drink-maytim" viewBox="0 0 300 190">
+          <g mask="url(#vnotch)">
+            <rect width="300" height="190" rx="18" fill="url(#vmt-drink)" />
+            <circle cx="250" cy="20" r="90" fill="#e9c27a" opacity=".14" />
+            <rect x="7" y="7" width="286" height="176" rx="13" fill="none" stroke="url(#vgold)" strokeWidth="2" />
+            <path
+              d="M118 22V168"
+              stroke="#f6e2b0"
+              strokeOpacity=".48"
+              strokeWidth="2"
+              strokeDasharray="2 7"
+              strokeLinecap="round"
+            />
+            <image
+              href="/landing/img/sp-maytim-v2.webp"
+              x="14"
+              y="38"
+              width="96"
+              height="114"
+              preserveAspectRatio="xMidYMid meet"
+            />
+            <text
+              x="208"
+              y="54"
+              textAnchor="middle"
+              fontFamily="Sans,sans-serif"
+              fontWeight="700"
+              fontSize="10.5"
+              letterSpacing="2.4"
+              fill="#e5d0ff"
+            >
+              FREE DRINK
+            </text>
+            <text
+              x="208"
+              y="112"
+              textAnchor="middle"
+              fontFamily="Display,serif"
+              fontWeight="700"
+              fontSize="56"
+              fill="url(#vgold)"
+            >
+              1 LY
+            </text>
+            <text
+              x="208"
+              y="144"
+              textAnchor="middle"
+              fontFamily="Sans,sans-serif"
+              fontWeight="700"
+              fontSize="11.5"
+              letterSpacing="2"
+              fill="#fbefd2"
+            >
+              NƯỚC TỰ CHỌN
+            </text>
+          </g>
+        </symbol>
+
+        <linearGradient id="vmt-vch" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#fbf7ff" />
+          <stop offset="1" stopColor="#ebdcfc" />
+        </linearGradient>
+        <symbol id="voucher-maytim" viewBox="0 0 300 190">
+          <g mask="url(#vnotch)">
+            <rect width="300" height="190" rx="18" fill="url(#vmt-vch)" />
+            <circle cx="260" cy="10" r="90" fill="#6c429f" opacity=".1" />
+            <rect x="7" y="7" width="286" height="176" rx="13" fill="none" stroke="#d9a552" strokeWidth="2" />
+            <path
+              d="M118 22V168"
+              stroke="#6c429f"
+              strokeOpacity=".35"
+              strokeWidth="2"
+              strokeDasharray="2 7"
+              strokeLinecap="round"
+            />
+            <image
+              href="/landing/img/sp-maytim-v2.webp"
+              x="14"
+              y="38"
+              width="96"
+              height="114"
+              preserveAspectRatio="xMidYMid meet"
+            />
+            <text
+              x="208"
+              y="110"
+              textAnchor="middle"
+              fontFamily="Display,serif"
+              fontWeight="700"
+              fontSize="44"
+              fill="#5e2e99"
+            >
+              20–30%
+            </text>
+            <text
+              x="208"
+              y="144"
+              textAnchor="middle"
+              fontFamily="Sans,sans-serif"
+              fontWeight="700"
+              fontSize="11"
+              letterSpacing="1.6"
+              fill="#4a2575"
+            >
+              VOUCHER GIẢM GIÁ
+            </text>
+          </g>
+        </symbol>
+
         <linearGradient id="lg" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#fffdf7" />
           <stop offset=".45" stopColor="#f6e2b0" />

@@ -1363,6 +1363,147 @@ html.tyhb-beam-dragging * {
   transform: rotate(8deg) translateX(5%);
 }
 
+/* --- 4 fanned vouchers --- */
+.tyhb-landing .pcard .art.quad {
+  position: absolute;
+}
+
+.tyhb-landing .pcard .art.quad .vch {
+  position: absolute;
+  width: 76%;
+  height: auto;
+  left: 12%;
+  filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.42));
+}
+
+.tyhb-landing .pcard .art.quad .vch:nth-child(1) {
+  top: 4%;
+  transform: rotate(-12deg) translateX(-7%);
+}
+
+.tyhb-landing .pcard .art.quad .vch:nth-child(2) {
+  top: 20%;
+  transform: rotate(-4deg) translateX(-2%);
+}
+
+.tyhb-landing .pcard .art.quad .vch:nth-child(3) {
+  top: 36%;
+  transform: rotate(3deg) translateX(2%);
+}
+
+.tyhb-landing .pcard .art.quad .vch:nth-child(4) {
+  top: 52%;
+  transform: rotate(10deg) translateX(6%);
+}
+
+/* --- sponsor tier card (Mây Tím) --- */
+.tyhb-landing .pcard.sponsor {
+  background: linear-gradient(160deg, #fff6dd 0%, #e9d2ff 42%, #c99748 100%);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.45), 0 0 18px rgba(145, 92, 220, 0.22),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.6);
+}
+
+.tyhb-landing .pcard.sponsor .in {
+  background: url(/landing/img/bg-card.webp) var(--bp, 50% 30%) / 260% auto no-repeat, #2a144a;
+  background-blend-mode: soft-light;
+  box-shadow: inset 0 0 0 1.5px rgba(233, 194, 122, 0.42);
+}
+
+.tyhb-landing .pcard.sponsor .in::before {
+  background: radial-gradient(
+      85% 60% at 50% 44%,
+      rgba(246, 226, 255, 0.88) 0%,
+      rgba(186, 134, 245, 0.48) 32%,
+      rgba(108, 66, 159, 0.28) 58%,
+      transparent 80%
+    ),
+    linear-gradient(180deg, rgba(32, 12, 58, 0.35), rgba(32, 12, 58, 0.08) 32%, rgba(24, 8, 46, 0.72) 100%);
+}
+
+.tyhb-landing .pcard.sponsor .in::after {
+  border-color: rgba(246, 210, 122, 0.48);
+}
+
+.tyhb-landing .pcard.sponsor .tab {
+  background: linear-gradient(180deg, #5c3194, #3b1b66);
+  color: #ffe8b0;
+  border: 1px solid rgba(241, 200, 98, 0.55);
+  border-top: 0;
+  padding: 7px 16px 9px;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  margin-right: -0.1em;
+  text-shadow: 0 1px 0 rgba(25, 8, 48, 0.65);
+}
+
+.tyhb-landing .pcard.sponsor .name {
+  background: linear-gradient(180deg, rgba(255, 250, 244, 0.97), rgba(238, 224, 252, 0.96));
+  color: #36185c;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.34), inset 0 0 0 1px rgba(217, 165, 82, 0.45);
+}
+
+.tyhb-landing .pcard.sponsor .name b {
+  white-space: pre-line;
+}
+
+.tyhb-landing .pcard.sponsor .name small {
+  color: #6a4496;
+}
+
+/* --- sponsor tier card (Vy Sisters Japan - Sakura Pink) --- */
+.tyhb-landing .pcard.sponsor-pink {
+  background: linear-gradient(160deg, #fff5f8 0%, #ffc4da 42%, #e4a672 100%);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.42), 0 0 18px rgba(255, 132, 176, 0.28),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.72);
+}
+
+.tyhb-landing .pcard.sponsor-pink .in {
+  background: url(/landing/img/bg-card.webp) var(--bp, 50% 30%) / 260% auto no-repeat, #7a264a;
+  background-blend-mode: soft-light;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 224, 178, 0.48);
+}
+
+.tyhb-landing .pcard.sponsor-pink .in::before {
+  background: radial-gradient(
+      85% 60% at 50% 44%,
+      rgba(255, 226, 238, 0.82) 0%,
+      rgba(248, 152, 192, 0.52) 34%,
+      rgba(196, 68, 120, 0.3) 62%,
+      transparent 84%
+    ),
+    linear-gradient(180deg, rgba(110, 28, 64, 0.28), rgba(145, 42, 86, 0.06) 32%, rgba(88, 20, 50, 0.62) 100%);
+}
+
+.tyhb-landing .pcard.sponsor-pink .in::after {
+  border-color: rgba(255, 228, 206, 0.56);
+}
+
+.tyhb-landing .pcard.sponsor-pink .tab {
+  background: linear-gradient(180deg, #ea5c8d, #b82c5e);
+  color: #fff5e1;
+  border: 1px solid rgba(255, 224, 168, 0.62);
+  border-top: 0;
+  padding: 7px 16px 9px;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  margin-right: -0.1em;
+  text-shadow: 0 1px 0 rgba(92, 14, 42, 0.55);
+}
+
+.tyhb-landing .pcard.sponsor-pink .name {
+  background: linear-gradient(180deg, rgba(255, 251, 252, 0.97), rgba(255, 228, 238, 0.96));
+  color: #7c1c44;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3), inset 0 0 0 1px rgba(235, 178, 130, 0.5);
+}
+
+.tyhb-landing .pcard.sponsor-pink .name b {
+  white-space: pre-line;
+}
+
+.tyhb-landing .pcard.sponsor-pink .name small {
+  color: #a8426b;
+}
+
 /* --- champion card --- */
 .tyhb-landing .pcard.champ {
   padding: 0;
@@ -2893,6 +3034,7 @@ html.tyhb-beam-dragging * {
   .tyhb-landing .pcard .art img,
   .tyhb-landing .pcard .art.duo .vch,
   .tyhb-landing .pcard .art.trio .vch,
+  .tyhb-landing .pcard .art.quad .vch,
   .tyhb-landing .total.is-peaked::before,
   .tyhb-landing .total.is-peaked .t-num,
   .tyhb-landing .total.is-peaked .t-num .face,
