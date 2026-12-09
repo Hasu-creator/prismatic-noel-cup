@@ -3,7 +3,7 @@ import { teams } from '../data/mockData';
 
 export default function Leaderboard() {
   return (
-    <section className="flex min-h-[calc(100vh-8rem)] items-center justify-center px-4 py-16 sm:px-6 lg:px-8">
+    <section className="flex h-dvh items-center justify-center overflow-hidden px-4 sm:px-6 lg:px-8">
       <div className="w-full max-w-2xl rounded-3xl border border-purple-500/30 bg-slate-900/70 p-8 text-center shadow-[0_0_40px_rgba(168,85,247,0.15)] sm:p-12">
         <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-cyan-400/40 bg-gradient-to-br from-purple-600/30 to-cyan-500/30 text-cyan-300 shadow-[0_0_20px_rgba(34,211,238,0.3)]">
           <Trophy className="h-7 w-7" />

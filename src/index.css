@@ -80,12 +80,14 @@ html.lenis {
   scroll-behavior: auto;
 }
 
-html.tyhb-hide-scrollbar {
+html.tyhb-hide-scrollbar,
+.tyhb-hide-scrollbar {
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
 
-html.tyhb-hide-scrollbar::-webkit-scrollbar {
+html.tyhb-hide-scrollbar::-webkit-scrollbar,
+.tyhb-hide-scrollbar::-webkit-scrollbar {
   display: none;
 }
 

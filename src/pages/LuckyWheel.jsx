@@ -725,7 +725,7 @@ export default function LuckyWheel() {
 
   return (
     <section
-      className="relative min-h-[calc(100vh-4rem)] overflow-hidden px-4 py-6 sm:px-6 lg:px-8"
+      className="relative h-dvh overflow-hidden px-4 py-3 sm:px-6 sm:py-4 lg:px-6 lg:py-4"
       style={{
         background:
           'linear-gradient(180deg, rgba(9, 33, 30, 0.58) 0%, rgba(9, 33, 30, 0.72) 55%, rgba(7, 24, 21, 0.9) 100%), url(/landing/img/bg-ext.webp) center top / cover no-repeat, #0b2724',
@@ -763,9 +763,9 @@ export default function LuckyWheel() {
         className="pointer-events-none fixed inset-0 z-40 h-full w-full"
       />
 
-      <div className="relative z-10 mx-auto max-w-[1440px]">
+      <div className="relative z-10 mx-auto flex h-full max-w-[1440px] flex-col">
         {/* ================= MOBILE READ-ONLY VIEW (< lg) ================= */}
-        <div className="space-y-5 lg:hidden">
+        <div className="tyhb-hide-scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto lg:hidden">
           <div className="rounded-[24px] border border-[#e9c27a]/35 bg-gradient-to-b from-[#103631]/95 to-[#09211e]/95 p-5 text-center shadow-[0_18px_40px_rgba(0,0,0,0.32)]">
             <span className="inline-flex items-center gap-2 rounded-full border border-[#e9c27a]/40 bg-[#d9452b]/20 px-3 py-1 text-[10.5px] font-bold tracking-[0.16em] text-[#ffe9b0] uppercase">
               Thịnh Yến Hợp Bích · Live Feed
@@ -885,9 +885,9 @@ export default function LuckyWheel() {
         </div>
 
         {/* Layout 3 cột Desktop đồng bộ ngôn ngữ Cổ Phong của Landing Page */}
-        <div className="hidden gap-5 lg:grid lg:grid-cols-[270px_minmax(0,1fr)_270px] xl:grid-cols-[310px_minmax(0,1fr)_300px]">
+        <div className="hidden min-h-0 flex-1 gap-4 lg:grid lg:grid-cols-[270px_minmax(0,1fr)_270px] xl:grid-cols-[310px_minmax(0,1fr)_300px]">
           {/* ================= CỘT TRÁI: BẢNG LỊCH SỬ ================= */}
-          <aside className="order-1 flex flex-col rounded-[24px] border border-[#e9c27a]/25 bg-gradient-to-b from-[#103631]/92 to-[#09211e]/92 p-5 shadow-[0_18px_40px_rgba(0,0,0,0.28)]">
+          <aside className="order-1 flex min-h-0 flex-col overflow-hidden rounded-[24px] border border-[#e9c27a]/25 bg-gradient-to-b from-[#103631]/92 to-[#09211e]/92 p-4 shadow-[0_18px_40px_rgba(0,0,0,0.28)] xl:p-5">
             <div className="flex items-end justify-between border-b border-[#e9c27a]/20 pb-3">
               <div>
                 <p className="text-[10.5px] font-semibold tracking-[0.26em] text-white/60 uppercase">
@@ -902,7 +902,7 @@ export default function LuckyWheel() {
               </span>
             </div>
 
-            <div className="mt-3 max-h-[620px] flex-1 space-y-3 overflow-y-auto pr-1">
+            <div className="tyhb-hide-scrollbar mt-3 min-h-0 flex-1 space-y-2.5 overflow-y-auto">
               {sortedMythicHistory.length > 0 && (
                 <div className="space-y-2 rounded-2xl border border-[#e9c27a]/45 bg-gradient-to-b from-[#d9452b]/20 to-black/30 p-2.5">
                   <p className="px-1 text-[10px] font-bold tracking-[0.18em] text-[#ffe9b0] uppercase">
@@ -960,11 +960,11 @@ export default function LuckyWheel() {
                     Chưa có lượt mở Túi Mù Pool 1.
                   </div>
                 ) : (
-                  <div className="space-y-2">
+                  <div className="space-y-1.5">
                     {reversedBlindHistory.map((item) => (
                       <div
                         key={`blind-${item.turn}-${item.playerId}`}
-                        className="flex items-center gap-2.5 rounded-xl border border-[#e9c27a]/18 bg-black/20 p-2.5 transition"
+                        className="flex items-center gap-2 rounded-xl border border-[#e9c27a]/18 bg-black/20 p-2 transition"
                       >
                         <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg border border-[#e9c27a]/40 font-['Display',serif] text-xs font-bold text-[#f4d488] tabular-nums">
                           {String(item.turn).padStart(2, '0')}
@@ -996,7 +996,7 @@ export default function LuckyWheel() {
           </aside>
 
           {/* ================= KHU VỰC TRUNG TÂM: SÂN KHẤU GACHA ================= */}
-          <main className="order-2 flex flex-col items-center justify-between rounded-[24px] border border-[#e9c27a]/25 bg-gradient-to-b from-[#103631]/92 to-[#09211e]/92 p-5 shadow-[0_18px_40px_rgba(0,0,0,0.32)] sm:p-7">
+          <main className="tyhb-hide-scrollbar order-2 flex min-h-0 flex-col items-center justify-between overflow-hidden rounded-[24px] border border-[#e9c27a]/25 bg-gradient-to-b from-[#103631]/92 to-[#09211e]/92 p-4 shadow-[0_18px_40px_rgba(0,0,0,0.32)] sm:p-5">
             {actionError && (
               <div className="mb-4 w-full rounded-xl border border-[#d9452b]/60 bg-[#7e1810]/35 px-4 py-2.5 text-center text-xs font-medium text-[#ffe9b0]">
                 {actionError}
@@ -1004,7 +1004,7 @@ export default function LuckyWheel() {
             )}
 
             {/* Thanh chuyển Giai đoạn 1 <-> Giai đoạn 2 (BTC điều khiển / Khán giả xem badge) */}
-            <div className="mb-4 flex w-full flex-wrap items-center justify-between gap-2 border-b border-[#e9c27a]/18 pb-3">
+            <div className="mb-2.5 flex w-full flex-wrap items-center justify-between gap-2 border-b border-[#e9c27a]/18 pb-2.5">
               <div className="flex items-center gap-2">
                 <span className="h-2 w-2 rotate-45 bg-[#e9c27a]" />
                 <span className="text-[11px] font-bold tracking-[0.2em] text-[#e9c27a] uppercase">
@@ -1059,7 +1059,7 @@ export default function LuckyWheel() {
                   null;
 
                 return (
-                  <div className="flex w-full flex-1 flex-col items-center justify-between gap-4">
+                  <div className="flex w-full flex-1 flex-col items-center justify-between gap-2.5">
                     <div className="text-center">
                       <p className="text-[11px] font-semibold tracking-[0.24em] text-[#e9c27a] uppercase">
                         Giai đoạn 1 · Banner Tiêu Chuẩn
@@ -1079,8 +1079,8 @@ export default function LuckyWheel() {
                     </div>
 
                     {/* Danh sách 12 tuyển thủ chọn lượt Roll 1x */}
-                    <div className="w-full max-w-3xl rounded-2xl border border-[#e9c27a]/22 bg-black/22 p-3.5">
-                      <div className="mb-2.5 flex items-center justify-between px-1">
+                    <div className="w-full max-w-3xl rounded-2xl border border-[#e9c27a]/22 bg-black/22 p-2.5">
+                      <div className="mb-2 flex items-center justify-between px-1">
                         <span className="text-[10.5px] font-bold tracking-[0.18em] text-[#e9c27a] uppercase">
                           Chọn tuyển thủ lên bấm Roll 1x
                         </span>
@@ -1110,7 +1110,7 @@ export default function LuckyWheel() {
                                   : `Chọn ${p.name} (${p.teamName})`
                               }
                               onClick={() => setSelectedPlayerId(p.id)}
-                              className={`flex flex-col items-start rounded-xl border px-3 py-2 text-left transition ${
+                              className={`flex flex-col items-start rounded-xl border px-2.5 py-1.5 text-left transition ${
                                 rolledEntry
                                   ? 'cursor-default border-[#e9c27a]/15 bg-black/30 opacity-55'
                                   : isSelected
@@ -1140,7 +1140,7 @@ export default function LuckyWheel() {
                     </div>
 
                     {/* Rương Báu Cổ Phong TFT trung tâm */}
-                    <div className="relative flex w-full max-w-2xl flex-col items-center justify-center rounded-[24px] border border-[#e9c27a]/35 bg-gradient-to-b from-[#13403b]/80 via-[#0d2d29]/90 to-[#071b18]/95 px-6 py-6 text-center shadow-[0_18px_40px_rgba(0,0,0,0.4)]">
+                    <div className="relative flex w-full max-w-2xl flex-col items-center justify-center rounded-[24px] border border-[#e9c27a]/35 bg-gradient-to-b from-[#13403b]/80 via-[#0d2d29]/90 to-[#071b18]/95 px-5 py-4 text-center shadow-[0_18px_40px_rgba(0,0,0,0.4)]">
                       <div
                         aria-hidden="true"
                         className="pointer-events-none absolute inset-2.5 rounded-[18px] border border-[#e9c27a]/20"
@@ -1241,9 +1241,9 @@ export default function LuckyWheel() {
                   'BANNER THẦN THOẠI';
 
                 return (
-                  <div className="flex w-full flex-col items-center">
+                  <div className="flex w-full flex-1 flex-col items-center justify-between">
                     {/* Tiến trình đếm ngược 3 món Thần Thoại */}
-                    <div className="mb-3 grid w-full max-w-2xl grid-cols-3 gap-2">
+                    <div className="mb-2 grid w-full max-w-2xl grid-cols-3 gap-2">
                       {mythicPrizeSequence.map((item) => {
                         const wonEntry = mythicHistory.find((h) => h.rank === item.rank);
                         const isCurrent =
@@ -1251,7 +1251,7 @@ export default function LuckyWheel() {
                         return (
                           <div
                             key={item.id}
-                            className={`flex flex-col rounded-xl border px-3 py-2 transition ${
+                            className={`flex flex-col rounded-xl border px-2.5 py-1.5 transition ${
                               wonEntry
                                 ? 'border-[#e9c27a]/45 bg-black/30 opacity-80'
                                 : isCurrent
@@ -1280,7 +1280,7 @@ export default function LuckyWheel() {
                     </div>
 
                     {/* Dòng metadata */}
-                    <div className="mb-3 flex flex-wrap items-center justify-center gap-2.5 text-xs font-semibold tracking-wide text-white/75">
+                    <div className="mb-2 flex flex-wrap items-center justify-center gap-2.5 text-xs font-semibold tracking-wide text-white/75">
                       <span className="font-bold text-[#ffe6a6] uppercase">
                         Giai đoạn 2 · Banner Thần Thoại
                       </span>
@@ -1295,7 +1295,7 @@ export default function LuckyWheel() {
                     </div>
 
                     {/* Bảng hiển thị phần quà đang quay + ảnh minh họa */}
-                    <div className="mb-4 flex w-full max-w-2xl items-center gap-3.5 rounded-2xl border border-[#e9c27a]/35 bg-black/25 px-4 py-2.5">
+                    <div className="mb-2 flex w-full max-w-2xl items-center gap-3 rounded-2xl border border-[#e9c27a]/35 bg-black/25 px-3.5 py-2">
                       <PrizeThumbnail prizeName={stage2BannerPrize} size="md" />
                       <div className="min-w-0 flex-1 overflow-hidden">
                         <div className="text-[10.5px] font-semibold tracking-[0.22em] text-[#e9c27a] uppercase">
@@ -1311,13 +1311,13 @@ export default function LuckyWheel() {
                     </div>
 
                     {/* Vòng xoay Cá Koi & Hoa Sen (nội dung bên trong to rõ ràng) + Kim chỉ 3 giờ */}
-                    <div className="relative flex items-center justify-center py-2">
+                    <div className="relative flex items-center justify-center py-1">
                       <div
                         aria-hidden="true"
-                        className="pointer-events-none absolute h-[460px] w-[460px] rounded-full bg-[radial-gradient(circle,rgba(255,214,130,0.22)_0%,rgba(217,69,43,0.12)_42%,transparent_70%)] lg:h-[580px] lg:w-[580px] xl:h-[640px] xl:w-[640px]"
+                        className="pointer-events-none absolute h-[min(440px,48dvh)] w-[min(440px,48dvh)] rounded-full bg-[radial-gradient(circle,rgba(255,214,130,0.22)_0%,rgba(217,69,43,0.12)_42%,transparent_70%)] lg:h-[min(560px,56dvh)] lg:w-[min(560px,56dvh)] xl:h-[min(620px,58dvh)] xl:w-[min(620px,58dvh)]"
                       />
 
-                      <div className="relative h-[440px] w-[440px] lg:h-[540px] lg:w-[540px] xl:h-[600px] xl:w-[600px]">
+                      <div className="relative h-[min(420px,45dvh)] w-[min(420px,45dvh)] lg:h-[min(520px,52dvh)] lg:w-[min(520px,52dvh)] xl:h-[min(580px,54dvh)] xl:w-[min(580px,54dvh)]">
                         {/* Đĩa thiên cầu xoay đồng tâm (78.5% ăn nhẹ dưới mép trong 76.98% của wheel-rim.webp) */}
                         <div
                           className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-full"
@@ -1579,7 +1579,7 @@ export default function LuckyWheel() {
                     )}
 
                     {/* Nút QUAY THẦN THOẠI cho BTC */}
-                    <div className="mt-5 flex flex-col items-center">
+                    <div className="mt-2.5 flex flex-col items-center">
                       {isAdmin ? (
                         <GufengCtaButton
                           label={isSpinning ? 'ĐANG QUAY...' : 'QUAY THẦN THOẠI'}
@@ -1694,78 +1694,80 @@ export default function LuckyWheel() {
           </main>
 
           {/* ================= CỘT PHẢI: KHUNG THÔNG TIN PHỤ ================= */}
-          <aside className="order-3 flex flex-col gap-4">
+          <aside className="order-3 flex min-h-0 flex-col justify-between gap-2.5 overflow-hidden">
             {/* Logo giải đấu & Thống kê kiểu .pts */}
-            <div className="rounded-[24px] border border-[#e9c27a]/25 bg-gradient-to-b from-[#103631]/92 to-[#09211e]/92 p-5 shadow-[0_18px_40px_rgba(0,0,0,0.28)]">
-              <div className="flex items-center gap-3 border-b border-[#e9c27a]/20 pb-4">
-                <TftMarkSvg className="h-10 w-auto shrink-0" />
-                <div>
-                  <h2 className="font-['Display',serif] text-base font-bold tracking-wider text-[#fbefd2]">
+            <div className="rounded-[20px] border border-[#e9c27a]/25 bg-gradient-to-b from-[#103631]/92 to-[#09211e]/92 p-3.5 shadow-[0_18px_40px_rgba(0,0,0,0.28)]">
+              <div className="flex items-center gap-2.5 border-b border-[#e9c27a]/20 pb-2.5">
+                <TftMarkSvg className="h-8 w-auto shrink-0" />
+                <div className="min-w-0">
+                  <h2 className="truncate font-['Display',serif] text-sm font-bold tracking-wider text-[#fbefd2]">
                     THỊNH YẾN HỢP BÍCH
                   </h2>
-                  <p className="text-xs text-[#e9c27a]/85">
+                  <p className="text-[11px] text-[#e9c27a]/85">
                     Giải đấu Double Up 2026
                   </p>
                 </div>
               </div>
 
-              <div className="mt-4 grid grid-cols-2 overflow-hidden rounded-2xl border border-[#e9c27a]/28 bg-black/20">
-                <div className="flex flex-col items-center py-3 text-center">
-                  <span className="text-[10.5px] font-semibold tracking-[0.14em] text-white/60 uppercase">
+              <div className="mt-2.5 grid grid-cols-2 overflow-hidden rounded-xl border border-[#e9c27a]/28 bg-black/20">
+                <div className="flex flex-col items-center py-1.5 text-center">
+                  <span className="text-[10px] font-semibold tracking-[0.14em] text-white/60 uppercase">
                     Túi Mù
                   </span>
-                  <b className="mt-1 font-['Display',serif] text-2xl font-bold text-[#ffe9b0] tabular-nums">
+                  <b className="mt-0.5 font-['Display',serif] text-xl font-bold text-[#ffe9b0] tabular-nums">
                     {blindBagHistory.length}
                     <span className="text-xs font-normal text-white/45"> / 12</span>
                   </b>
                 </div>
-                <div className="flex flex-col items-center border-l border-[#e9c27a]/18 py-3 text-center">
-                  <span className="text-[10.5px] font-semibold tracking-[0.14em] text-white/60 uppercase">
+                <div className="flex flex-col items-center border-l border-[#e9c27a]/18 py-1.5 text-center">
+                  <span className="text-[10px] font-semibold tracking-[0.14em] text-white/60 uppercase">
                     Thần Thoại
                   </span>
-                  <b className="mt-1 font-['Display',serif] text-2xl font-bold text-[#fbefd2] tabular-nums">
+                  <b className="mt-0.5 font-['Display',serif] text-xl font-bold text-[#fbefd2] tabular-nums">
                     {mythicHistory.length}
                     <span className="text-xs font-normal text-white/45"> / 3</span>
                   </b>
                 </div>
               </div>
 
-              <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-[#e9c27a]/18 bg-black/20 px-3 py-2 text-[11px]">
+              <div className="mt-2 flex items-center justify-between gap-2 rounded-xl border border-[#e9c27a]/18 bg-black/20 px-2.5 py-1.5 text-[10.5px]">
                 <span className="text-white/70">
-                  Tổng quà còn lại:{' '}
+                  Còn lại:{' '}
                   <strong className="font-bold text-[#ffe9b0] tabular-nums">
                     {remainingTotalPrizes} / 15
                   </strong>
                 </span>
-                <span className="rounded-full border border-[#e9c27a]/35 bg-[#0b2724] px-2 py-0.5 text-[9.5px] font-bold tracking-wider text-[#e9c27a] uppercase">
+                <span className="rounded-full border border-[#e9c27a]/35 bg-[#0b2724] px-2 py-0.5 text-[9px] font-bold tracking-wider text-[#e9c27a] uppercase">
                   {storageMode}
                 </span>
               </div>
             </div>
 
             {/* Danh sách 15 phần quà công khai */}
-            <div className="rounded-[24px] border border-[#e9c27a]/25 bg-gradient-to-b from-[#103631]/92 to-[#09211e]/92 p-5 shadow-[0_18px_40px_rgba(0,0,0,0.28)]">
-              <p className="text-[10.5px] font-semibold tracking-[0.24em] text-white/60 uppercase">
-                Giải thưởng
-              </p>
-              <h3 className="mt-0.5 mb-3 bg-gradient-to-b from-[#fff6da] to-[#efc673] bg-clip-text font-['Display',serif] text-base font-bold tracking-wide text-transparent">
-                Cơ cấu 15 phần quà
-              </h3>
+            <div className="flex min-h-0 flex-1 flex-col justify-center rounded-[20px] border border-[#e9c27a]/25 bg-gradient-to-b from-[#103631]/92 to-[#09211e]/92 p-3.5 shadow-[0_18px_40px_rgba(0,0,0,0.28)]">
+              <div className="mb-2 flex items-baseline justify-between gap-2">
+                <h3 className="bg-gradient-to-b from-[#fff6da] to-[#efc673] bg-clip-text font-['Display',serif] text-sm font-bold tracking-wide text-transparent">
+                  Cơ cấu 15 phần quà
+                </h3>
+                <span className="text-[9.5px] font-semibold tracking-[0.18em] text-white/55 uppercase">
+                  Giải thưởng
+                </span>
+              </div>
 
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 {prizeCatalog.map((prize) => {
                   const leftCount = catalogRemainingMap[prize.id] ?? prize.quantity;
                   return (
                     <div
                       key={prize.id}
-                      className="flex items-center gap-3 rounded-xl border border-[#e9c27a]/18 bg-black/20 p-2.5"
+                      className="flex items-center gap-2.5 rounded-xl border border-[#e9c27a]/18 bg-black/20 p-1.5"
                     >
                       <PrizeThumbnail prizeName={prize.name} size="sm" />
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-xs font-bold text-[#fffdf7]">
+                        <p className="truncate text-[11.5px] font-bold text-[#fffdf7]">
                           {prize.name}
                         </p>
-                        <p className="text-[11px] text-[#e9c27a]/80 tabular-nums">
+                        <p className="text-[10.5px] text-[#e9c27a]/80 tabular-nums">
                           Còn {leftCount} / {prize.quantity} suất
                         </p>
                       </div>
@@ -1776,8 +1778,8 @@ export default function LuckyWheel() {
             </div>
 
             {/* Khung quyền điều khiển BTC & Âm thanh (tối giản, không icon thừa) */}
-            <div className="rounded-[24px] border border-[#e9c27a]/25 bg-gradient-to-b from-[#103631]/92 to-[#09211e]/92 p-4 shadow-[0_18px_40px_rgba(0,0,0,0.28)]">
-              <div className="mb-3 flex items-center justify-between gap-2">
+            <div className="rounded-[20px] border border-[#e9c27a]/25 bg-gradient-to-b from-[#103631]/92 to-[#09211e]/92 p-3 shadow-[0_18px_40px_rgba(0,0,0,0.28)]">
+              <div className="mb-2 flex items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-[#fbefd2]">
                   {isAdmin ? 'Quyền BTC' : 'Khán giả'}
                 </span>
@@ -1792,12 +1794,12 @@ export default function LuckyWheel() {
               </div>
 
               {isAdmin ? (
-                <div className="flex flex-col gap-2">
+                <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={handleResetWheel}
                     disabled={isSpinning || isRollingChest}
-                    className="w-full cursor-pointer rounded-xl border border-[#d9452b]/50 bg-[#7e1810]/35 px-3 py-2 text-xs font-semibold text-[#ffe9b0] transition hover:bg-[#9e2216]/55 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="w-full cursor-pointer rounded-xl border border-[#d9452b]/50 bg-[#7e1810]/35 px-2.5 py-2 text-[11px] font-semibold text-[#ffe9b0] transition hover:bg-[#9e2216]/55 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     Reset vòng quay
                   </button>
@@ -1805,7 +1807,7 @@ export default function LuckyWheel() {
                     type="button"
                     onClick={handleLockAdmin}
                     disabled={isSpinning || isRollingChest}
-                    className="w-full cursor-pointer rounded-xl border border-[#e9c27a]/20 bg-black/25 px-3 py-2 text-xs font-medium text-white/75 transition hover:text-[#fbefd2] disabled:opacity-50"
+                    className="w-full cursor-pointer rounded-xl border border-[#e9c27a]/20 bg-black/25 px-2.5 py-2 text-[11px] font-medium text-white/75 transition hover:text-[#fbefd2] disabled:opacity-50"
                   >
                     Khóa BTC
                   </button>

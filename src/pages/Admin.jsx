@@ -1,75 +1,186 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
-  CheckCircle2,
-  Crown,
-  Download,
-  Flame,
+  ArrowLeft,
+  ArrowRight,
+  Eye,
+  EyeOff,
   Lock,
   LogOut,
-  RotateCcw,
-  ShieldCheck,
-  Trash2,
-  Upload,
 } from 'lucide-react';
+import LandingDefs, {
+  CrownIcon,
+  TftMarkSvg,
+} from '../components/landing/LandingDefs';
+import LanternCanvas from '../components/landing/LanternCanvas';
 import { isFirebaseConfigured } from '../lib/firebase';
 import {
-  downloadBackupJson,
-  parseBackupJsonFile,
-  resetTournamentData,
-  saveTournamentData,
   signInAdmin,
   signOutAdmin,
   subscribeAdminSession,
-  subscribeTournamentData,
 } from '../services/tournamentService';
-import { calculateStandings, validateMatchPlacements } from '../utils/scoring';
 
-const EMPTY_PLACEMENTS = ['', '', '', ''];
+function GoldHairlineDivider({ className = '' }) {
+  return (
+    <div className={`flex items-center justify-center gap-2 ${className}`}>
+      <i className="h-px flex-1 bg-gradient-to-r from-transparent to-[#e9c27a]/80" />
+      <b className="h-1.5 w-1.5 rotate-45 bg-[#e9c27a] shadow-[0_0_8px_rgba(255,200,110,0.7)]" />
+      <i className="h-px flex-1 bg-gradient-to-l from-transparent to-[#e9c27a]/80" />
+    </div>
+  );
+}
+
+function GufengSubmitButton({ label, disabled = false }) {
+  return (
+    <button
+      type="submit"
+      disabled={disabled}
+      className="group relative block h-[56px] w-full cursor-pointer border-0 bg-transparent p-0 transition duration-150 hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-55"
+      style={{
+        filter: 'drop-shadow(0 10px 18px rgba(0, 0, 0, 0.45))',
+      }}
+    >
+      <svg
+        viewBox="0 0 320 60"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+        className="absolute inset-0 h-full w-full"
+      >
+        <path
+          d="M19 5 H301 A12 12 0 0 0 313 17 L318 30.0 L313 43 A12 12 0 0 0 301 55 H19 A12 12 0 0 0 7 43 L2 30.0 L7 17 A12 12 0 0 0 19 5 Z"
+          fill="url(#pr)"
+        />
+        <path
+          d="M19 5 H301 A12 12 0 0 0 313 17 L318 30.0 L313 43 A12 12 0 0 0 301 55 H19 A12 12 0 0 0 7 43 L2 30.0 L7 17 A12 12 0 0 0 19 5 Z"
+          fill="none"
+          stroke="#4a2606"
+          strokeWidth="5"
+        />
+        <path
+          d="M19 5 H301 A12 12 0 0 0 313 17 L318 30.0 L313 43 A12 12 0 0 0 301 55 H19 A12 12 0 0 0 7 43 L2 30.0 L7 17 A12 12 0 0 0 19 5 Z"
+          fill="none"
+          stroke="url(#cg)"
+          strokeWidth="3.2"
+        />
+        <path
+          d="M21 10 H299 A8 8 0 0 0 307 18 L310 30.0 L307 42 A8 8 0 0 0 299 50 H21 A8 8 0 0 0 13 42 L10 30.0 L13 18 A8 8 0 0 0 21 10 Z"
+          fill="none"
+          stroke="#f6d27a"
+          strokeOpacity=".5"
+          strokeWidth=".9"
+        />
+        <g transform="translate(22 30.0) rotate(45)">
+          <rect
+            x="-4"
+            y="-4"
+            width="8"
+            height="8"
+            fill="#a3271b"
+            stroke="url(#cg)"
+            strokeWidth="1.6"
+          />
+          <rect x="-1.8" y="-1.8" width="3.6" height="3.6" fill="#f6d27a" />
+        </g>
+        <g transform="translate(298 30.0) rotate(45)">
+          <rect
+            x="-4"
+            y="-4"
+            width="8"
+            height="8"
+            fill="#a3271b"
+            stroke="url(#cg)"
+            strokeWidth="1.6"
+          />
+          <rect x="-1.8" y="-1.8" width="3.6" height="3.6" fill="#f6d27a" />
+        </g>
+      </svg>
+      <span className="relative grid h-full place-items-center pl-[0.2em] text-[14px] font-extrabold tracking-[0.2em] text-[#ffe9b0] [text-shadow:0_1px_0_rgba(70,10,0,0.65)]">
+        {label}
+      </span>
+    </button>
+  );
+}
+
+function ImperialCrownMedallion({ isHighlighted }) {
+  return (
+    <div className="relative flex h-28 w-28 items-center justify-center sm:h-36 sm:w-36 md:h-44 md:w-44">
+      <div
+        className={`pointer-events-none absolute inset-1 rounded-full transition-all duration-500 ${
+          isHighlighted
+            ? 'scale-110 bg-[radial-gradient(circle,rgba(233,194,122,0.42)_0%,rgba(233,194,122,0.1)_52%,transparent_72%)] opacity-100'
+            : 'bg-[radial-gradient(circle,rgba(233,194,122,0.2)_0%,transparent_68%)] opacity-75'
+        }`}
+      />
+      <svg
+        viewBox="0 0 180 180"
+        aria-hidden="true"
+        className={`relative h-full w-full transition-all duration-500 ${
+          isHighlighted
+            ? 'drop-shadow-[0_0_32px_rgba(233,194,122,0.55)]'
+            : 'drop-shadow-[0_12px_28px_rgba(0,0,0,0.55)]'
+        }`}
+      >
+        <polygon
+          points="90,8 148,32 172,90 148,148 90,172 32,148 8,90 32,32"
+          fill="#08211d"
+          stroke="url(#cg)"
+          strokeWidth="3.2"
+        />
+        <polygon
+          points="90,18 141,39 162,90 141,141 90,162 39,141 18,90 39,39"
+          fill="#0c2e29"
+          stroke="#e9c27a"
+          strokeOpacity="0.42"
+          strokeWidth="1.2"
+        />
+        <circle
+          cx="90"
+          cy="90"
+          r="54"
+          fill="#071b18"
+          stroke="url(#cgh)"
+          strokeWidth="2"
+        />
+        <circle
+          cx="90"
+          cy="90"
+          r="47"
+          fill="none"
+          stroke="#e9c27a"
+          strokeOpacity="0.32"
+          strokeDasharray="3 5"
+          strokeWidth="1.2"
+        />
+      </svg>
+      <div
+        className={`pointer-events-none absolute flex h-12 w-12 items-center justify-center transition-all duration-500 sm:h-16 sm:w-16 md:h-[72px] md:w-[72px] [&>svg]:h-full [&>svg]:w-full ${
+          isHighlighted
+            ? 'scale-105 text-[#ffe9b0] drop-shadow-[0_0_16px_rgba(255,233,176,0.75)]'
+            : 'text-[#e9c27a]'
+        }`}
+      >
+        <CrownIcon />
+      </div>
+    </div>
+  );
+}
 
 export default function Admin() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [pinInput, setPinInput] = useState('');
+  const [showPin, setShowPin] = useState(false);
   const [authError, setAuthError] = useState('');
   const [authLoading, setAuthLoading] = useState(false);
-
-  const [tournament, setTournament] = useState(null);
-  const [placements, setPlacements] = useState(EMPTY_PLACEMENTS);
-  const [formError, setFormError] = useState('');
-  const [statusMessage, setStatusMessage] = useState('');
-  const [isSaving, setIsSaving] = useState(false);
-
-  const fileInputRef = useRef(null);
+  const [hoveredSide, setHoveredSide] = useState(null);
 
   useEffect(() => {
     const unsubAuth = subscribeAdminSession((loggedIn) => {
       setIsAuthenticated(loggedIn);
     });
-    const unsubData = subscribeTournamentData((data) => {
-      setTournament(data);
-    });
-
     return () => {
       unsubAuth();
-      unsubData();
     };
   }, []);
-
-  const standings = useMemo(() => {
-    if (!tournament) return [];
-    return calculateStandings(
-      tournament.teams,
-      tournament.warmupMatches,
-      tournament.stage2Matches,
-      tournament.phase
-    );
-  }, [tournament]);
-
-  const activeMatches = useMemo(() => {
-    if (!tournament) return [];
-    return tournament.phase === 'stage2'
-      ? tournament.stage2Matches
-      : tournament.warmupMatches;
-  }, [tournament]);
 
   const handleLogin = async (event) => {
     event.preventDefault();
@@ -77,6 +188,7 @@ export default function Admin() {
     setAuthLoading(true);
     try {
       await signInAdmin(pinInput);
+      setIsAuthenticated(true);
       setPinInput('');
     } catch (error) {
       setAuthError(error?.message || 'Đăng nhập thất bại.');
@@ -88,443 +200,408 @@ export default function Admin() {
   const handleLogout = async () => {
     await signOutAdmin();
     setIsAuthenticated(false);
-  };
-
-  const handlePlacementChange = (slotIndex, value) => {
-    setFormError('');
-    setStatusMessage('');
-    setPlacements((prev) => {
-      const next = [...prev];
-      next[slotIndex] = value;
-      return next;
-    });
-  };
-
-  const handlePhaseChange = async (nextPhase) => {
-    if (!tournament || tournament.phase === nextPhase) return;
-    setIsSaving(true);
-    setFormError('');
-    setStatusMessage('');
-    try {
-      await saveTournamentData({
-        ...tournament,
-        phase: nextPhase,
-      });
-      setStatusMessage(
-        nextPhase === 'stage2'
-          ? 'Đã chuyển sang Chặng 2 (Checkmate >= 18 điểm).'
-          : 'Đã chuyển về giai đoạn Warm up.'
-      );
-    } catch (error) {
-      setFormError(error?.message || 'Không thể chuyển giai đoạn.');
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  const handleSubmitMatch = async (event) => {
-    event.preventDefault();
-    if (!tournament) return;
-
-    const validIds = tournament.teams.map((t) => t.id);
-    const validation = validateMatchPlacements(placements, validIds);
-    if (!validation.valid) {
-      setFormError(validation.error);
-      return;
-    }
-
-    const numericPlacements = placements.map(Number);
-    const isStage2 = tournament.phase === 'stage2';
-    const currentList = isStage2
-      ? tournament.stage2Matches
-      : tournament.warmupMatches;
-
-    const newMatch = {
-      id: `${tournament.phase}-${Date.now()}`,
-      matchNumber: currentList.length + 1,
-      placements: numericPlacements,
-      createdAt: new Date().toISOString(),
-    };
-
-    const nextData = {
-      ...tournament,
-      warmupMatches: isStage2
-        ? tournament.warmupMatches
-        : [...tournament.warmupMatches, newMatch],
-      stage2Matches: isStage2
-        ? [...tournament.stage2Matches, newMatch]
-        : tournament.stage2Matches,
-    };
-
-    setIsSaving(true);
-    setFormError('');
-    setStatusMessage('');
-    try {
-      await saveTournamentData(nextData);
-      setPlacements(EMPTY_PLACEMENTS);
-      setStatusMessage(
-        `Đã lưu Ván ${newMatch.matchNumber} (${isStage2 ? 'Chặng 2' : 'Warm up'}) và đồng bộ realtime.`
-      );
-    } catch (error) {
-      setFormError(error?.message || 'Lỗi khi lưu ván đấu.');
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  const handleUndoLastMatch = async () => {
-    if (!tournament || activeMatches.length === 0) return;
-    const isStage2 = tournament.phase === 'stage2';
-    const label = isStage2 ? 'Chặng 2' : 'Warm up';
-    if (
-      !window.confirm(
-        `Xác nhận xóa Ván ${activeMatches.length} của ${label}? Điểm sẽ tự tính lại ngay lập tức.`
-      )
-    ) {
-      return;
-    }
-
-    setIsSaving(true);
-    setFormError('');
-    setStatusMessage('');
-    try {
-      await saveTournamentData({
-        ...tournament,
-        warmupMatches: isStage2
-          ? tournament.warmupMatches
-          : tournament.warmupMatches.slice(0, -1),
-        stage2Matches: isStage2
-          ? tournament.stage2Matches.slice(0, -1)
-          : tournament.stage2Matches,
-      });
-      setStatusMessage(`Đã xóa ván gần nhất của ${label}.`);
-    } catch (error) {
-      setFormError(error?.message || 'Không thể xóa ván gần nhất.');
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  const handleResetAll = async () => {
-    if (
-      !window.confirm(
-        'CẢNH BÁO: Thao tác này sẽ xóa toàn bộ điểm các ván và lịch sử vòng quay về mặc định. Bạn chắc chắn muốn Reset?'
-      )
-    ) {
-      return;
-    }
-    setIsSaving(true);
-    try {
-      await resetTournamentData();
-      setPlacements(EMPTY_PLACEMENTS);
-      setStatusMessage('Đã khôi phục toàn bộ dữ liệu giải đấu về mặc định.');
-    } catch (error) {
-      setFormError(error?.message || 'Không thể reset dữ liệu.');
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  const handleImportBackup = async (event) => {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    if (!file) return;
-
-    try {
-      const restored = await parseBackupJsonFile(file);
-      await saveTournamentData(restored);
-      setStatusMessage(`Đã khôi phục dữ liệu từ file ${file.name}.`);
-      setFormError('');
-    } catch (error) {
-      setFormError(error?.message || 'Không thể đọc file backup JSON.');
-    }
+    setHoveredSide(null);
   };
 
   if (!isAuthenticated) {
     return (
-      <section className="flex min-h-[calc(100vh-8rem)] items-center justify-center px-4 py-16">
-        <div className="w-full max-w-md rounded-2xl border border-purple-500/30 bg-slate-900/80 p-8 shadow-[0_0_40px_rgba(168,85,247,0.2)]">
-          <div className="mb-6 flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-cyan-400/40 bg-gradient-to-br from-purple-600/30 to-cyan-500/30 text-cyan-300">
-              <Lock className="h-5 w-5" />
+      <section className="relative flex min-h-dvh w-full items-center justify-center overflow-hidden bg-[#071b18] px-4 py-10">
+        <LandingDefs />
+
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              'radial-gradient(75% 60% at 50% 28%, #1d5a50 0%, #0b2724 62%, #061614 100%)',
+          }}
+        />
+        <img
+          src="/landing/img/bg-ext.webp"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-[0.12] mix-blend-luminosity"
+        />
+        <LanternCanvas count={5} opacity={0.68} />
+
+        <Link
+          to="/"
+          className="absolute top-4 left-4 z-20 inline-flex items-center gap-1.5 rounded-full border border-[#e9c27a]/35 bg-[#081f1c]/80 px-3.5 py-1.5 text-xs font-semibold tracking-wider text-[#fbefd2]/90 backdrop-blur-md transition hover:border-[#e9c27a]/75 hover:bg-[#103631] hover:text-[#ffe9b0] sm:top-6 sm:left-6"
+        >
+          <ArrowLeft className="h-3.5 w-3.5 text-[#e9c27a]" />
+          <span>Trang chủ</span>
+        </Link>
+
+        <div className="relative z-10 w-full max-w-[430px] rounded-[28px] border border-[#e9c27a]/40 bg-gradient-to-b from-[#103631]/94 to-[#081f1c]/96 p-7 shadow-[0_28px_80px_rgba(0,0,0,0.62),0_0_50px_rgba(233,194,122,0.12)] backdrop-blur-md sm:p-9">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-2.5 rounded-[20px] border border-[#e9c27a]/18"
+          />
+
+          <div className="relative flex flex-col items-center text-center">
+            <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full border-2 border-[#e9c27a]/60 bg-[#071b18] shadow-[0_0_28px_rgba(233,194,122,0.28)]">
+              <TftMarkSvg className="h-9 w-9" />
             </div>
-            <div>
-              <h1 className="text-xl font-bold text-white">Cổng Nhập Liệu BTC</h1>
-              <p className="text-xs text-slate-400">
-                {isFirebaseConfigured
-                  ? 'Chế độ: Firebase Cloud Realtime'
-                  : 'Chế độ: Local Realtime Demo (PIN mặc định: 2026)'}
-              </p>
-            </div>
+
+            <p className="text-[11px] font-bold tracking-[0.26em] text-[#e9c27a] uppercase">
+              Thịnh Yến Hợp Bích · Ban Tổ Chức
+            </p>
+            <h1 className="mt-1 bg-gradient-to-b from-[#fffdf7] via-[#fbefd2] to-[#e9c27a] bg-clip-text pt-1.5 pb-1 font-['Playfair_Display',serif] text-2xl leading-[1.3] font-bold tracking-wide text-transparent sm:text-[28px]">
+              Cổng Quản Trị
+            </h1>
+
+            <GoldHairlineDivider className="mx-auto my-4 w-44" />
+
+            <p className="text-xs leading-relaxed text-[#fbefd2]/75 sm:text-[13px]">
+              {isFirebaseConfigured
+                ? 'Nhập mật khẩu tài khoản Ban Tổ Chức để vào khu vực điều hành.'
+                : 'Chế độ Local Demo — nhập mã PIN Ban Tổ Chức (mặc định: 2026).'}
+            </p>
           </div>
 
-          <form onSubmit={handleLogin} className="space-y-4">
+          <form onSubmit={handleLogin} className="relative mt-6 space-y-4">
             <div>
               <label
                 htmlFor="admin-pin"
-                className="mb-1.5 block text-sm font-medium text-slate-300"
+                className="mb-1.5 block text-xs font-semibold tracking-wider text-[#fbefd2]/85 uppercase"
               >
-                {isFirebaseConfigured ? 'Mật khẩu tài khoản Admin' : 'Mã PIN Ban Tổ Chức'}
+                Mật khẩu / Mã PIN BTC
               </label>
-              <input
-                id="admin-pin"
-                type="password"
-                value={pinInput}
-                onChange={(e) => setPinInput(e.target.value)}
-                placeholder="Nhập mã PIN..."
-                className="w-full rounded-xl border border-purple-500/30 bg-slate-950 px-4 py-2.5 text-sm text-white outline-none transition focus:border-cyan-400"
-              />
+              <div className="relative flex items-center">
+                <Lock className="pointer-events-none absolute left-3.5 h-4 w-4 text-[#e9c27a]/75" />
+                <input
+                  id="admin-pin"
+                  type={showPin ? 'text' : 'password'}
+                  value={pinInput}
+                  onChange={(e) => setPinInput(e.target.value)}
+                  placeholder="Nhập mật khẩu hoặc mã PIN..."
+                  autoFocus
+                  autoComplete="current-password"
+                  className="w-full rounded-xl border border-[#e9c27a]/35 bg-[#061816] py-3 pr-11 pl-10 text-sm text-[#fffdf7] placeholder:text-white/35 outline-none transition focus:border-[#e9c27a] focus:ring-2 focus:ring-[#e9c27a]/25"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPin((prev) => !prev)}
+                  aria-label={showPin ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                  className="absolute right-2.5 flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#e9c27a]/70 transition hover:bg-[#13403b]/60 hover:text-[#ffe9b0]"
+                >
+                  {showPin ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
             </div>
 
             {authError && (
-              <p className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
+              <p className="rounded-xl border border-[#d9452b]/55 bg-[#7e1810]/35 px-3.5 py-2.5 text-xs font-medium text-[#ffe9b0]">
                 {authError}
               </p>
             )}
 
-            <button
-              type="submit"
-              disabled={authLoading}
-              className="w-full cursor-pointer rounded-xl bg-gradient-to-r from-purple-600 via-violet-600 to-cyan-500 px-4 py-2.5 text-sm font-semibold text-white shadow-[0_0_20px_rgba(168,85,247,0.35)] transition hover:brightness-110 disabled:opacity-50"
-            >
-              {authLoading ? 'Đang xác thực...' : 'Mở khóa trang Admin'}
-            </button>
+            <div className="pt-1">
+              <GufengSubmitButton
+                label={authLoading ? 'ĐANG XÁC THỰC...' : 'MỞ CỔNG BTC'}
+                disabled={authLoading}
+              />
+            </div>
           </form>
         </div>
       </section>
     );
   }
 
+  const isWheelHovered = hoveredSide === 'wheel';
+  const isLeaderboardHovered = hoveredSide === 'leaderboard';
+  const isWheelDimmed = hoveredSide === 'leaderboard';
+  const isLeaderboardDimmed = hoveredSide === 'wheel';
+
   return (
-    <section className="mx-auto max-w-6xl space-y-6 px-4 py-10 sm:px-6 lg:px-8">
-      {/* Header & Backup Bar */}
-      <div className="flex flex-col justify-between gap-4 rounded-2xl border border-purple-500/30 bg-slate-900/75 p-5 sm:flex-row sm:items-center">
-        <div>
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="h-5 w-5 text-cyan-400" />
-            <h1 className="text-xl font-bold text-white">
-              Bảng Điều Khiển BTC — THỊNH YẾN HỢP BÍCH
-            </h1>
-          </div>
-          <p className="mt-1 text-xs text-slate-400">
-            Trạng thái đồng bộ:{' '}
-            <span className="font-medium text-cyan-300">
-              {isFirebaseConfigured
-                ? 'Firebase Cloud Realtime'
-                : 'Local Realtime (BroadcastChannel + localStorage)'}
-            </span>
-          </p>
+    <section className="relative h-dvh min-h-[600px] w-full overflow-hidden bg-[#061816] select-none">
+      <LandingDefs />
+      <LanternCanvas count={5} opacity={0.48} />
+
+      {/* Floating minimal header overlay */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-30 flex items-center justify-between px-4 py-4 sm:px-6 sm:py-5">
+        <Link
+          to="/"
+          className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-[#e9c27a]/35 bg-[#071b18]/80 px-3.5 py-1.5 text-xs font-semibold tracking-wider text-[#fbefd2]/90 backdrop-blur-md transition hover:border-[#e9c27a]/80 hover:bg-[#103631] hover:text-[#ffe9b0]"
+        >
+          <ArrowLeft className="h-3.5 w-3.5 text-[#e9c27a]" />
+          <span>Trang chủ</span>
+        </Link>
+
+        <div className="hidden items-center gap-2 rounded-full border border-[#e9c27a]/30 bg-[#071b18]/75 px-4 py-1.5 text-[11px] font-bold tracking-[0.22em] text-[#e9c27a]/90 uppercase backdrop-blur-md md:inline-flex">
+          <span>Thịnh Yến Hợp Bích · Cổng BTC</span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => tournament && downloadBackupJson(tournament)}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-cyan-400/40 bg-cyan-500/10 px-3 py-2 text-xs font-semibold text-cyan-200 transition hover:bg-cyan-500/20"
-          >
-            <Download className="h-3.5 w-3.5" />
-            Tải Backup (.json)
-          </button>
-
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-purple-400/40 bg-purple-500/10 px-3 py-2 text-xs font-semibold text-purple-200 transition hover:bg-purple-500/20"
-          >
-            <Upload className="h-3.5 w-3.5" />
-            Khôi phục (.json)
-          </button>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="application/json,.json"
-            onChange={handleImportBackup}
-            className="hidden"
-          />
-
-          <button
-            type="button"
-            onClick={handleResetAll}
-            disabled={isSaving}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-300 transition hover:bg-rose-500/20 disabled:opacity-50"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            Reset giải
-          </button>
-
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-300 transition hover:text-white"
-          >
-            <LogOut className="h-3.5 w-3.5" />
-            Khóa lại
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="pointer-events-auto inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#e9c27a]/35 bg-[#071b18]/80 px-3.5 py-1.5 text-xs font-semibold tracking-wider text-[#fbefd2]/90 backdrop-blur-md transition hover:border-[#d9452b]/75 hover:bg-[#7e1810]/65 hover:text-[#ffe9b0]"
+        >
+          <LogOut className="h-3.5 w-3.5 text-[#e9c27a]" />
+          <span>Đăng xuất</span>
+        </button>
       </div>
 
-      {/* Form nhập kết quả 4 thứ hạng */}
-      <div className="grid gap-6 lg:grid-cols-5">
-        <form
-          onSubmit={handleSubmitMatch}
-          className="space-y-4 rounded-2xl border border-purple-500/30 bg-slate-900/75 p-6 lg:col-span-2"
+      {/* Exact 50/50 full-page split grid */}
+      <div className="relative z-10 grid h-full w-full grid-cols-1 grid-rows-2 md:grid-cols-2 md:grid-rows-1">
+        {/* Left Half: Vòng Quay */}
+        <Link
+          to="/vong-quay"
+          onMouseEnter={() => setHoveredSide('wheel')}
+          onMouseLeave={() => setHoveredSide(null)}
+          onFocus={() => setHoveredSide('wheel')}
+          onBlur={() => setHoveredSide(null)}
+          className={`group relative flex h-full w-full flex-col items-center justify-center overflow-hidden px-6 py-10 text-center outline-none transition-all duration-500 sm:px-10 ${
+            isWheelHovered
+              ? 'opacity-100 brightness-110'
+              : isWheelDimmed
+                ? 'opacity-55 brightness-75'
+                : 'opacity-90'
+          }`}
         >
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-base font-bold text-white">Nhập kết quả ván đấu</h2>
-            <span className="rounded-full border border-cyan-400/30 bg-cyan-500/10 px-2.5 py-0.5 text-xs font-medium text-cyan-300">
-              Ván #{activeMatches.length + 1}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background:
+                'radial-gradient(85% 75% at 50% 45%, rgba(125,22,14,0.34) 0%, rgba(11,39,36,0.92) 58%, #061614 100%)',
+            }}
+          />
+          <img
+            src="/landing/img/bg-card.webp"
+            alt=""
+            aria-hidden="true"
+            className={`pointer-events-none absolute inset-0 h-full w-full object-cover mix-blend-screen transition-all duration-700 ${
+              isWheelHovered ? 'scale-105 opacity-30' : 'scale-100 opacity-12'
+            }`}
+          />
+          <div
+            aria-hidden="true"
+            className={`pointer-events-none absolute inset-0 transition-all duration-500 ${
+              isWheelHovered ? 'scale-105 opacity-100' : 'scale-95 opacity-0'
+            }`}
+            style={{
+              background:
+                'radial-gradient(62% 58% at 50% 46%, rgba(233,194,122,0.28) 0%, rgba(217,69,43,0.18) 38%, transparent 74%)',
+            }}
+          />
+          <div
+            aria-hidden="true"
+            className={`pointer-events-none absolute inset-4 rounded-3xl border transition-all duration-500 sm:inset-6 ${
+              isWheelHovered
+                ? 'border-[#e9c27a]/55 shadow-[inset_0_0_40px_rgba(233,194,122,0.14)]'
+                : 'border-[#e9c27a]/12'
+            }`}
+          />
+
+          <div className="relative z-10 flex max-w-md flex-col items-center">
+            <div
+              className={`relative mb-4 flex h-28 w-28 items-center justify-center transition-all duration-500 sm:mb-6 sm:h-36 sm:w-36 md:h-44 md:w-44 ${
+                isWheelHovered
+                  ? '-translate-y-1.5 scale-105 drop-shadow-[0_0_36px_rgba(233,194,122,0.58)]'
+                  : 'drop-shadow-[0_14px_28px_rgba(0,0,0,0.55)]'
+              }`}
+            >
+              <div
+                aria-hidden="true"
+                className={`absolute inset-1 rounded-full transition-opacity duration-500 ${
+                  isWheelHovered
+                    ? 'bg-[radial-gradient(circle,rgba(233,194,122,0.38)_0%,transparent_70%)] opacity-100'
+                    : 'bg-[radial-gradient(circle,rgba(233,194,122,0.16)_0%,transparent_68%)] opacity-75'
+                }`}
+              />
+              <img
+                src="/landing/img/wheel-rim.webp"
+                alt=""
+                aria-hidden="true"
+                className={`relative h-full w-full object-contain transition-transform duration-700 ease-out ${
+                  isWheelHovered ? 'rotate-[28deg]' : 'rotate-0'
+                }`}
+              />
+              <img
+                src="/landing/img/wheel-hub.webp"
+                alt=""
+                aria-hidden="true"
+                className="absolute h-[42%] w-[42%] object-contain"
+              />
+            </div>
+
+            <span className="text-[11px] font-bold tracking-[0.28em] text-[#e9c27a] uppercase">
+              Sân Khấu May Mắn
             </span>
-          </div>
-
-          {/* Chuyển chặng */}
-          <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-950 p-1">
-            <button
-              type="button"
-              onClick={() => handlePhaseChange('warmup')}
-              className={`cursor-pointer rounded-lg px-3 py-2 text-xs font-semibold transition ${
-                tournament?.phase === 'warmup'
-                  ? 'bg-gradient-to-r from-purple-600 to-cyan-500 text-white'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              Warm up (5-4-3-2)
-            </button>
-            <button
-              type="button"
-              onClick={() => handlePhaseChange('stage2')}
-              className={`cursor-pointer rounded-lg px-3 py-2 text-xs font-semibold transition ${
-                tournament?.phase === 'stage2'
-                  ? 'bg-gradient-to-r from-purple-600 to-cyan-500 text-white'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              Chặng 2 (7-5-3-2)
-            </button>
-          </div>
-
-          {[0, 1, 2, 3].map((slot) => {
-            const pts = tournament?.phase === 'stage2' ? [7, 5, 3, 2][slot] : [5, 4, 3, 2][slot];
-            return (
-              <div key={slot}>
-                <label className="mb-1 flex items-center justify-between text-xs font-medium text-slate-300">
-                  <span>Top {slot + 1}</span>
-                  <span className="text-cyan-300">+{pts} điểm</span>
-                </label>
-                <select
-                  value={placements[slot]}
-                  onChange={(e) => handlePlacementChange(slot, e.target.value)}
-                  className="w-full rounded-xl border border-purple-500/30 bg-slate-950 px-3 py-2.5 text-sm text-white outline-none transition focus:border-cyan-400"
-                >
-                  <option value="">-- Chọn đội Top {slot + 1} --</option>
-                  {tournament?.teams.map((team) => (
-                    <option key={team.id} value={team.id}>
-                      {team.teamName} ({team.player1} &amp; {team.player2})
-                    </option>
-                  ))}
-                </select>
-              </div>
-            );
-          })}
-
-          {formError && (
-            <p className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
-              {formError}
-            </p>
-          )}
-
-          {statusMessage && (
-            <p className="flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300">
-              <CheckCircle2 className="h-4 w-4 shrink-0" />
-              <span>{statusMessage}</span>
-            </p>
-          )}
-
-          <div className="flex gap-2 pt-1">
-            <button
-              type="submit"
-              disabled={isSaving}
-              className="flex-1 cursor-pointer rounded-xl bg-gradient-to-r from-purple-600 via-violet-600 to-cyan-500 px-4 py-2.5 text-sm font-semibold text-white shadow-[0_0_20px_rgba(168,85,247,0.35)] transition hover:brightness-110 disabled:opacity-50"
-            >
-              {isSaving ? 'Đang lưu...' : 'Lưu ván đấu'}
-            </button>
-
-            <button
-              type="button"
-              onClick={handleUndoLastMatch}
-              disabled={isSaving || activeMatches.length === 0}
-              title="Xóa ván vừa lưu gần nhất"
-              className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-slate-700 bg-slate-800 px-3 py-2.5 text-xs font-semibold text-slate-300 transition hover:border-rose-400/50 hover:text-rose-300 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              <Trash2 className="h-4 w-4" />
-              Hoàn tác
-            </button>
-          </div>
-        </form>
-
-        {/* Bảng đối chiếu nhanh kết quả Realtime */}
-        <div className="rounded-2xl border border-purple-500/30 bg-slate-900/75 p-6 lg:col-span-3">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-base font-bold text-white">
-              Bảng đối chiếu điểm &amp; Checkmate (Realtime)
+            <h2 className="mt-1 bg-gradient-to-b from-[#fffdf7] via-[#fbefd2] to-[#e9c27a] bg-clip-text pt-2 pb-1 font-['Playfair_Display',serif] text-3xl leading-[1.3] font-bold tracking-wide text-transparent sm:text-4xl md:text-5xl">
+              Vòng Quay
             </h2>
-            <span className="text-xs text-slate-400">
-              Warm up: {tournament?.warmupMatches.length ?? 0} ván • Chặng 2:{' '}
-              {tournament?.stage2Matches.length ?? 0} ván
+            <p className="mt-2.5 max-w-sm text-xs leading-relaxed text-[#fbefd2]/75 sm:text-sm">
+              Túi Mù 1x &amp; Vòng Xoay Thần Thoại — Điều khiển quay thưởng trực tiếp.
+            </p>
+
+            <span
+              className={`mt-5 inline-flex items-center gap-2 rounded-full border px-5 py-2 text-xs font-bold tracking-[0.14em] uppercase transition-all duration-300 sm:mt-6 sm:px-6 sm:py-2.5 ${
+                isWheelHovered
+                  ? 'border-[#ffe29b]/85 bg-gradient-to-r from-[#d9452b]/75 to-[#b57a29]/85 text-[#fffdf7] shadow-[0_0_24px_rgba(233,194,122,0.45)]'
+                  : 'border-[#e9c27a]/35 bg-[#081f1c]/75 text-[#fbefd2]'
+              }`}
+            >
+              <span>Truy cập Vòng Quay</span>
+              <ArrowRight
+                className={`h-4 w-4 transition-transform duration-300 ${
+                  isWheelHovered ? 'translate-x-1' : ''
+                }`}
+              />
             </span>
           </div>
+        </Link>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr className="border-b border-slate-800 text-xs text-slate-400 uppercase">
-                  <th className="py-2 pr-3">#</th>
-                  <th className="py-2 pr-3">Đội</th>
-                  <th className="py-2 pr-3 text-right">Warm up</th>
-                  <th className="py-2 pr-3 text-right">Điểm khởi đầu</th>
-                  <th className="py-2 pr-3 text-right">Tổng Chặng 2</th>
-                  <th className="py-2 text-right">Trạng thái</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-800/70">
-                {standings.map((row) => (
-                  <tr key={row.teamId} className="text-slate-200">
-                    <td className="py-2.5 pr-3 font-semibold text-cyan-300">
-                      {row.rank}
-                    </td>
-                    <td className="py-2.5 pr-3">
-                      <div className="font-semibold text-white">{row.teamName}</div>
-                      <div className="text-xs text-slate-400">
-                        {row.player1} &amp; {row.player2}
-                      </div>
-                    </td>
-                    <td className="py-2.5 pr-3 text-right tabular-nums">
-                      {row.warmupPoints}
-                    </td>
-                    <td className="py-2.5 pr-3 text-right text-purple-300 tabular-nums">
-                      +{row.seedBonus}
-                    </td>
-                    <td className="py-2.5 pr-3 text-right font-bold text-white tabular-nums">
-                      {row.totalStage2Score}
-                    </td>
-                    <td className="py-2.5 text-right">
-                      {row.isChampion ? (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/50 bg-amber-500/15 px-2.5 py-0.5 text-xs font-bold text-amber-300">
-                          <Crown className="h-3.5 w-3.5" />
-                          VÔ ĐỊCH
-                        </span>
-                      ) : row.isCheckmate ? (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-rose-400/50 bg-rose-500/15 px-2.5 py-0.5 text-xs font-bold text-rose-300">
-                          <Flame className="h-3.5 w-3.5" />
-                          CHECKMATE
-                        </span>
-                      ) : (
-                        <span className="text-xs text-slate-500">Đang thi đấu</span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        {/* Right Half: Bảng Điểm */}
+        <Link
+          to="/bang-diem"
+          onMouseEnter={() => setHoveredSide('leaderboard')}
+          onMouseLeave={() => setHoveredSide(null)}
+          onFocus={() => setHoveredSide('leaderboard')}
+          onBlur={() => setHoveredSide(null)}
+          className={`group relative flex h-full w-full flex-col items-center justify-center overflow-hidden px-6 py-10 text-center outline-none transition-all duration-500 sm:px-10 ${
+            isLeaderboardHovered
+              ? 'opacity-100 brightness-110'
+              : isLeaderboardDimmed
+                ? 'opacity-55 brightness-75'
+                : 'opacity-90'
+          }`}
+        >
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background:
+                'radial-gradient(85% 75% at 50% 45%, rgba(29,90,80,0.52) 0%, rgba(11,39,36,0.94) 58%, #061614 100%)',
+            }}
+          />
+          <img
+            src="/landing/img/bg-ext.webp"
+            alt=""
+            aria-hidden="true"
+            className={`pointer-events-none absolute inset-0 h-full w-full object-cover mix-blend-screen transition-all duration-700 ${
+              isLeaderboardHovered ? 'scale-105 opacity-28' : 'scale-100 opacity-10'
+            }`}
+          />
+          <div
+            aria-hidden="true"
+            className={`pointer-events-none absolute inset-0 transition-all duration-500 ${
+              isLeaderboardHovered ? 'scale-105 opacity-100' : 'scale-95 opacity-0'
+            }`}
+            style={{
+              background:
+                'radial-gradient(62% 58% at 50% 46%, rgba(233,194,122,0.28) 0%, rgba(29,90,80,0.65) 40%, transparent 74%)',
+            }}
+          />
+          <div
+            aria-hidden="true"
+            className={`pointer-events-none absolute inset-4 rounded-3xl border transition-all duration-500 sm:inset-6 ${
+              isLeaderboardHovered
+                ? 'border-[#e9c27a]/55 shadow-[inset_0_0_40px_rgba(233,194,122,0.14)]'
+                : 'border-[#e9c27a]/12'
+            }`}
+          />
+
+          <div className="relative z-10 flex max-w-md flex-col items-center">
+            <div
+              className={`mb-4 transition-transform duration-500 sm:mb-6 ${
+                isLeaderboardHovered ? '-translate-y-1.5 scale-105' : ''
+              }`}
+            >
+              <ImperialCrownMedallion isHighlighted={isLeaderboardHovered} />
+            </div>
+
+            <span className="text-[11px] font-bold tracking-[0.28em] text-[#e9c27a] uppercase">
+              Xếp Hạng Giải Đấu
+            </span>
+            <h2 className="mt-1 bg-gradient-to-b from-[#fffdf7] via-[#fbefd2] to-[#e9c27a] bg-clip-text pt-2 pb-1 font-['Playfair_Display',serif] text-3xl leading-[1.3] font-bold tracking-wide text-transparent sm:text-4xl md:text-5xl">
+              Bảng Điểm
+            </h2>
+            <p className="mt-2.5 max-w-sm text-xs leading-relaxed text-[#fbefd2]/75 sm:text-sm">
+              Theo dõi điểm Warm up, Chặng 2 Checkmate &amp; thứ hạng các đội.
+            </p>
+
+            <span
+              className={`mt-5 inline-flex items-center gap-2 rounded-full border px-5 py-2 text-xs font-bold tracking-[0.14em] uppercase transition-all duration-300 sm:mt-6 sm:px-6 sm:py-2.5 ${
+                isLeaderboardHovered
+                  ? 'border-[#ffe29b]/85 bg-gradient-to-r from-[#1d5a50]/90 to-[#b57a29]/85 text-[#fffdf7] shadow-[0_0_24px_rgba(233,194,122,0.45)]'
+                  : 'border-[#e9c27a]/35 bg-[#081f1c]/75 text-[#fbefd2]'
+              }`}
+            >
+              <span>Truy cập Bảng Điểm</span>
+              <ArrowRight
+                className={`h-4 w-4 transition-transform duration-300 ${
+                  isLeaderboardHovered ? 'translate-x-1' : ''
+                }`}
+              />
+            </span>
+          </div>
+        </Link>
+      </div>
+
+      {/* Full-span center divider + ornate TFT seal */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-20"
+      >
+        {/* Desktop vertical gold beam */}
+        <div className="hidden md:block">
+          <div
+            className={`absolute top-0 bottom-0 left-1/2 w-[3px] -translate-x-1/2 blur-[2px] transition-opacity duration-500 ${
+              hoveredSide ? 'opacity-90' : 'opacity-45'
+            }`}
+            style={{
+              background:
+                'linear-gradient(180deg, transparent 0%, rgba(233,194,122,0.65) 18%, rgba(255,233,176,0.95) 50%, rgba(233,194,122,0.65) 82%, transparent 100%)',
+            }}
+          />
+          <div
+            className="absolute top-0 bottom-0 left-1/2 w-px -translate-x-1/2"
+            style={{
+              background:
+                'linear-gradient(180deg, rgba(233,194,122,0.12) 0%, rgba(233,194,122,0.75) 20%, #ffe9b0 50%, rgba(233,194,122,0.75) 80%, rgba(233,194,122,0.12) 100%)',
+            }}
+          />
+        </div>
+
+        {/* Mobile horizontal gold beam */}
+        <div className="md:hidden">
+          <div
+            className={`absolute top-1/2 right-0 left-0 h-[3px] -translate-y-1/2 blur-[2px] transition-opacity duration-500 ${
+              hoveredSide ? 'opacity-90' : 'opacity-45'
+            }`}
+            style={{
+              background:
+                'linear-gradient(90deg, transparent 0%, rgba(233,194,122,0.65) 18%, rgba(255,233,176,0.95) 50%, rgba(233,194,122,0.65) 82%, transparent 100%)',
+            }}
+          />
+          <div
+            className="absolute top-1/2 right-0 left-0 h-px -translate-y-1/2"
+            style={{
+              background:
+                'linear-gradient(90deg, rgba(233,194,122,0.12) 0%, rgba(233,194,122,0.75) 20%, #ffe9b0 50%, rgba(233,194,122,0.75) 80%, rgba(233,194,122,0.12) 100%)',
+            }}
+          />
+        </div>
+
+        {/* Center medallion */}
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
+          <span className="absolute -top-6 left-1/2 hidden h-2.5 w-2.5 -translate-x-1/2 rotate-45 border border-[#e9c27a]/80 bg-[#0b2724] shadow-[0_0_10px_rgba(233,194,122,0.55)] md:block" />
+          <span className="absolute -bottom-6 left-1/2 hidden h-2.5 w-2.5 -translate-x-1/2 rotate-45 border border-[#e9c27a]/80 bg-[#0b2724] shadow-[0_0_10px_rgba(233,194,122,0.55)] md:block" />
+          <span className="absolute top-1/2 -left-6 h-2 w-2 -translate-y-1/2 rotate-45 border border-[#e9c27a]/80 bg-[#0b2724] shadow-[0_0_8px_rgba(233,194,122,0.55)] md:hidden" />
+          <span className="absolute top-1/2 -right-6 h-2 w-2 -translate-y-1/2 rotate-45 border border-[#e9c27a]/80 bg-[#0b2724] shadow-[0_0_8px_rgba(233,194,122,0.55)] md:hidden" />
+
+          <div
+            className={`flex h-14 w-14 items-center justify-center rounded-full border-2 border-[#e9c27a]/75 bg-[#071b18] p-1 transition-all duration-500 md:h-16 md:w-16 ${
+              hoveredSide
+                ? 'scale-105 border-[#ffe9b0] shadow-[0_0_32px_rgba(233,194,122,0.55)]'
+                : 'shadow-[0_0_20px_rgba(0,0,0,0.7)]'
+            }`}
+          >
+            <div className="flex h-full w-full items-center justify-center rounded-full border border-[#e9c27a]/30 bg-gradient-to-b from-[#103631] to-[#071b18]">
+              <TftMarkSvg className="h-7 w-7 md:h-9 md:w-9" />
+            </div>
           </div>
         </div>
       </div>
