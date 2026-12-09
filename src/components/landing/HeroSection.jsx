@@ -5,7 +5,7 @@ import { HeroTitleSvg, TftMarkSvg } from './LandingDefs';
 /**
  * Full-bleed hero section with key visual, scroll-fade fallback, event meta, and register CTA.
  */
-export default function HeroSection({ isReady = true, onHeroReady }) {
+export default function HeroSection({ isReady = true, onHeroReady, onScrollDown }) {
   const sectionRef = useRef(null);
   const dimRef = useRef(null);
   const contentRef = useRef(null);
@@ -222,7 +222,13 @@ export default function HeroSection({ isReady = true, onHeroReady }) {
           </div>
         </a>
 
-        <a className="scroll rise" style={{ animationDelay: '.6s' }} href="#s2" aria-label="Cuộn xuống">
+        <a
+          className="scroll rise"
+          style={{ animationDelay: '.6s' }}
+          href="#s2"
+          aria-label="Cuộn xuống"
+          onClick={onScrollDown}
+        >
           <svg
             viewBox="0 0 30 9"
             fill="none"

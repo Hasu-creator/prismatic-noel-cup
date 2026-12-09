@@ -30,6 +30,47 @@ export default function Home() {
   const [lenisInstance, setLenisInstance] = useState(null);
   const markHeroReady = useCallback(() => setHeroLoaded(true), []);
 
+  const handleScrollDown = useCallback(
+    (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+
+      const root = containerRef.current;
+      if (!root) return;
+
+      const s1El = root.querySelector('.s1');
+      const giftsEl = root.querySelector('.gifts');
+      const s2El = root.querySelector('#s2');
+      const vh = window.innerHeight || document.documentElement.clientHeight;
+      const currentScroll = window.scrollY || window.pageYOffset;
+      const maxScroll = Math.max(0, document.documentElement.scrollHeight - vh);
+
+      let targetY = 0;
+      if (giftsEl) {
+        const giftsRect = giftsEl.getBoundingClientRect();
+        const giftsTop = giftsRect.top + currentScroll;
+        const giftsBottom = giftsRect.bottom + currentScroll;
+        const s1Bottom = s1El ? s1El.getBoundingClientRect().bottom + currentScroll : 0;
+
+        const fitGiftsBottom = Math.max(0, giftsBottom - vh + 16);
+        const keepGiftsHeadVisible = Math.max(0, giftsTop - 24);
+        targetY = Math.min(Math.max(s1Bottom, fitGiftsBottom), keepGiftsHeadVisible);
+      } else if (s2El) {
+        targetY = Math.max(0, s2El.getBoundingClientRect().top + currentScroll);
+      }
+
+      targetY = Math.max(0, Math.min(maxScroll, targetY));
+
+      if (lenisInstance) {
+        lenisInstance.scrollTo(targetY);
+      } else {
+        const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        window.scrollTo({ top: targetY, behavior: prefersReduced ? 'auto' : 'smooth' });
+      }
+    },
+    [lenisInstance]
+  );
+
   const totalAssets = 1 + CRITICAL_SECONDARY_IMAGES.length;
   const loadedAssets = (heroLoaded ? 1 : 0) + secondaryLoaded;
   const pageReady = timedOut || (heroLoaded && secondaryLoaded >= CRITICAL_SECONDARY_IMAGES.length);
@@ -215,7 +256,7 @@ export default function Home() {
       )}
 
       <div className="tyhb-app">
-        <HeroSection isReady={pageReady} onHeroReady={markHeroReady} />
+        <HeroSection isReady={pageReady} onHeroReady={markHeroReady} onScrollDown={handleScrollDown} />
         <section className="s2" id="s2">
           <PrizePoolSection />
           <PrizeGallerySection />
