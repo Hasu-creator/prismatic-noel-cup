@@ -21,12 +21,165 @@ const CRITICAL_SECONDARY_IMAGES = [
   ]),
 ];
 
+const GATE_RING_RADIUS = 56;
+const GATE_RING_CIRCUMFERENCE = 2 * Math.PI * GATE_RING_RADIUS;
+
+function DoorCornerOrnament({ className }) {
+  return (
+    <svg className={className} viewBox="0 0 36 36" fill="none" aria-hidden="true">
+      <path d="M2 34V6C2 3.8 3.8 2 6 2H34" stroke="#e9c27a" strokeOpacity="0.65" strokeWidth="1.4" />
+      <path d="M7 28V9C7 7.9 7.9 7 9 7H28" stroke="#e9c27a" strokeOpacity="0.34" strokeWidth="1" />
+      <path d="M12 2V12H2" stroke="#e9c27a" strokeOpacity="0.45" strokeWidth="1" />
+      <rect
+        x="10.2"
+        y="10.2"
+        width="3.6"
+        height="3.6"
+        transform="rotate(45 12 12)"
+        fill="#f6d27a"
+        fillOpacity="0.85"
+      />
+    </svg>
+  );
+}
+
+function GateHalfDiscSvg() {
+  return (
+    <svg className="tyhb-door-disc" viewBox="0 0 180 180" fill="none" aria-hidden="true">
+      <circle cx="90" cy="90" r="87" fill="#09211e" fillOpacity="0.86" />
+      <circle cx="90" cy="90" r="85" stroke="url(#cg)" strokeWidth="2.4" />
+      <circle cx="90" cy="90" r="78" stroke="#e9c27a" strokeOpacity="0.32" strokeWidth="1" />
+      <circle
+        cx="90"
+        cy="90"
+        r="72.5"
+        stroke="#c3301f"
+        strokeOpacity="0.62"
+        strokeWidth="2.4"
+        strokeDasharray="16 8"
+      />
+      <circle cx="90" cy="90" r="66" stroke="url(#vgold)" strokeOpacity="0.52" strokeWidth="1.1" />
+      <circle cx="90" cy="90" r="57" stroke="#e9c27a" strokeOpacity="0.18" strokeWidth="0.9" />
+      <g transform="translate(90 5) rotate(45)">
+        <rect x="-3" y="-3" width="6" height="6" fill="#f6d27a" stroke="#5a3410" strokeWidth="0.8" />
+      </g>
+      <g transform="translate(175 90) rotate(45)">
+        <rect x="-3" y="-3" width="6" height="6" fill="#f6d27a" stroke="#5a3410" strokeWidth="0.8" />
+      </g>
+      <g transform="translate(90 175) rotate(45)">
+        <rect x="-3" y="-3" width="6" height="6" fill="#f6d27a" stroke="#5a3410" strokeWidth="0.8" />
+      </g>
+      <g transform="translate(5 90) rotate(45)">
+        <rect x="-3" y="-3" width="6" height="6" fill="#f6d27a" stroke="#5a3410" strokeWidth="0.8" />
+      </g>
+    </svg>
+  );
+}
+
+function PalaceGatePreloader({ progress, phase }) {
+  const ringOffset = GATE_RING_CIRCUMFERENCE * (1 - Math.max(6, progress) / 100);
+
+  return (
+    <div
+      className={`tyhb-preloader${phase === 'opening' ? ' is-opening' : ''}`}
+      role="status"
+      aria-live="polite"
+      aria-label={`Đang tải trang ${progress}%`}
+    >
+      <div className="tyhb-door tyhb-door--left" aria-hidden="true">
+        <div className="tyhb-door-lattice" />
+        <div className="tyhb-door-frame">
+          <DoorCornerOrnament className="tyhb-door-corner is-tl" />
+          <DoorCornerOrnament className="tyhb-door-corner is-bl" />
+        </div>
+        <div className="tyhb-door-stile">
+          <span className="tyhb-door-stud is-top" />
+          <span className="tyhb-door-stud is-bot" />
+        </div>
+        <div className="tyhb-door-disc-clip">
+          <GateHalfDiscSvg />
+        </div>
+      </div>
+
+      <div className="tyhb-door tyhb-door--right" aria-hidden="true">
+        <div className="tyhb-door-lattice" />
+        <div className="tyhb-door-frame">
+          <DoorCornerOrnament className="tyhb-door-corner is-tr" />
+          <DoorCornerOrnament className="tyhb-door-corner is-br" />
+        </div>
+        <div className="tyhb-door-stile">
+          <span className="tyhb-door-stud is-top" />
+          <span className="tyhb-door-stud is-bot" />
+        </div>
+        <div className="tyhb-door-disc-clip">
+          <GateHalfDiscSvg />
+        </div>
+      </div>
+
+      <div className="tyhb-preloader-seam" aria-hidden="true" />
+
+      <div className="tyhb-preloader-core">
+        <div className="tyhb-preloader-seal">
+          <svg className="tyhb-preloader-ring" viewBox="0 0 132 132" aria-hidden="true">
+            <defs>
+              <linearGradient id="tyhb-ring-gold" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="#fff7dc" />
+                <stop offset="50%" stopColor="#f1c862" />
+                <stop offset="100%" stopColor="#c88a32" />
+              </linearGradient>
+            </defs>
+            <circle
+              cx="66"
+              cy="66"
+              r={GATE_RING_RADIUS}
+              fill="none"
+              stroke="rgba(233, 194, 122, 0.16)"
+              strokeWidth="2.2"
+            />
+            <circle
+              className="tyhb-preloader-ring-fill"
+              cx="66"
+              cy="66"
+              r={GATE_RING_RADIUS}
+              fill="none"
+              stroke="url(#tyhb-ring-gold)"
+              strokeWidth="2.8"
+              strokeLinecap="round"
+              strokeDasharray={GATE_RING_CIRCUMFERENCE}
+              strokeDashoffset={ringOffset}
+              transform="rotate(-90 66 66)"
+            />
+          </svg>
+          <div className="tyhb-preloader-emblem">
+            <TftMarkSvg className="tyhb-preloader-mark" />
+          </div>
+        </div>
+
+        <div className="tyhb-preloader-meta">
+          <div className="tyhb-preloader-rule" aria-hidden="true">
+            <span />
+            <i />
+            <span />
+          </div>
+          <div className="tyhb-preloader-title">THỊNH YẾN HỢP BÍCH</div>
+          <div className="tyhb-preloader-status">
+            <span>{progress >= 100 ? 'KHAI YẾN' : 'ĐANG CHUẨN BỊ'}</span>
+            <span className="tyhb-preloader-dot" aria-hidden="true" />
+            <span className="tyhb-preloader-pct">{progress}%</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function Home() {
   const containerRef = useRef(null);
   const [heroLoaded, setHeroLoaded] = useState(false);
   const [secondaryLoaded, setSecondaryLoaded] = useState(0);
   const [timedOut, setTimedOut] = useState(false);
-  const [preloaderGone, setPreloaderGone] = useState(false);
+  const [doorPhase, setDoorPhase] = useState('loading');
+  const [heroRevealed, setHeroRevealed] = useState(false);
   const [lenisInstance, setLenisInstance] = useState(null);
   const markHeroReady = useCallback(() => setHeroLoaded(true), []);
 
@@ -118,11 +271,26 @@ export default function Home() {
   useEffect(() => {
     if (!pageReady) return undefined;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setPreloaderGone(true);
+      setHeroRevealed(true);
+      setDoorPhase('gone');
       return undefined;
     }
-    const timer = window.setTimeout(() => setPreloaderGone(true), 420);
-    return () => window.clearTimeout(timer);
+
+    let openTimer = 0;
+    let revealTimer = 0;
+    let doneTimer = 0;
+    const rafId = window.requestAnimationFrame(() => {
+      openTimer = window.setTimeout(() => setDoorPhase('opening'), 130);
+      revealTimer = window.setTimeout(() => setHeroRevealed(true), 240);
+      doneTimer = window.setTimeout(() => setDoorPhase('gone'), 990);
+    });
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.clearTimeout(openTimer);
+      window.clearTimeout(revealTimer);
+      window.clearTimeout(doneTimer);
+    };
   }, [pageReady]);
 
   useEffect(() => {
@@ -236,27 +404,12 @@ export default function Home() {
       <div className="tyhb-bg" aria-hidden="true" />
       <LanternCanvas />
       <LandingDefs />
-      <ScrollBeam lenis={lenisInstance} visible={pageReady} />
+      <ScrollBeam lenis={lenisInstance} visible={heroRevealed} />
 
-      {!preloaderGone && (
-        <div
-          className={`tyhb-preloader${pageReady ? ' is-done' : ''}`}
-          role="status"
-          aria-live="polite"
-          aria-label={`Đang tải trang ${progress}%`}
-        >
-          <div className="tyhb-preloader-inner">
-            <TftMarkSvg className="tyhb-preloader-mark" />
-            <div className="tyhb-preloader-bar" aria-hidden="true">
-              <span style={{ width: `${Math.max(8, progress)}%` }} />
-            </div>
-            <span className="tyhb-preloader-pct">{progress}%</span>
-          </div>
-        </div>
-      )}
+      {doorPhase !== 'gone' && <PalaceGatePreloader progress={progress} phase={doorPhase} />}
 
       <div className="tyhb-app">
-        <HeroSection isReady={pageReady} onHeroReady={markHeroReady} onScrollDown={handleScrollDown} />
+        <HeroSection isReady={heroRevealed} onHeroReady={markHeroReady} onScrollDown={handleScrollDown} />
         <section className="s2" id="s2">
           <PrizePoolSection />
           <PrizeGallerySection />

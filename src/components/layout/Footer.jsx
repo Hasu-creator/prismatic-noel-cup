@@ -9,7 +9,7 @@ export default function Footer() {
           <span className="whitespace-nowrap bg-gradient-to-r from-[#fffdf7] to-[#e9c27a] bg-clip-text font-['Display',serif] font-bold tracking-wider text-transparent md:text-base">
             THỊNH YẾN HỢP BÍCH
           </span>
-          <span className="text-white/30" aria-hidden="true">
+          <span className="hidden text-white/30 sm:inline" aria-hidden="true">
             •
           </span>
           <span className="md:text-[15px]">Giải đấu TFT Year End Party 2026</span>
