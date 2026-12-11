@@ -5,7 +5,7 @@ export const HERO_DATA = {
   keyVisualMobile: '/landing/img/kv-768.webp',
   keyVisualAlt: 'Teamfight Tactics Gufeng key visual',
   infoCards: [
-    { value: '27.12', label: 'Chủ Nhật' },
+    { value: '26.12', label: 'Thứ Bảy' },
     { value: '13:00', label: 'Bắt đầu' },
     { value: '2V2', label: 'Double Up' },
   ],
