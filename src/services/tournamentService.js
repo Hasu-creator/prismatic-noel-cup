@@ -3,7 +3,7 @@ import {
   signInWithEmailAndPassword,
   signOut,
 } from 'firebase/auth';
-import { onValue, ref, set } from 'firebase/database';
+import { get, onValue, ref, set } from 'firebase/database';
 import { initialTournamentData } from '../data/mockData';
 import { auth, db, isFirebaseConfigured } from '../lib/firebase';
 
@@ -11,6 +11,12 @@ const LOCAL_STORAGE_KEY = 'prismatic_noel_tournament_v2';
 const ADMIN_SESSION_KEY = 'prismatic_noel_admin_session';
 const BROADCAST_CHANNEL_NAME = 'prismatic-noel-realtime';
 const TOURNAMENT_DB_PATH = 'tournament';
+const SYNC_CLIENT_ID = `cli_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+const localListeners = new Set();
+
+export function getSyncClientId() {
+  return SYNC_CLIENT_ID;
+}
 
 function cloneDefaultData() {
   return JSON.parse(JSON.stringify(initialTournamentData));
@@ -35,6 +41,25 @@ export function normalizeTournamentData(raw) {
     rawStage === 'mythic_wheel' || rawStage === 'finished'
       ? rawStage
       : 'blind_bag';
+
+  const rawEvent = raw.lastScoreEvent;
+  const lastScoreEvent =
+    rawEvent && typeof rawEvent === 'object' && rawEvent.id
+      ? {
+          id: String(rawEvent.id),
+          type: String(rawEvent.type || 'match_add'),
+          stage: rawEvent.stage === 'stage2' ? 'stage2' : 'warmup',
+          matchNumber: Number.isFinite(Number(rawEvent.matchNumber))
+            ? Number(rawEvent.matchNumber)
+            : null,
+          label: rawEvent.label ? String(rawEvent.label) : null,
+          placements: Array.isArray(rawEvent.placements)
+            ? rawEvent.placements.map(Number)
+            : [],
+          updatedAt: rawEvent.updatedAt ?? raw.updatedAt ?? null,
+          clientId: rawEvent.clientId ? String(rawEvent.clientId) : null,
+        }
+      : null;
 
   return {
     phase: raw.phase === 'stage2' ? 'stage2' : 'warmup',
@@ -70,6 +95,7 @@ export function normalizeTournamentData(raw) {
         : [],
       history: Array.isArray(raw.wheelState?.history) ? raw.wheelState.history : [],
     },
+    lastScoreEvent,
     updatedAt: raw.updatedAt ?? null,
   };
 }
@@ -91,9 +117,17 @@ function writeLocalTournamentData(data) {
   });
   window.localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(normalized));
 
+  localListeners.forEach((listener) => {
+    listener(normalized);
+  });
+
   if (typeof BroadcastChannel !== 'undefined') {
     const channel = new BroadcastChannel(BROADCAST_CHANNEL_NAME);
-    channel.postMessage({ type: 'TOURNAMENT_UPDATE', payload: normalized });
+    channel.postMessage({
+      type: 'TOURNAMENT_UPDATE',
+      senderId: SYNC_CLIENT_ID,
+      payload: normalized,
+    });
     channel.close();
   }
   return normalized;
@@ -102,23 +136,78 @@ function writeLocalTournamentData(data) {
 /**
  * Lắng nghe dữ liệu giải đấu theo thời gian thực (Firebase RTDB hoặc Local BroadcastChannel).
  */
-export function subscribeTournamentData(onChange) {
+export function subscribeTournamentData(onChange, onError) {
+  let lastDeliveredFingerprint = null;
+  let disposed = false;
+
+  const deliver = (data) => {
+    if (disposed) return;
+    const fp = JSON.stringify(data);
+    if (fp === lastDeliveredFingerprint) return;
+    lastDeliveredFingerprint = fp;
+    onChange(data);
+  };
+
   if (isFirebaseConfigured && db) {
     const tournamentRef = ref(db, TOURNAMENT_DB_PATH);
-    return onValue(tournamentRef, (snapshot) => {
-      const data = snapshot.exists()
-        ? normalizeTournamentData(snapshot.val())
-        : cloneDefaultData();
-      onChange(data);
-    });
+    const unsubValue = onValue(
+      tournamentRef,
+      (snapshot) => {
+        const data = snapshot.exists()
+          ? normalizeTournamentData(snapshot.val())
+          : cloneDefaultData();
+        deliver(data);
+      },
+      (error) => {
+        if (typeof onError === 'function') onError(error);
+      }
+    );
+
+    const resyncFromCloud = () => {
+      if (disposed) return;
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+        return;
+      }
+      get(tournamentRef)
+        .then((snapshot) => {
+          const data = snapshot.exists()
+            ? normalizeTournamentData(snapshot.val())
+            : cloneDefaultData();
+          deliver(data);
+        })
+        .catch((error) => {
+          if (typeof onError === 'function') onError(error);
+        });
+    };
+
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', resyncFromCloud);
+    }
+    if (typeof window !== 'undefined') {
+      window.addEventListener('pageshow', resyncFromCloud);
+      window.addEventListener('online', resyncFromCloud);
+    }
+
+    return () => {
+      disposed = true;
+      unsubValue();
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', resyncFromCloud);
+      }
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('pageshow', resyncFromCloud);
+        window.removeEventListener('online', resyncFromCloud);
+      }
+    };
   }
 
-  // Fallback Local Realtime: phát ngay dữ liệu hiện tại + đồng bộ tức thì giữa các tab
-  onChange(readLocalTournamentData());
+  // Fallback Local Realtime: phát ngay dữ liệu hiện tại + đồng bộ tức thì cùng tab và giữa các tab
+  localListeners.add(deliver);
+  deliver(readLocalTournamentData());
 
   const handleStorage = (event) => {
     if (event.key === LOCAL_STORAGE_KEY) {
-      onChange(readLocalTournamentData());
+      deliver(readLocalTournamentData());
     }
   };
 
@@ -128,15 +217,119 @@ export function subscribeTournamentData(onChange) {
   if (typeof BroadcastChannel !== 'undefined') {
     channel = new BroadcastChannel(BROADCAST_CHANNEL_NAME);
     channel.onmessage = (event) => {
-      if (event.data?.type === 'TOURNAMENT_UPDATE') {
-        onChange(normalizeTournamentData(event.data.payload));
+      if (
+        event.data?.type === 'TOURNAMENT_UPDATE' &&
+        event.data?.senderId !== SYNC_CLIENT_ID
+      ) {
+        deliver(normalizeTournamentData(event.data.payload));
       }
     };
   }
 
+  const resyncFromLocal = () => {
+    if (disposed) return;
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+      return;
+    }
+    deliver(readLocalTournamentData());
+  };
+
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', resyncFromLocal);
+  }
+  if (typeof window !== 'undefined') {
+    window.addEventListener('pageshow', resyncFromLocal);
+    window.addEventListener('focus', resyncFromLocal);
+    window.addEventListener('online', resyncFromLocal);
+  }
+
   return () => {
+    disposed = true;
+    localListeners.delete(deliver);
     window.removeEventListener('storage', handleStorage);
+    if (typeof document !== 'undefined') {
+      document.removeEventListener('visibilitychange', resyncFromLocal);
+    }
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('pageshow', resyncFromLocal);
+      window.removeEventListener('focus', resyncFromLocal);
+      window.removeEventListener('online', resyncFromLocal);
+    }
     if (channel) channel.close();
+  };
+}
+
+/**
+ * Theo dõi trạng thái kết nối đồng bộ thời gian thực (Firebase RTDB hoặc Local Demo).
+ */
+export function subscribeSyncStatus(onStatus) {
+  const isOffline = () =>
+    typeof navigator !== 'undefined' && navigator.onLine === false;
+
+  if (isFirebaseConfigured && db) {
+    let connected = false;
+    const emitFirebaseStatus = () => {
+      onStatus({
+        state: connected ? 'live' : isOffline() ? 'offline' : 'reconnecting',
+        mode: 'firebase',
+      });
+    };
+
+    emitFirebaseStatus();
+    const unsubConn = onValue(ref(db, '.info/connected'), (snapshot) => {
+      connected = Boolean(snapshot.val());
+      emitFirebaseStatus();
+    });
+
+    const handleNetworkChange = () => emitFirebaseStatus();
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', handleNetworkChange);
+    }
+    if (typeof window !== 'undefined') {
+      window.addEventListener('online', handleNetworkChange);
+      window.addEventListener('offline', handleNetworkChange);
+      window.addEventListener('pageshow', handleNetworkChange);
+    }
+
+    return () => {
+      unsubConn();
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', handleNetworkChange);
+      }
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('online', handleNetworkChange);
+        window.removeEventListener('offline', handleNetworkChange);
+        window.removeEventListener('pageshow', handleNetworkChange);
+      }
+    };
+  }
+
+  const emitLocalStatus = () => {
+    onStatus({
+      state: isOffline() ? 'offline' : 'local',
+      mode: 'local',
+    });
+  };
+
+  emitLocalStatus();
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', emitLocalStatus);
+  }
+  if (typeof window !== 'undefined') {
+    window.addEventListener('online', emitLocalStatus);
+    window.addEventListener('offline', emitLocalStatus);
+    window.addEventListener('pageshow', emitLocalStatus);
+  }
+
+  return () => {
+    if (typeof document !== 'undefined') {
+      document.removeEventListener('visibilitychange', emitLocalStatus);
+    }
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('online', emitLocalStatus);
+      window.removeEventListener('offline', emitLocalStatus);
+      window.removeEventListener('pageshow', emitLocalStatus);
+    }
   };
 }
 

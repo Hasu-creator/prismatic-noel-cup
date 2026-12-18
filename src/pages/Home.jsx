@@ -16,6 +16,8 @@ const CRITICAL_SECONDARY_IMAGES = [
   ...new Set([
     '/landing/img/bg-ext.webp',
     '/landing/img/bg-card.webp',
+    '/landing/img/lantern-big.png',
+    '/landing/img/lantern-small.png',
     ...PRIZE_POOL_DATA.poros.map((p) => p.src),
     ...PRIZE_CARDS.map((c) => c.image).filter((src) => src.startsWith('/')),
   ]),
@@ -23,6 +25,13 @@ const CRITICAL_SECONDARY_IMAGES = [
 
 const GATE_RING_RADIUS = 56;
 const GATE_RING_CIRCUMFERENCE = 2 * Math.PI * GATE_RING_RADIUS;
+
+function isReducedMotionPreferred() {
+  return (
+    typeof window !== 'undefined' &&
+    Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches)
+  );
+}
 
 function DoorCornerOrnament({ className }) {
   return (
@@ -81,7 +90,7 @@ function PalaceGatePreloader({ progress, phase }) {
 
   return (
     <div
-      className={`tyhb-preloader${phase === 'opening' ? ' is-opening' : ''}`}
+      className={`tyhb-preloader${progress >= 100 ? ' is-ready' : ''}${phase === 'opening' ? ' is-opening' : ''}`}
       role="status"
       aria-live="polite"
       aria-label={`Đang tải trang ${progress}%`}
@@ -177,9 +186,18 @@ export default function Home() {
   const containerRef = useRef(null);
   const [heroLoaded, setHeroLoaded] = useState(false);
   const [secondaryLoaded, setSecondaryLoaded] = useState(0);
+  const [fontsReady, setFontsReady] = useState(
+    () => typeof document === 'undefined' || !document.fonts?.ready
+  );
   const [timedOut, setTimedOut] = useState(false);
-  const [doorPhase, setDoorPhase] = useState('loading');
-  const [heroRevealed, setHeroRevealed] = useState(false);
+  const [displayProgress, setDisplayProgress] = useState(() =>
+    isReducedMotionPreferred() ? 100 : 0
+  );
+  const displayProgressRef = useRef(isReducedMotionPreferred() ? 100 : 0);
+  const [doorPhase, setDoorPhase] = useState(() =>
+    isReducedMotionPreferred() ? 'gone' : 'loading'
+  );
+  const [heroRevealed, setHeroRevealed] = useState(() => isReducedMotionPreferred());
   const [lenisInstance, setLenisInstance] = useState(null);
   const markHeroReady = useCallback(() => setHeroLoaded(true), []);
 
@@ -224,10 +242,68 @@ export default function Home() {
     [lenisInstance]
   );
 
-  const totalAssets = 1 + CRITICAL_SECONDARY_IMAGES.length;
-  const loadedAssets = (heroLoaded ? 1 : 0) + secondaryLoaded;
-  const pageReady = timedOut || (heroLoaded && secondaryLoaded >= CRITICAL_SECONDARY_IMAGES.length);
-  const progress = pageReady ? 100 : Math.min(99, Math.round((loadedAssets / totalAssets) * 100));
+  const totalAssets = 2 + CRITICAL_SECONDARY_IMAGES.length;
+  const loadedAssets = (heroLoaded ? 1 : 0) + secondaryLoaded + (fontsReady ? 1 : 0);
+  const pageReady =
+    timedOut ||
+    (heroLoaded && fontsReady && secondaryLoaded >= CRITICAL_SECONDARY_IMAGES.length);
+  const targetProgress = pageReady
+    ? 100
+    : Math.min(96, Math.round((loadedAssets / totalAssets) * 100));
+
+  useEffect(() => {
+    if (fontsReady || typeof document === 'undefined' || !document.fonts?.ready) {
+      return undefined;
+    }
+    let cancelled = false;
+    document.fonts.ready.then(() => {
+      if (!cancelled) setFontsReady(true);
+    });
+    const fallback = window.setTimeout(() => {
+      if (!cancelled) setFontsReady(true);
+    }, 1200);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(fallback);
+    };
+  }, [fontsReady]);
+
+  useEffect(() => {
+    if (isReducedMotionPreferred()) {
+      displayProgressRef.current = 100;
+      setDisplayProgress(100);
+      return undefined;
+    }
+
+    let rafId = 0;
+    let last = performance.now();
+
+    const step = (now) => {
+      const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+      last = now;
+      const cur = displayProgressRef.current;
+      if (cur >= targetProgress) return;
+
+      const speed = targetProgress >= 100 ? 220 : 180;
+      const next = Math.min(targetProgress, cur + speed * dt);
+      displayProgressRef.current = next;
+      const nextDisplay = next >= 100 ? 100 : Math.floor(next);
+      setDisplayProgress((prev) => (prev === nextDisplay ? prev : nextDisplay));
+
+      if (next < targetProgress) {
+        rafId = window.requestAnimationFrame(step);
+      }
+    };
+
+    if (displayProgressRef.current < targetProgress) {
+      rafId = window.requestAnimationFrame(step);
+    }
+
+    return () => window.cancelAnimationFrame(rafId);
+  }, [targetProgress]);
+
+  const progress = displayProgress;
+  const progressComplete = pageReady && displayProgress >= 100;
 
   useEffect(() => {
     let cancelled = false;
@@ -269,29 +345,36 @@ export default function Home() {
   }, [pageReady]);
 
   useEffect(() => {
-    if (!pageReady) return undefined;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (pageReady) {
+      setHeroRevealed(true);
+    }
+  }, [pageReady]);
+
+  useEffect(() => {
+    if (!progressComplete) return undefined;
+    if (isReducedMotionPreferred()) {
       setHeroRevealed(true);
       setDoorPhase('gone');
       return undefined;
     }
 
     let openTimer = 0;
-    let revealTimer = 0;
     let doneTimer = 0;
-    const rafId = window.requestAnimationFrame(() => {
-      openTimer = window.setTimeout(() => setDoorPhase('opening'), 130);
-      revealTimer = window.setTimeout(() => setHeroRevealed(true), 240);
-      doneTimer = window.setTimeout(() => setDoorPhase('gone'), 990);
+    let raf2 = 0;
+    const raf1 = window.requestAnimationFrame(() => {
+      raf2 = window.requestAnimationFrame(() => {
+        openTimer = window.setTimeout(() => setDoorPhase('opening'), 380);
+        doneTimer = window.setTimeout(() => setDoorPhase('gone'), 1240);
+      });
     });
 
     return () => {
-      window.cancelAnimationFrame(rafId);
+      window.cancelAnimationFrame(raf1);
+      window.cancelAnimationFrame(raf2);
       window.clearTimeout(openTimer);
-      window.clearTimeout(revealTimer);
       window.clearTimeout(doneTimer);
     };
-  }, [pageReady]);
+  }, [progressComplete]);
 
   useEffect(() => {
     const html = document.documentElement;

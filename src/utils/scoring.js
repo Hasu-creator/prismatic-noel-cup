@@ -1,5 +1,6 @@
+export const WARMUP_MATCH_COUNT = 2;
 export const WARMUP_POINTS = [5, 4, 3, 2];
-export const SEED_BONUS_BY_RANK = [7, 5, 3, 2, 0, 0];
+export const SEED_BONUS_BY_RANK = [7, 5, 3, 2];
 export const STAGE2_POINTS = [7, 5, 3, 2];
 export const CHECKMATE_THRESHOLD = 18;
 
@@ -49,8 +50,47 @@ function getPlacementsArray(match) {
   return [];
 }
 
+function getTieBreakReason(higher, lower, isWarmupView, hasStage2) {
+  if (!higher || !lower) return null;
+  if (isWarmupView) {
+    if (higher.warmupTopCounts[0] !== lower.warmupTopCounts[0]) return 'Hơn số Top 1';
+    if (
+      higher.lastWarmupMatchIndex !== lower.lastWarmupMatchIndex ||
+      higher.lastWarmupRank !== lower.lastWarmupRank
+    ) {
+      return 'Hơn ván gần nhất';
+    }
+    if (higher.warmupTopCounts[1] !== lower.warmupTopCounts[1]) return 'Hơn số Top 2';
+    return null;
+  }
+
+  if (hasStage2) {
+    if (
+      higher.stage2TopCounts[0] !== lower.stage2TopCounts[0] ||
+      higher.totalTopCounts[0] !== lower.totalTopCounts[0]
+    ) {
+      return 'Hơn số Top 1';
+    }
+    if (
+      higher.lastStage2MatchIndex !== lower.lastStage2MatchIndex ||
+      higher.lastStage2Rank !== lower.lastStage2Rank
+    ) {
+      return 'Hơn ván gần nhất';
+    }
+    if (
+      higher.stage2TopCounts[1] !== lower.stage2TopCounts[1] ||
+      higher.totalTopCounts[1] !== lower.totalTopCounts[1]
+    ) {
+      return 'Hơn số Top 2';
+    }
+  }
+
+  if (higher.warmupRank !== lower.warmupRank) return 'Hơn hạng Warm up';
+  return null;
+}
+
 /**
- * Tính bảng xếp hạng toàn giải: Warm up (5-4-3-2) -> Hạt giống (+7/+5/+3/+2)
+ * Tính bảng xếp hạng toàn giải: Warm up (5-4-3-2) -> Điểm khởi đầu (+7/+5/+3/+2)
  * -> Chặng 2 (7-5-3-2) -> Checkmate (>= 18 điểm) & Vô địch chuẩn TFT.
  */
 export function calculateStandings(
@@ -71,6 +111,7 @@ export function calculateStandings(
       teamName: team.teamName,
       player1: team.player1,
       player2: team.player2,
+      mascotId: team.mascotId || null,
       warmupPoints: 0,
       warmupMatchScores: [],
       warmupTopCounts: [0, 0, 0, 0],
@@ -80,9 +121,15 @@ export function calculateStandings(
       seedBonus: 0,
       stage2MatchScores: [],
       stage2TopCounts: [0, 0, 0, 0],
+      lastStage2MatchIndex: -1,
+      lastStage2Rank: 99,
+      totalTopCounts: [0, 0, 0, 0],
+      lastOverallMatchIndex: -1,
+      lastOverallRank: 99,
       stage2PointsOnly: 0,
       totalStage2Score: 0,
       isCheckmate: false,
+      unlockedCheckmateInMatch: null,
       isChampion: false,
       championMatchIndex: null,
     });
@@ -97,8 +144,11 @@ export function calculateStandings(
       const pts = WARMUP_POINTS[pos] ?? 0;
       entry.warmupPoints += pts;
       entry.warmupTopCounts[pos] += 1;
+      entry.totalTopCounts[pos] += 1;
       entry.lastWarmupMatchIndex = matchIndex;
       entry.lastWarmupRank = pos + 1;
+      entry.lastOverallMatchIndex = matchIndex;
+      entry.lastOverallRank = pos + 1;
       entry.warmupMatchScores.push({
         matchNumber: matchIndex + 1,
         rank: pos + 1,
@@ -107,19 +157,20 @@ export function calculateStandings(
     });
   });
 
-  // Bước 2: Xếp hạng Warm up và quy đổi điểm hạt giống (+7 / +5 / +3 / +2)
+  // Bước 2: Xếp hạng Warm up (Số Top 1 -> Hạng ván gần nhất -> Số Top 2) & Điểm Khởi Đầu (+7/+5/+3/+2)
   const warmupSorted = Array.from(statsMap.values()).sort((a, b) => {
     if (b.warmupPoints !== a.warmupPoints) return b.warmupPoints - a.warmupPoints;
-    for (let i = 0; i < 4; i += 1) {
-      if (b.warmupTopCounts[i] !== a.warmupTopCounts[i]) {
-        return b.warmupTopCounts[i] - a.warmupTopCounts[i];
-      }
+    if (b.warmupTopCounts[0] !== a.warmupTopCounts[0]) {
+      return b.warmupTopCounts[0] - a.warmupTopCounts[0];
     }
     if (b.lastWarmupMatchIndex !== a.lastWarmupMatchIndex) {
       return b.lastWarmupMatchIndex - a.lastWarmupMatchIndex;
     }
     if (a.lastWarmupRank !== b.lastWarmupRank) {
       return a.lastWarmupRank - b.lastWarmupRank;
+    }
+    if (b.warmupTopCounts[1] !== a.warmupTopCounts[1]) {
+      return b.warmupTopCounts[1] - a.warmupTopCounts[1];
     }
     return a.teamId - b.teamId;
   });
@@ -131,7 +182,7 @@ export function calculateStandings(
     entry.isCheckmate = entry.totalStage2Score >= CHECKMATE_THRESHOLD;
   });
 
-  // Bước 3: Chặng 2 (7 - 5 - 3 - 2) + Kiểm tra Checkmate chuẩn TFT
+  // Bước 3: Chặng 2 (7 - 5 - 3 - 2) + Kiểm tra Checkmate (>= 18đ) & Vô địch chuẩn TFT
   let championFound = false;
 
   safeStage2.forEach((match, matchIndex) => {
@@ -156,6 +207,11 @@ export function calculateStandings(
       entry.stage2PointsOnly += pts;
       entry.totalStage2Score += pts;
       entry.stage2TopCounts[pos] += 1;
+      entry.totalTopCounts[pos] += 1;
+      entry.lastStage2MatchIndex = matchIndex;
+      entry.lastStage2Rank = pos + 1;
+      entry.lastOverallMatchIndex = safeWarmup.length + matchIndex;
+      entry.lastOverallRank = pos + 1;
       entry.stage2MatchScores.push({
         matchNumber: matchIndex + 1,
         rank: pos + 1,
@@ -165,8 +221,9 @@ export function calculateStandings(
 
     // Cập nhật trạng thái Checkmate sau khi kết thúc ván đấu
     for (const entry of statsMap.values()) {
-      if (entry.totalStage2Score >= CHECKMATE_THRESHOLD) {
+      if (!entry.isCheckmate && entry.totalStage2Score >= CHECKMATE_THRESHOLD) {
         entry.isCheckmate = true;
+        entry.unlockedCheckmateInMatch = matchIndex + 1;
       }
     }
   });
@@ -181,18 +238,61 @@ export function calculateStandings(
     if (b.totalStage2Score !== a.totalStage2Score) {
       return b.totalStage2Score - a.totalStage2Score;
     }
-    if (b.stage2TopCounts[0] !== a.stage2TopCounts[0]) {
-      return b.stage2TopCounts[0] - a.stage2TopCounts[0];
+    if (safeStage2.length > 0) {
+      if (b.stage2TopCounts[0] !== a.stage2TopCounts[0]) {
+        return b.stage2TopCounts[0] - a.stage2TopCounts[0];
+      }
+      if (b.totalTopCounts[0] !== a.totalTopCounts[0]) {
+        return b.totalTopCounts[0] - a.totalTopCounts[0];
+      }
+      if (b.lastStage2MatchIndex !== a.lastStage2MatchIndex) {
+        return b.lastStage2MatchIndex - a.lastStage2MatchIndex;
+      }
+      if (a.lastStage2Rank !== b.lastStage2Rank) {
+        return a.lastStage2Rank - b.lastStage2Rank;
+      }
+      if (b.stage2TopCounts[1] !== a.stage2TopCounts[1]) {
+        return b.stage2TopCounts[1] - a.stage2TopCounts[1];
+      }
+      if (b.totalTopCounts[1] !== a.totalTopCounts[1]) {
+        return b.totalTopCounts[1] - a.totalTopCounts[1];
+      }
     }
-    if (b.warmupPoints !== a.warmupPoints) {
-      return b.warmupPoints - a.warmupPoints;
+    if (a.warmupRank !== b.warmupRank) {
+      return a.warmupRank - b.warmupRank;
     }
     return a.teamId - b.teamId;
   });
 
-  return finalSorted.map((entry, index) => ({
-    ...entry,
-    rank: index + 1,
-    displayScore: isWarmupView ? entry.warmupPoints : entry.totalStage2Score,
-  }));
+  const hasMatches = safeWarmup.length > 0 || safeStage2.length > 0;
+
+  return finalSorted.map((entry, index) => {
+    const displayScore = isWarmupView ? entry.warmupPoints : entry.totalStage2Score;
+    const nextEntry = finalSorted[index + 1];
+    const nextScore = nextEntry
+      ? (isWarmupView ? nextEntry.warmupPoints : nextEntry.totalStage2Score)
+      : null;
+
+    let tieBreakNote = null;
+    if (
+      hasMatches &&
+      nextEntry &&
+      !entry.isChampion &&
+      displayScore === nextScore
+    ) {
+      tieBreakNote = getTieBreakReason(
+        entry,
+        nextEntry,
+        isWarmupView,
+        safeStage2.length > 0
+      );
+    }
+
+    return {
+      ...entry,
+      rank: index + 1,
+      displayScore,
+      tieBreakNote,
+    };
+  });
 }

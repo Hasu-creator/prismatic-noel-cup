@@ -535,21 +535,23 @@ html.tyhb-beam-dragging * {
 
 .tyhb-door--left .tyhb-door-frame {
   left: clamp(12px, 2.6vw, 30px);
-  right: 10px;
+  right: 0;
   border-right: 0;
 }
 
 .tyhb-door--left .tyhb-door-frame::before {
+  right: 0;
   border-right: 0;
 }
 
 .tyhb-door--right .tyhb-door-frame {
   right: clamp(12px, 2.6vw, 30px);
-  left: 10px;
+  left: 0;
   border-left: 0;
 }
 
 .tyhb-door--right .tyhb-door-frame::before {
+  left: 0;
   border-left: 0;
 }
 
@@ -588,6 +590,13 @@ html.tyhb-beam-dragging * {
   bottom: 0;
   width: 10px;
   pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.22s ease-out;
+}
+
+.tyhb-preloader.is-ready .tyhb-door-stile,
+.tyhb-preloader.is-opening .tyhb-door-stile {
+  opacity: 1;
 }
 
 .tyhb-door--left .tyhb-door-stile {
@@ -680,7 +689,9 @@ html.tyhb-beam-dragging * {
   margin-left: -1px;
   z-index: 3;
   pointer-events: none;
+  opacity: 0;
   will-change: transform, opacity;
+  transition: opacity 0.2s ease-out;
   background: linear-gradient(
     180deg,
     rgba(233, 194, 122, 0.08) 0%,
@@ -689,6 +700,10 @@ html.tyhb-beam-dragging * {
     rgba(233, 194, 122, 0.55) 72%,
     rgba(233, 194, 122, 0.08) 100%
   );
+}
+
+.tyhb-preloader.is-ready .tyhb-preloader-seam {
+  opacity: 1;
 }
 
 .tyhb-preloader-seam::before {

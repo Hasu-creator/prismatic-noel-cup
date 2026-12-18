@@ -1,71 +1,100 @@
+export const TEAM_MASCOTS = [
+  {
+    id: 'choncc',
+    name: 'Choncc',
+    title: 'Thần Tài Hỷ Lạc',
+    image: '/landing/img/leaderboard/mascot-choncc.png',
+    accent: '#f0b85a',
+  },
+  {
+    id: 'pengu',
+    name: 'Pengu',
+    title: 'Hiệp Khách Cổ Phong',
+    image: '/landing/img/leaderboard/mascot-pengu.png',
+    accent: '#6fd6c2',
+  },
+  {
+    id: 'poro',
+    name: 'Poro',
+    title: 'Ngọc Bích Liên Hoa',
+    image: '/landing/img/leaderboard/mascot-poro.png',
+    accent: '#f39c88',
+  },
+  {
+    id: 'aoshin',
+    name: 'Ao Shin',
+    title: 'Thanh Long Lôi Vân',
+    image: '/landing/img/leaderboard/mascot-aoshin.png',
+    accent: '#8be0d0',
+  },
+];
+
 export const teams = [
   {
     id: 1,
-    teamName: 'Neon Frost',
+    teamName: 'Long Đình Hỷ Lạc',
     player1: 'Minh Khôi',
     player2: 'Gia Bảo',
-    score: 2450,
+    mascotId: 'choncc',
+    score: 0,
     spinLeft: 2,
   },
   {
     id: 2,
-    teamName: 'Cyber Reindeer',
+    teamName: 'Bích Ngọc Hiệp Ảnh',
     player1: 'Thảo Vy',
     player2: 'Hoàng Nam',
-    score: 2180,
-    spinLeft: 1,
-  },
-  {
-    id: 3,
-    teamName: 'Prismatic Duo',
-    player1: 'Anh Tuấn',
-    player2: 'Khánh Linh',
-    score: 1960,
-    spinLeft: 3,
-  },
-  {
-    id: 4,
-    teamName: 'Aurora Pulse',
-    player1: 'Đức Mạnh',
-    player2: 'Ngọc Hân',
-    score: 1740,
+    mascotId: 'pengu',
+    score: 0,
     spinLeft: 2,
   },
   {
-    id: 5,
-    teamName: 'Snowfall Strikers',
-    player1: 'Quốc Huy',
-    player2: 'Phương Anh',
-    score: 1520,
-    spinLeft: 0,
+    id: 3,
+    teamName: 'Liên Hoa Mộng Cảnh',
+    player1: 'Anh Tuấn',
+    player2: 'Khánh Linh',
+    mascotId: 'poro',
+    score: 0,
+    spinLeft: 2,
   },
   {
-    id: 6,
-    teamName: 'Violet Starlight',
-    player1: 'Trung Kiên',
-    player2: 'Thanh Trúc',
-    score: 1390,
-    spinLeft: 1,
+    id: 4,
+    teamName: 'Thanh Long Lôi Vũ',
+    player1: 'Đức Mạnh',
+    player2: 'Ngọc Hân',
+    mascotId: 'aoshin',
+    score: 0,
+    spinLeft: 2,
   },
 ];
 
+const EXTRA_PLAYERS = [
+  { id: 9, name: 'Quốc Huy', teamId: 5, teamName: 'Khách Mời #1', spinLeft: 1 },
+  { id: 10, name: 'Phương Anh', teamId: 5, teamName: 'Khách Mời #1', spinLeft: 1 },
+  { id: 11, name: 'Trung Kiên', teamId: 6, teamName: 'Khách Mời #2', spinLeft: 1 },
+  { id: 12, name: 'Thanh Trúc', teamId: 6, teamName: 'Khách Mời #2', spinLeft: 1 },
+];
+
 // Danh sách 12 người chơi cá nhân dùng cho Vòng quay may mắn (12 suất quà)
-export const players = teams.flatMap((team, teamIndex) => [
-  {
-    id: teamIndex * 2 + 1,
-    name: team.player1,
-    teamId: team.id,
-    teamName: team.teamName,
-    spinLeft: 1,
-  },
-  {
-    id: teamIndex * 2 + 2,
-    name: team.player2,
-    teamId: team.id,
-    teamName: team.teamName,
-    spinLeft: 1,
-  },
-]);
+export const players = [
+  ...teams.flatMap((team, teamIndex) => [
+    {
+      id: teamIndex * 2 + 1,
+      name: team.player1,
+      teamId: team.id,
+      teamName: team.teamName,
+      spinLeft: 1,
+    },
+    {
+      id: teamIndex * 2 + 2,
+      name: team.player2,
+      teamId: team.id,
+      teamName: team.teamName,
+      spinLeft: 1,
+    },
+  ]),
+  ...EXTRA_PLAYERS,
+];
 
 // Cơ cấu 15 suất quà công khai (Pool 2: 3 hiện vật lớn + Pool 1: 12 quà Túi Mù)
 export const prizeCatalog = [
