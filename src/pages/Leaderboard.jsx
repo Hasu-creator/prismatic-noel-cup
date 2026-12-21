@@ -2454,10 +2454,83 @@ export default function Leaderboard() {
       return { ...player, teamName: team.teamName };
     });
 
+    // Đồng bộ tên tuyển thủ, tên đội & linh thú sang danh sách trang Rút thăm (giữ nguyên id & rank)
+    const prevTeams = Array.isArray(teams) ? teams : [];
+    const existingGachaPlayers = Array.isArray(tournamentData?.gachaState?.players)
+      ? tournamentData.gachaState.players
+      : [];
+    const updatedGachaPlayers = existingGachaPlayers.map((p) => ({ ...p }));
+    cleaned.forEach((team, teamIdx) => {
+      const prevTeam = prevTeams.find((pt) => Number(pt.id) === Number(team.id));
+      const oldP1 = String(prevTeam?.player1 || '').trim().toLowerCase();
+      const oldP2 = String(prevTeam?.player2 || '').trim().toLowerCase();
+      const slot1Id = `p${teamIdx * 2 + 1}`;
+      const slot2Id = `p${teamIdx * 2 + 2}`;
+
+      const memberIndices = [];
+      updatedGachaPlayers.forEach((p, idx) => {
+        if (Number(p.teamId) === Number(team.id)) memberIndices.push(idx);
+      });
+      if (memberIndices.length === 0) {
+        updatedGachaPlayers.forEach((p, idx) => {
+          if (p.id === slot1Id || p.id === slot2Id) memberIndices.push(idx);
+        });
+      }
+
+      let idx1 = memberIndices.find(
+        (i) => oldP1 !== '' && String(updatedGachaPlayers[i].name || '').trim().toLowerCase() === oldP1
+      );
+      let idx2 = memberIndices.find(
+        (i) =>
+          i !== idx1 &&
+          oldP2 !== '' &&
+          String(updatedGachaPlayers[i].name || '').trim().toLowerCase() === oldP2
+      );
+      if (idx1 === undefined) {
+        idx1 = memberIndices.find((i) => i !== idx2 && updatedGachaPlayers[i].id === slot1Id);
+      }
+      if (idx2 === undefined) {
+        idx2 = memberIndices.find((i) => i !== idx1 && updatedGachaPlayers[i].id === slot2Id);
+      }
+      if (idx1 === undefined) {
+        idx1 = memberIndices.find((i) => i !== idx2);
+      }
+      if (idx2 === undefined) {
+        idx2 = memberIndices.find((i) => i !== idx1);
+      }
+
+      if (idx1 !== undefined) {
+        updatedGachaPlayers[idx1] = {
+          ...updatedGachaPlayers[idx1],
+          name: team.player1,
+          teamId: team.id,
+          teamName: team.teamName,
+          mascotId: team.mascotId,
+        };
+      }
+      if (idx2 !== undefined) {
+        updatedGachaPlayers[idx2] = {
+          ...updatedGachaPlayers[idx2],
+          name: team.player2,
+          teamId: team.id,
+          teamName: team.teamName,
+          mascotId: team.mascotId,
+        };
+      }
+    });
+
     await persistData(
       {
         teams: cleaned,
         players: updatedPlayers,
+        ...(tournamentData?.gachaState
+          ? {
+              gachaState: {
+                ...tournamentData.gachaState,
+                players: updatedGachaPlayers,
+              },
+            }
+          : {}),
         lastScoreEvent: buildScoreEvent(
           'teams_edit',
           phase === 'stage2' ? 'stage2' : 'warmup',
@@ -2466,7 +2539,7 @@ export default function Leaderboard() {
           []
         ),
       },
-      'Đã lưu danh sách 4 đội & Linh thú đại diện.'
+      'Đã lưu 4 đội & đồng bộ sang trang Rút thăm.'
     );
   };
 

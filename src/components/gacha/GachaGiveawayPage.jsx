@@ -597,12 +597,13 @@ export default function GachaGiveawayPage() {
 
   // ================= QUẢN TRỊ & RESET =================
   const handleSaveConfig = async ({ players: nextPlayers, prizes: nextPrizes, rarityRates: nextRates }) => {
-    if (!isAdmin || !gachaState) return;
+    if (!isAdmin || !gachaState || !tournament) return;
     let nextSelected = gachaState.stage2?.selectedPrizeId;
     if (!nextPrizes.some((p) => p.id === nextSelected && p.remaining > 0)) {
       nextSelected = pickDefaultNextStage2Prize(nextPrizes)?.id || null;
     }
-    await persistGachaState({
+
+    const nextGachaState = {
       ...gachaState,
       players: nextPlayers,
       prizes: nextPrizes,
@@ -611,7 +612,69 @@ export default function GachaGiveawayPage() {
         ...(gachaState.stage2 || {}),
         selectedPrizeId: nextSelected,
       },
+    };
+
+    // Đồng bộ ngược tên tuyển thủ sang danh sách đội Bảng điểm (không thay đổi thứ tự đội)
+    const prevTeams = Array.isArray(tournament.teams) ? tournament.teams : [];
+    const prevGachaById = new Map(
+      (Array.isArray(gachaState.players) ? gachaState.players : []).map((p) => [
+        String(p.id),
+        p,
+      ])
+    );
+    const syncedTeams = prevTeams.map((team, teamIdx) => {
+      const slot1Id = `p${teamIdx * 2 + 1}`;
+      const slot2Id = `p${teamIdx * 2 + 2}`;
+      const oldP1 = String(team.player1 || '').trim().toLowerCase();
+      const oldP2 = String(team.player2 || '').trim().toLowerCase();
+
+      let members = nextPlayers.filter((p) => Number(p.teamId) === Number(team.id));
+      if (members.length === 0) {
+        members = nextPlayers.filter((p) => p.id === slot1Id || p.id === slot2Id);
+      }
+      if (members.length === 0) return team;
+
+      const getOldName = (p) =>
+        String(prevGachaById.get(String(p.id))?.name || '').trim().toLowerCase();
+
+      let m1 = members.find((p) => oldP1 !== '' && getOldName(p) === oldP1);
+      let m2 = members.find((p) => p !== m1 && oldP2 !== '' && getOldName(p) === oldP2);
+      if (!m1) m1 = members.find((p) => p !== m2 && p.id === slot1Id);
+      if (!m2) m2 = members.find((p) => p !== m1 && p.id === slot2Id);
+      if (!m1) m1 = members.find((p) => p !== m2);
+      if (!m2) m2 = members.find((p) => p !== m1);
+
+      return {
+        ...team,
+        player1: m1 ? String(m1.name || team.player1).trim() : team.player1,
+        player2: m2 ? String(m2.name || team.player2).trim() : team.player2,
+      };
     });
+
+    const existingLegacyPlayers = Array.isArray(tournament.players) ? tournament.players : [];
+    const syncedLegacyPlayers = existingLegacyPlayers.map((player) => {
+      const teamIdx = syncedTeams.findIndex((t) => Number(t.id) === Number(player.teamId));
+      if (teamIdx === -1) return player;
+      const team = syncedTeams[teamIdx];
+      if (Number(player.id) === teamIdx * 2 + 1) {
+        return { ...player, name: team.player1, teamName: team.teamName };
+      }
+      if (Number(player.id) === teamIdx * 2 + 2) {
+        return { ...player, name: team.player2, teamName: team.teamName };
+      }
+      return { ...player, teamName: team.teamName };
+    });
+
+    try {
+      await saveTournamentData({
+        ...tournament,
+        teams: syncedTeams,
+        players: syncedLegacyPlayers,
+        gachaState: nextGachaState,
+      });
+    } catch (err) {
+      setActionError(err?.message || 'Không thể lưu cấu hình rút thăm.');
+    }
   };
 
   const handleConfirmReset = async (restoreDefaults = false) => {
