@@ -1,25 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
-import LandingDefs, { TftMarkSvg } from '../components/landing/LandingDefs';
-import LanternCanvas from '../components/landing/LanternCanvas';
-import { mythicPrizeSequence, prizeCatalog } from '../data/mockData';
-import { isFirebaseConfigured } from '../lib/firebase';
-import {
-  getStorageModeLabel,
-  saveTournamentData,
-  signInAdmin,
-  signOutAdmin,
-  subscribeAdminSession,
-  subscribeTournamentData,
-} from '../services/tournamentService';
-import {
-  createResetWheelState,
-  getBlindBagEligiblePlayers,
-  getCurrentMythicPrize,
-  getMythicEligiblePlayers,
-  resolveBlindBagRoll,
-  resolveMythicWheelSpin,
-} from '../utils/luckyWheel';
+export { default } from '../components/gacha/GachaGiveawayPage';
+
 
 /**
  * Ánh xạ tên phần quà sang hình minh họa hoặc symbol SVG tương ứng.
@@ -300,7 +280,7 @@ function playFanfareChord(audioCtxRef, isJackpot = false) {
   }
 }
 
-export default function LuckyWheel() {
+function LegacyLuckyWheel() {
   const [tournament, setTournament] = useState(null);
   const [isAdmin, setIsAdmin] = useState(false);
 

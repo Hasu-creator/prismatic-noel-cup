@@ -166,6 +166,144 @@ export const initialWheelState = {
   history: [],
 };
 
+export const GACHA_IMAGE_OPTIONS = [
+  { label: 'Đồ kê tay TFT Pengu', value: '/landing/img/wrist.webp' },
+  { label: 'Áo thun TFT Set 15', value: '/landing/img/tee15.webp' },
+  { label: 'Áo thun TFT Set 14', value: '/landing/img/tee14.webp' },
+  { label: 'Pack thẻ Pokémon', value: '/landing/img/pokemon.webp' },
+  { label: 'Pack TCG Random VSJ', value: '/landing/img/tcg-random.png' },
+  { label: 'Phụ kiện / Quà khác', value: '/landing/img/other-gifts.png' },
+  { label: 'Nước Mây Tím', value: '/landing/img/sp-maytim-v2.webp' },
+  { label: 'Vé Pass TFT', value: '/landing/img/pass.webp' },
+  { label: 'Voucher 10% Vy Sisters', value: '#voucher-vsj' },
+  { label: 'Code nạp TFT 50K', value: '#voucher' },
+  { label: 'Free Drink Mây Tím', value: '#drink-maytim' },
+];
+
+export const DEFAULT_RARITY_RATES = {
+  legendary: 12,
+  epic: 28,
+  common: 60,
+};
+
+export const DEFAULT_GACHA_PLAYERS = teams.flatMap((team, teamIndex) => [
+  {
+    id: `p${teamIndex * 2 + 1}`,
+    rank: teamIndex * 2 + 1,
+    name: team.player1,
+    teamId: team.id,
+    teamName: team.teamName,
+    mascotId: team.mascotId,
+  },
+  {
+    id: `p${teamIndex * 2 + 2}`,
+    rank: teamIndex * 2 + 2,
+    name: team.player2,
+    teamId: team.id,
+    teamName: team.teamName,
+    mascotId: team.mascotId,
+  },
+]);
+
+export const DEFAULT_GACHA_PRIZES = [
+  {
+    id: 'gift-wrist',
+    name: 'Đồ kê tay TFT Pengu',
+    rarity: 'legendary',
+    total: 1,
+    remaining: 1,
+    image: '/landing/img/wrist.webp',
+  },
+  {
+    id: 'gift-tee15',
+    name: 'Áo thun TFT Set 15',
+    rarity: 'legendary',
+    total: 1,
+    remaining: 1,
+    image: '/landing/img/tee15.webp',
+  },
+  {
+    id: 'gift-tee14',
+    name: 'Áo thun TFT Set 14',
+    rarity: 'legendary',
+    total: 1,
+    remaining: 1,
+    image: '/landing/img/tee14.webp',
+  },
+  {
+    id: 'gift-pokemon',
+    name: 'Pack thẻ Pokémon 30th Celebration',
+    rarity: 'epic',
+    total: 2,
+    remaining: 2,
+    image: '/landing/img/pokemon.webp',
+  },
+  {
+    id: 'gift-tcg-vsj',
+    name: 'Pack TCG Random Vy Sisters Japan',
+    rarity: 'epic',
+    total: 1,
+    remaining: 1,
+    image: '/landing/img/tcg-random.png',
+  },
+  {
+    id: 'gift-capybara',
+    name: 'Gấu bông Capybara',
+    rarity: 'epic',
+    total: 1,
+    remaining: 1,
+    image: '/landing/img/other-gifts.png',
+  },
+  {
+    id: 'gift-vsj-voucher',
+    name: 'Voucher 10% Vy Sisters Japan',
+    rarity: 'common',
+    total: 3,
+    remaining: 3,
+    image: '#voucher-vsj',
+  },
+  {
+    id: 'gift-code-50k',
+    name: 'Code nạp TFT 50K',
+    rarity: 'common',
+    total: 2,
+    remaining: 2,
+    image: '#voucher',
+  },
+  {
+    id: 'gift-vcs-acc',
+    name: 'Phụ kiện VCS (Dây đeo / Bao thẻ / Ví thẻ)',
+    rarity: 'common',
+    total: 3,
+    remaining: 3,
+    image: '/landing/img/other-gifts.png',
+  },
+];
+
+export const initialGachaState = {
+  activeStage: 'stage1',
+  players: DEFAULT_GACHA_PLAYERS,
+  prizes: DEFAULT_GACHA_PRIZES,
+  rarityRates: { ...DEFAULT_RARITY_RATES },
+  stage1: {
+    rolledPlayerIds: [],
+    history: [],
+  },
+  stage2: {
+    selectedPrizeId: DEFAULT_GACHA_PRIZES[DEFAULT_GACHA_PRIZES.length - 1].id,
+    inputUnlocked: false,
+    roundId: 1,
+    excludeStage2Winners: true,
+    keepNumbersAfterRound: false,
+    excludedPlayerIds: [],
+    cycleCount: 1,
+    guesses: {},
+    submittedMeta: {},
+    lastRoll: null,
+    history: [],
+  },
+};
+
 export const initialTournamentData = {
   phase: 'warmup',
   teams,
@@ -173,6 +311,7 @@ export const initialTournamentData = {
   stage2Matches: [],
   players,
   wheelState: initialWheelState,
+  gachaState: initialGachaState,
   updatedAt: null,
 };
 

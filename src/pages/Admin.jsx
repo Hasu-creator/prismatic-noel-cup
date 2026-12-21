@@ -430,10 +430,10 @@ export default function Admin() {
               Sân Khấu May Mắn
             </span>
             <h2 className="mt-1 bg-gradient-to-b from-[#fffdf7] via-[#fbefd2] to-[#e9c27a] bg-clip-text pt-2 pb-1 font-['Playfair_Display',serif] text-3xl leading-[1.3] font-bold tracking-wide text-transparent sm:text-4xl md:text-5xl">
-              Vòng Quay
+              Rút Thăm
             </h2>
             <p className="mt-2.5 max-w-sm text-xs leading-relaxed text-[#fbefd2]/75 sm:text-sm">
-              Túi Mù 1x &amp; Vòng Xoay Thần Thoại — Điều khiển quay thưởng trực tiếp.
+              Gacha Banner TFT &amp; Xả Quà Giveaway — Điều khiển rút thăm trực tiếp.
             </p>
 
             <span
@@ -443,7 +443,7 @@ export default function Admin() {
                   : 'border-[#e9c27a]/35 bg-[#081f1c]/75 text-[#fbefd2]'
               }`}
             >
-              <span>Truy cập Vòng Quay</span>
+              <span>Truy cập Rút Thăm</span>
               <ArrowRight
                 className={`h-4 w-4 transition-transform duration-300 ${
                   isWheelHovered ? 'translate-x-1' : ''

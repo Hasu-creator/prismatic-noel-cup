@@ -27,6 +27,164 @@ export function getStorageModeLabel() {
   return 'Local Demo';
 }
 
+function normalizeGachaState(rawGacha, fallbackGacha) {
+  const fb = fallbackGacha || {};
+  if (!rawGacha || typeof rawGacha !== 'object') {
+    return fb;
+  }
+
+  const validRarities = new Set(['legendary', 'epic', 'common']);
+
+  const players =
+    Array.isArray(rawGacha.players) && rawGacha.players.length > 0
+      ? rawGacha.players.map((p, idx) => ({
+          id: String(p?.id || `p${idx + 1}`),
+          rank: Number.isFinite(Number(p?.rank)) ? Number(p.rank) : idx + 1,
+          name: String(p?.name || `Người chơi ${idx + 1}`),
+          teamId: p?.teamId ?? null,
+          teamName: String(p?.teamName || ''),
+          mascotId: p?.mascotId ?? null,
+        }))
+      : fb.players;
+
+  const prizes =
+    Array.isArray(rawGacha.prizes) && rawGacha.prizes.length > 0
+      ? rawGacha.prizes.map((item, idx) => {
+          const total = Math.max(0, Number(item?.total) || 0);
+          const rawRem = Number(item?.remaining);
+          const remaining = Number.isFinite(rawRem) ? Math.max(0, Math.min(rawRem, total)) : total;
+          return {
+            id: String(item?.id || `gift-${idx + 1}`),
+            name: String(item?.name || `Phần quà ${idx + 1}`),
+            rarity: validRarities.has(item?.rarity) ? item.rarity : 'common',
+            total,
+            remaining,
+            image: String(item?.image || '/landing/img/other-gifts.png'),
+          };
+        })
+      : fb.prizes;
+
+  const rawRates = rawGacha.rarityRates || {};
+  const rarityRates = {
+    legendary: Number.isFinite(Number(rawRates.legendary))
+      ? Math.max(0, Number(rawRates.legendary))
+      : fb.rarityRates.legendary,
+    epic: Number.isFinite(Number(rawRates.epic))
+      ? Math.max(0, Number(rawRates.epic))
+      : fb.rarityRates.epic,
+    common: Number.isFinite(Number(rawRates.common))
+      ? Math.max(0, Number(rawRates.common))
+      : fb.rarityRates.common,
+  };
+
+  const rawS1 = rawGacha.stage1 || {};
+  const stage1 = {
+    rolledPlayerIds: Array.isArray(rawS1.rolledPlayerIds)
+      ? rawS1.rolledPlayerIds.map(String)
+      : [],
+    history: Array.isArray(rawS1.history) ? rawS1.history : [],
+  };
+
+  const rawS2 = rawGacha.stage2 || {};
+  const rawGuesses =
+    rawS2.guesses && typeof rawS2.guesses === 'object' ? rawS2.guesses : {};
+  const guesses = {};
+  Object.keys(rawGuesses).forEach((key) => {
+    const val = rawGuesses[key];
+    if (val !== null && val !== undefined && val !== '') {
+      guesses[String(key)] = Number.isFinite(Number(val)) ? Number(val) : String(val);
+    }
+  });
+
+  const rawMeta =
+    rawS2.submittedMeta && typeof rawS2.submittedMeta === 'object'
+      ? rawS2.submittedMeta
+      : {};
+  const submittedMeta = {};
+  Object.keys(rawMeta).forEach((key) => {
+    const meta = rawMeta[key];
+    if (meta && typeof meta === 'object') {
+      submittedMeta[String(key)] = {
+        submittedName: String(meta.submittedName || ''),
+        source: meta.source === 'player' ? 'player' : 'admin',
+        updatedAt: meta.updatedAt || null,
+      };
+    }
+  });
+
+  const rawLastRoll = rawS2.lastRoll;
+  const lastRoll =
+    rawLastRoll && typeof rawLastRoll === 'object' && rawLastRoll.status
+      ? {
+          status: rawLastRoll.status === 'tie' ? 'tie' : 'resolved',
+          rolledNumber: Number(rawLastRoll.rolledNumber) || 0,
+          prizeId: rawLastRoll.prizeId ?? null,
+          prizeName: String(rawLastRoll.prizeName || ''),
+          rarity: validRarities.has(rawLastRoll.rarity) ? rawLastRoll.rarity : 'common',
+          diffs: Array.isArray(rawLastRoll.diffs) ? rawLastRoll.diffs : [],
+          tiedPlayerIds: Array.isArray(rawLastRoll.tiedPlayerIds)
+            ? rawLastRoll.tiedPlayerIds.map(String)
+            : [],
+          minDiff: Number.isFinite(Number(rawLastRoll.minDiff))
+            ? Number(rawLastRoll.minDiff)
+            : null,
+          winnerId: rawLastRoll.winnerId ?? null,
+          winnerName: rawLastRoll.winnerName ?? null,
+          winnerGuess:
+            rawLastRoll.winnerGuess !== undefined && rawLastRoll.winnerGuess !== null
+              ? Number(rawLastRoll.winnerGuess)
+              : null,
+          winnerDiff:
+            rawLastRoll.winnerDiff !== undefined && rawLastRoll.winnerDiff !== null
+              ? Number(rawLastRoll.winnerDiff)
+              : null,
+          isExact: Boolean(rawLastRoll.isExact),
+          resolvedBy: rawLastRoll.resolvedBy ?? null,
+          cycleReopened: Boolean(rawLastRoll.cycleReopened),
+          timestamp: rawLastRoll.timestamp ?? null,
+        }
+      : null;
+
+  const fallbackSelected =
+    prizes.find((p) => p.remaining > 0 && p.rarity === 'common')?.id ||
+    prizes.find((p) => p.remaining > 0)?.id ||
+    prizes[0]?.id ||
+    null;
+
+  const stage2 = {
+    selectedPrizeId:
+      rawS2.selectedPrizeId && prizes.some((p) => p.id === rawS2.selectedPrizeId)
+        ? String(rawS2.selectedPrizeId)
+        : fallbackSelected,
+    inputUnlocked: Boolean(rawS2.inputUnlocked),
+    roundId: Number.isFinite(Number(rawS2.roundId)) ? Math.max(1, Number(rawS2.roundId)) : 1,
+    excludeStage2Winners:
+      typeof rawS2.excludeStage2Winners === 'boolean'
+        ? rawS2.excludeStage2Winners
+        : true,
+    keepNumbersAfterRound: Boolean(rawS2.keepNumbersAfterRound),
+    excludedPlayerIds: Array.isArray(rawS2.excludedPlayerIds)
+      ? rawS2.excludedPlayerIds.map(String)
+      : [],
+    cycleCount: Number.isFinite(Number(rawS2.cycleCount))
+      ? Math.max(1, Number(rawS2.cycleCount))
+      : 1,
+    guesses,
+    submittedMeta,
+    lastRoll,
+    history: Array.isArray(rawS2.history) ? rawS2.history : [],
+  };
+
+  return {
+    activeStage: rawGacha.activeStage === 'stage2' ? 'stage2' : 'stage1',
+    players,
+    prizes,
+    rarityRates,
+    stage1,
+    stage2,
+  };
+}
+
 /**
  * Chuẩn hóa dữ liệu đọc từ Firebase RTDB (vì Firebase bỏ qua mảng rỗng []).
  */
@@ -95,6 +253,7 @@ export function normalizeTournamentData(raw) {
         : [],
       history: Array.isArray(raw.wheelState?.history) ? raw.wheelState.history : [],
     },
+    gachaState: normalizeGachaState(raw.gachaState, fallback.gachaState),
     lastScoreEvent,
     updatedAt: raw.updatedAt ?? null,
   };
@@ -331,6 +490,88 @@ export function subscribeSyncStatus(onStatus) {
       window.removeEventListener('pageshow', emitLocalStatus);
     }
   };
+}
+
+/**
+ * Gửi tên & số dự đoán Giveaway (1–100) từ thiết bị người chơi về sân khấu chính.
+ */
+export async function submitPlayerGiveawayGuess({ playerId, playerName, guessNumber }) {
+  const num = Number(guessNumber);
+  if (!Number.isInteger(num) || num < 1 || num > 100) {
+    return {
+      ok: false,
+      error: 'Vui lòng nhập số nguyên hợp lệ từ 1 đến 100.',
+    };
+  }
+  const safeId = String(playerId || '').trim();
+  const safeName = String(playerName || '').trim();
+  if (!safeId) {
+    return { ok: false, error: 'Vui lòng chọn tên người chơi.' };
+  }
+
+  const meta = {
+    submittedName: safeName,
+    source: 'player',
+    updatedAt: new Date().toISOString(),
+  };
+
+  if (isFirebaseConfigured && db) {
+    try {
+      await Promise.all([
+        set(ref(db, `${TOURNAMENT_DB_PATH}/gachaState/stage2/guesses/${safeId}`), num),
+        set(ref(db, `${TOURNAMENT_DB_PATH}/gachaState/stage2/submittedMeta/${safeId}`), meta),
+      ]);
+      return { ok: true, synced: true, permissionDenied: false };
+    } catch (err) {
+      const code = String(err?.code || err?.message || '').toLowerCase();
+      if (code.includes('permission') || code.includes('denied')) {
+        return { ok: true, synced: false, permissionDenied: true };
+      }
+      return {
+        ok: true,
+        synced: false,
+        permissionDenied: false,
+        warning: err?.message || 'Chưa đồng bộ được lên Firebase.',
+      };
+    }
+  }
+
+  // Local Realtime Demo: kiểm tra trùng số & cập nhật tức thì qua localStorage + BroadcastChannel
+  const current = readLocalTournamentData();
+  const gacha = current.gachaState;
+  const stage2 = gacha.stage2 || {};
+  const guesses = { ...(stage2.guesses || {}) };
+  const submittedMeta = { ...(stage2.submittedMeta || {}) };
+
+  const duplicateEntry = Object.entries(guesses).find(
+    ([otherId, otherVal]) => otherId !== safeId && Number(otherVal) === num
+  );
+  if (duplicateEntry) {
+    const otherPlayer = (gacha.players || []).find((p) => String(p.id) === duplicateEntry[0]);
+    const otherName = otherPlayer?.name || 'người chơi khác';
+    return {
+      ok: false,
+      duplicate: true,
+      error: `Số ${num} đã được ${otherName} chọn! Vui lòng chọn số khác.`,
+    };
+  }
+
+  guesses[safeId] = num;
+  submittedMeta[safeId] = meta;
+
+  writeLocalTournamentData({
+    ...current,
+    gachaState: {
+      ...gacha,
+      stage2: {
+        ...stage2,
+        guesses,
+        submittedMeta,
+      },
+    },
+  });
+
+  return { ok: true, synced: true, permissionDenied: false };
 }
 
 /**

@@ -5,7 +5,7 @@ import { Menu, Sparkles, X } from 'lucide-react';
 const NAV_ITEMS = [
   { label: 'Trang chủ', to: '/', end: true },
   { label: 'Bảng điểm', to: '/bang-diem', end: false },
-  { label: 'Vòng quay may mắn', to: '/vong-quay', end: false },
+  { label: 'Rút thăm trúng thưởng', to: '/vong-quay', end: false },
 ];
 
 export default function Navbar({ onOpenRegister }) {

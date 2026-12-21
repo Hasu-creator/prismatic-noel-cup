@@ -117,6 +117,18 @@ function playSoundCue(type, audioCtxRef) {
       playTone(659.25, 0.12, 0.2, 0.06);
       playTone(783.99, 0.24, 0.24, 0.065);
       playTone(1046.5, 0.38, 0.65, 0.08);
+      return;
+    }
+
+    if (type === 'soft') {
+      playTone(523.25, 0, 0.12, 0.032, 'triangle');
+      playTone(659.25, 0.07, 0.16, 0.035, 'triangle');
+      return;
+    }
+
+    if (type === 'delete') {
+      playTone(523.25, 0, 0.12, 0.038, 'triangle');
+      playTone(392.0, 0.08, 0.18, 0.04, 'triangle');
     }
   } catch {
     // Bỏ qua nếu trình duyệt chặn autoplay Web Audio
@@ -139,39 +151,112 @@ function getPlacementBadgeClass(rank, isChampionShot = false) {
   return 'border-white/15 bg-white/5 text-[#d6ebe6]/75';
 }
 
-function RoundChip({ label, points, rank, isWin, title, isFresh = false, freshDelay = 0 }) {
-  const prevPointsRef = useRef(points);
+function RoundChip({
+  label,
+  points,
+  rank,
+  isWin,
+  title,
+  isFresh = false,
+  freshDelay = 0,
+  freshSeq = 0,
+  settled = true,
+}) {
+  const prevStateRef = useRef({ points, rank, isWin });
   const [popped, setPopped] = useState(false);
+  const [valAnimSeq, setValAnimSeq] = useState(0);
+  const [exitingCell, setExitingCell] = useState(null);
 
   useEffect(() => {
-    const prev = prevPointsRef.current;
-    prevPointsRef.current = points;
-    if (points === null || points === undefined || prev === points || isReducedMotionPreferred()) {
-      return undefined;
+    const prev = prevStateRef.current;
+    prevStateRef.current = { points, rank, isWin };
+
+    const hadValue = prev.points !== null && prev.points !== undefined;
+    const hasValue = points !== null && points !== undefined;
+
+    if (hadValue && !hasValue) {
+      if (!settled || isReducedMotionPreferred()) {
+        setExitingCell(null);
+        return undefined;
+      }
+      setPopped(false);
+      setExitingCell({
+        points: prev.points,
+        rank: prev.rank,
+        isWin: prev.isWin,
+      });
+      const exitTimer = window.setTimeout(() => setExitingCell(null), 380);
+      return () => window.clearTimeout(exitTimer);
     }
-    setPopped(true);
-    const timer = window.setTimeout(() => setPopped(false), 650);
-    return () => window.clearTimeout(timer);
-  }, [points]);
+
+    if (hasValue) {
+      setExitingCell(null);
+      if (isReducedMotionPreferred()) {
+        return undefined;
+      }
+      if (!hadValue || prev.points !== points || prev.rank !== rank || prev.isWin !== isWin) {
+        setValAnimSeq((s) => s + 1);
+        setPopped(true);
+        const timer = window.setTimeout(() => setPopped(false), 650);
+        return () => window.clearTimeout(timer);
+      }
+    }
+
+    return undefined;
+  }, [points, rank, isWin, settled]);
 
   if (points === null || points === undefined) {
+    const ghostEffectiveRank = exitingCell?.isWin ? (exitingCell.rank ?? 1) : exitingCell?.rank;
+    const ghostStateClass = exitingCell
+      ? exitingCell.isWin
+        ? 'lb-cell--win'
+        : `lb-cell--p${ghostEffectiveRank}`
+      : '';
     return (
-      <div className="lb-cell lb-cell--empty" data-round={label} title={title}>
-        <span className="lb-cell-dash">—</span>
+      <div
+        className={`lb-cell lb-cell--empty${exitingCell ? ' is-clearing' : ''}`}
+        data-round={label}
+        title={title}
+      >
+        <span className={`lb-cell-dash${exitingCell ? ' is-dash-in' : ''}`}>—</span>
+        {exitingCell && (
+          <span
+            key={`ghost-${exitingCell.points}-${exitingCell.rank ?? 0}`}
+            className={`lb-cell-ghost ${ghostStateClass}`}
+            aria-hidden="true"
+          >
+            +{exitingCell.points}
+          </span>
+        )}
       </div>
     );
   }
 
   const effectiveRank = isWin ? (rank ?? 1) : rank;
   const stateClass = isWin ? 'lb-cell--win' : `lb-cell--p${effectiveRank}`;
+  const activeFreshSeq = isFresh ? freshSeq : 0;
   return (
     <div
       className={`lb-cell ${stateClass}${popped ? ' lb-cell--pop' : ''}${isFresh ? ' lb-cell--fresh' : ''}`}
       style={isFresh ? { '--fresh-d': `${freshDelay}ms` } : undefined}
       data-round={label}
+      data-fresh-seq={activeFreshSeq || undefined}
       title={title}
     >
-      <span className="lb-cell-main">+{points}</span>
+      {isFresh && activeFreshSeq > 0 && (
+        <span
+          key={`fresh-ring-${activeFreshSeq}`}
+          className="lb-cell-fresh-ring"
+          style={{ '--fresh-d': `${freshDelay}ms` }}
+          aria-hidden="true"
+        />
+      )}
+      <span
+        key={valAnimSeq > 0 || activeFreshSeq > 0 ? `${points}-${valAnimSeq}-${activeFreshSeq}` : 'static'}
+        className={`lb-cell-main${valAnimSeq > 0 || activeFreshSeq > 0 ? ' is-val-slide-in' : ''}`}
+      >
+        +{points}
+      </span>
     </div>
   );
 }
@@ -185,7 +270,7 @@ const RANK_BADGE_IMAGES = {
   4: '/landing/img/leaderboard/4th.png',
 };
 
-function AnimatedScore({ value, prefix = '', active = true, instant = false }) {
+function AnimatedScore({ value, prefix = '', suffix = '', active = true, instant = false }) {
   const target = Number.isFinite(Number(value)) ? Number(value) : 0;
   const elRef = useRef(null);
   const currentRef = useRef(
@@ -196,16 +281,16 @@ function AnimatedScore({ value, prefix = '', active = true, instant = false }) {
     const el = elRef.current;
     if (!active) {
       currentRef.current = 0;
-      if (el) el.textContent = `${prefix}0`;
+      if (el) el.textContent = `${prefix}0${suffix}`;
       return undefined;
     }
     if (instant || isReducedMotionPreferred()) {
       currentRef.current = target;
-      if (el) el.textContent = `${prefix}${target}`;
+      if (el) el.textContent = `${prefix}${target}${suffix}`;
       return undefined;
     }
     const from = currentRef.current;
-    if (el) el.textContent = `${prefix}${from}`;
+    if (el) el.textContent = `${prefix}${from}${suffix}`;
     if (from === target) {
       return undefined;
     }
@@ -220,19 +305,19 @@ function AnimatedScore({ value, prefix = '', active = true, instant = false }) {
       const next = Math.round(from + (target - from) * eased);
       if (next !== currentRef.current) {
         currentRef.current = next;
-        if (el) el.textContent = `${prefix}${next}`;
+        if (el) el.textContent = `${prefix}${next}${suffix}`;
       }
       if (t < 1) {
         rafId = window.requestAnimationFrame(tick);
       } else {
         currentRef.current = target;
-        if (el) el.textContent = `${prefix}${target}`;
+        if (el) el.textContent = `${prefix}${target}${suffix}`;
       }
     };
 
     rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
-  }, [target, prefix, active, instant]);
+  }, [target, prefix, suffix, active, instant]);
 
   return <data ref={elRef} value={target} />;
 }
@@ -269,6 +354,53 @@ function RankBadge({ rank, settled }) {
         </>
       )}
     </div>
+  );
+}
+
+function AnimatedSwapText({
+  as: Tag = 'span',
+  text,
+  settled = true,
+  tone = 'gold',
+  className = '',
+  title,
+}) {
+  const prevTextRef = useRef(text);
+  const seqRef = useRef(0);
+  const [swapping, setSwapping] = useState(null);
+
+  useEffect(() => {
+    const prev = prevTextRef.current;
+    prevTextRef.current = text;
+    if (!settled || prev === text || isReducedMotionPreferred()) {
+      return undefined;
+    }
+    seqRef.current += 1;
+    setSwapping({ prev, next: text, seq: seqRef.current });
+    const timer = window.setTimeout(() => setSwapping(null), 560);
+    return () => window.clearTimeout(timer);
+  }, [text, settled]);
+
+  if (!swapping) {
+    return (
+      <Tag className={className || undefined} title={title}>
+        {text}
+      </Tag>
+    );
+  }
+
+  return (
+    <Tag
+      className={`${className ? `${className} ` : ''}lb-swap-host lb-swap-host--${tone}`}
+      title={title}
+    >
+      <span key={`swap-${swapping.seq}`} className="lb-swap-stack">
+        <span className="lb-swap-out" aria-hidden="true">
+          {swapping.prev}
+        </span>
+        <span className="lb-swap-in">{swapping.next}</span>
+      </span>
+    </Tag>
   );
 }
 
@@ -379,10 +511,11 @@ function Top1FlameAura() {
     let cx = 0;
     let cy = 0;
     let innerR = 0;
+    let hasDrawnContent = false;
     const resize = () => {
       const w = wrap.clientWidth;
       if (!w) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       size = w;
       cx = w / 2;
       cy = w / 2;
@@ -391,14 +524,18 @@ function Top1FlameAura() {
       boltCv.width = Math.round(w * dpr);
       boltCv.height = Math.round(w * dpr);
       bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      hasDrawnContent = false;
     };
     resize();
 
     const bolts = [];
+    const FRAME_INTERVAL = 25;
     let t = 0;
     let last = performance.now();
+    let lastDraw = 0;
     let raf = 0;
-    let nextBoltAt = 1.2 + Math.random() * 1.6;
+    let spawnTimer = 0;
+    let disposed = false;
 
     const makeBranches = (main, count, w) => {
       const out = [];
@@ -490,24 +627,29 @@ function Top1FlameAura() {
 
     const drawElectricSegment = (pts, w, alpha) => {
       if (!pts || pts.length < 2 || alpha <= 0.01) return;
-      bctx.shadowBlur = 0;
       bctx.strokeStyle = `rgba(60, 130, 255, ${0.18 * alpha})`;
       bctx.lineWidth = w * 4.5;
       strokePath(pts);
       bctx.strokeStyle = `rgba(120, 195, 255, ${0.45 * alpha})`;
       bctx.lineWidth = w * 2.2;
       strokePath(pts);
-      bctx.shadowColor = 'rgba(140, 205, 255, 0.9)';
-      bctx.shadowBlur = 5;
+      bctx.strokeStyle = `rgba(140, 205, 255, ${0.5 * alpha})`;
+      bctx.lineWidth = w * 1.5;
+      strokePath(pts);
       bctx.strokeStyle = `rgba(245, 252, 255, ${0.95 * alpha})`;
       bctx.lineWidth = w;
       strokePath(pts);
-      bctx.shadowBlur = 0;
     };
 
     const drawBolts = () => {
+      if (bolts.length === 0 || innerR <= 0) {
+        if (hasDrawnContent && size) {
+          bctx.clearRect(0, 0, size, size);
+          hasDrawnContent = false;
+        }
+        return;
+      }
       bctx.clearRect(0, 0, size, size);
-      if (bolts.length === 0 || innerR <= 0) return;
       bctx.save();
       bctx.beginPath();
       bctx.arc(cx, cy, innerR, 0, Math.PI * 2);
@@ -517,6 +659,7 @@ function Top1FlameAura() {
       bctx.lineJoin = 'round';
 
       const jitterAmp = Math.max(0.8, innerR * 0.035);
+      let drewAny = false;
 
       for (let i = bolts.length - 1; i >= 0; i--) {
         const b = bolts[i];
@@ -538,6 +681,7 @@ function Top1FlameAura() {
         const tail = Math.max(0, (k - 0.24) / 0.76);
         if (head <= tail) continue;
 
+        drewAny = true;
         const fade = Math.min(1, k / 0.08) * Math.min(1, (1 - k) / 0.15);
         const main = b.paths[0];
         const mainSlice = slicePolyline(main.pts, tail, head);
@@ -562,38 +706,93 @@ function Top1FlameAura() {
       }
 
       bctx.restore();
+      hasDrawnContent = drewAny;
+    };
+
+    const scheduleNextSpawn = (delayMs = 2000 + Math.random() * 2600) => {
+      window.clearTimeout(spawnTimer);
+      if (disposed || reduceMotion || document.hidden) {
+        spawnTimer = 0;
+        return;
+      }
+      spawnTimer = window.setTimeout(() => {
+        spawnTimer = 0;
+        if (disposed || reduceMotion || document.hidden) return;
+        if (size) {
+          spawnBolt();
+          if (Math.random() < 0.2) spawnBolt(0.14 + Math.random() * 0.1);
+        }
+        if (!raf) {
+          last = performance.now();
+          lastDraw = 0;
+          raf = requestAnimationFrame(frame);
+        }
+      }, delayMs);
     };
 
     const frame = (now) => {
+      if (disposed || reduceMotion || document.hidden) {
+        raf = 0;
+        return;
+      }
+      if (lastDraw && now - lastDraw < FRAME_INTERVAL) {
+        raf = requestAnimationFrame(frame);
+        return;
+      }
+      lastDraw = now;
       const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
       last = now;
       t += dt;
       if (size) {
-        if (t >= nextBoltAt) {
-          spawnBolt();
-          if (Math.random() < 0.2) spawnBolt(0.14 + Math.random() * 0.1);
-          nextBoltAt = t + 2.0 + Math.random() * 2.6;
-        }
         drawBolts();
       }
-      raf = requestAnimationFrame(frame);
+      if (bolts.length > 0) {
+        raf = requestAnimationFrame(frame);
+      } else {
+        raf = 0;
+        scheduleNextSpawn();
+      }
     };
+
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+        window.clearTimeout(spawnTimer);
+        spawnTimer = 0;
+        bolts.length = 0;
+        if (hasDrawnContent && size) {
+          bctx.clearRect(0, 0, size, size);
+          hasDrawnContent = false;
+        }
+      } else if (!reduceMotion && !disposed) {
+        last = performance.now();
+        if (!raf && !spawnTimer) {
+          scheduleNextSpawn();
+        }
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
 
     const onResize = () => {
       resize();
       if (reduceMotion && size) {
         bctx.clearRect(0, 0, size, size);
+        hasDrawnContent = false;
       }
     };
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(onResize) : null;
     ro?.observe(wrap);
 
-    if (!reduceMotion) {
-      raf = requestAnimationFrame(frame);
+    if (!reduceMotion && !document.hidden) {
+      scheduleNextSpawn(1200 + Math.random() * 1600);
     }
 
     return () => {
+      disposed = true;
       cancelAnimationFrame(raf);
+      window.clearTimeout(spawnTimer);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       ro?.disconnect();
     };
   }, []);
@@ -605,6 +804,41 @@ function Top1FlameAura() {
   );
 }
 
+function createFlameSprite(c0, c1) {
+  const cv = document.createElement('canvas');
+  cv.width = 64;
+  cv.height = 32;
+  const gctx = cv.getContext('2d');
+  if (!gctx) return cv;
+  const grad = gctx.createLinearGradient(4, 16, 60, 16);
+  grad.addColorStop(0, `rgba(${c0}, 0)`);
+  grad.addColorStop(0.28, `rgba(${c0}, 0.85)`);
+  grad.addColorStop(0.65, `rgba(${c1}, 1)`);
+  grad.addColorStop(1, `rgba(${c1}, 0)`);
+  gctx.fillStyle = grad;
+  gctx.beginPath();
+  gctx.moveTo(4, 16);
+  gctx.quadraticCurveTo(26, 2, 60, 16);
+  gctx.quadraticCurveTo(26, 30, 4, 16);
+  gctx.fill();
+  return cv;
+}
+
+function createEmberSprite() {
+  const cv = document.createElement('canvas');
+  cv.width = 16;
+  cv.height = 16;
+  const gctx = cv.getContext('2d');
+  if (!gctx) return cv;
+  const grad = gctx.createRadialGradient(8, 8, 0, 8, 8, 8);
+  grad.addColorStop(0, 'rgba(255, 240, 185, 1)');
+  grad.addColorStop(0.45, 'rgba(255, 232, 160, 0.85)');
+  grad.addColorStop(1, 'rgba(255, 232, 160, 0)');
+  gctx.fillStyle = grad;
+  gctx.fillRect(0, 0, 16, 16);
+  return cv;
+}
+
 export function initRank1FlameVFX(stage, card, canvas, { reducedMotion = false } = {}) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return () => {};
@@ -612,14 +846,15 @@ export function initRank1FlameVFX(stage, card, canvas, { reducedMotion = false }
   let height = 148;
   let cardBox = { x: 80, y: 32, w: 920, h: 80 };
 
-  // 5 lớp lửa đan xen với đuôi tỉa mảnh dần lên hai bên sườn
+  // 5 lớp lửa đan xen với đuôi tỉa mảnh dần lên hai bên sườn (pre-render sprite 1 lần)
   const layers = [
-    { items: [], target: 75,  speed: 26, len: [16, 26], thick: [5.5, 9.5], life: [0.44, 0.66], alpha: 0.10, c0: '196, 48, 22',  c1: '235, 88, 30'  },
-    { items: [], target: 95,  speed: 34, len: [14, 24], thick: [4.2, 7.5], life: [0.36, 0.56], alpha: 0.14, c0: '228, 72, 26',  c1: '255, 128, 38' },
-    { items: [], target: 120, speed: 44, len: [12, 20], thick: [3.2, 6.0], life: [0.28, 0.46], alpha: 0.20, c0: '255, 136, 36', c1: '255, 192, 72' },
-    { items: [], target: 95,  speed: 52, len: [10, 17], thick: [2.4, 4.5], life: [0.22, 0.36], alpha: 0.25, c0: '255, 184, 68', c1: '255, 232, 148' },
-    { items: [], target: 70,  speed: 60, len: [8, 14],  thick: [1.8, 3.2], life: [0.16, 0.28], alpha: 0.32, c0: '255, 212, 108', c1: '255, 248, 210' },
-  ];
+    { items: [], target: 28, speed: 26, len: [16, 26], thick: [6.4, 11.0], life: [0.44, 0.66], alpha: 0.15, c0: '196, 48, 22',  c1: '235, 88, 30'  },
+    { items: [], target: 36, speed: 34, len: [14, 24], thick: [4.8, 8.6],  life: [0.36, 0.56], alpha: 0.21, c0: '228, 72, 26',  c1: '255, 128, 38' },
+    { items: [], target: 44, speed: 44, len: [12, 20], thick: [3.8, 6.8],  life: [0.28, 0.46], alpha: 0.29, c0: '255, 136, 36', c1: '255, 192, 72' },
+    { items: [], target: 34, speed: 52, len: [10, 17], thick: [2.8, 5.2],  life: [0.22, 0.36], alpha: 0.35, c0: '255, 184, 68', c1: '255, 232, 148' },
+    { items: [], target: 24, speed: 60, len: [8, 14],  thick: [2.1, 3.7],  life: [0.16, 0.28], alpha: 0.44, c0: '255, 212, 108', c1: '255, 248, 210' },
+  ].map((layer) => ({ ...layer, sprite: createFlameSprite(layer.c0, layer.c1) }));
+  const emberSprite = createEmberSprite();
   const embers = [];
   let time = 0;
 
@@ -628,10 +863,9 @@ export function initRank1FlameVFX(stage, card, canvas, { reducedMotion = false }
     const cr = card.getBoundingClientRect();
     width = Math.max(1, Math.round(sr.width));
     height = Math.max(1, Math.round(sr.height));
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = width * dpr;
-    canvas.height = height * dpr;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    canvas.width = width;
+    canvas.height = height;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
 
     cardBox = {
       x: cr.left - sr.left,
@@ -731,7 +965,8 @@ export function initRank1FlameVFX(stage, card, canvas, { reducedMotion = false }
         const f = layer.items[i];
         f.age += dt;
         if (f.age >= f.life) {
-          layer.items.splice(i, 1);
+          layer.items[i] = layer.items[layer.items.length - 1];
+          layer.items.pop();
           continue;
         }
         const curl = Math.sin(time * f.freq + f.phase) * 0.52;
@@ -741,12 +976,13 @@ export function initRank1FlameVFX(stage, card, canvas, { reducedMotion = false }
       }
     }
 
-    while (embers.length < 95) spawnEmber();
+    while (embers.length < 36) spawnEmber();
     for (let i = embers.length - 1; i >= 0; i--) {
       const e = embers[i];
       e.age += dt;
       if (e.age >= e.life) {
-        embers.splice(i, 1);
+        embers[i] = embers[embers.length - 1];
+        embers.pop();
         continue;
       }
       e.x += (e.vx + Math.sin(time * 5 + e.phase) * 0.25) * dt * 42;
@@ -755,71 +991,85 @@ export function initRank1FlameVFX(stage, card, canvas, { reducedMotion = false }
   }
 
   function draw() {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, width, height);
-    ctx.save();
     ctx.globalCompositeOperation = 'lighter';
 
     for (let l = 0; l < layers.length; l++) {
       const layer = layers[l];
+      const sprite = layer.sprite;
       for (let i = 0; i < layer.items.length; i++) {
         const f = layer.items[i];
         const p = f.age / f.life;
         const alpha = Math.sin(p * Math.PI) * layer.alpha;
         if (alpha <= 0.005) continue;
 
-        const angle = Math.atan2(f.vy, f.vx);
+        const sway = Math.sin(time * f.freq + f.phase + p * 3.2) * (0.14 + Math.abs(f.bend) * 0.08);
+        const angle = Math.atan2(f.vy, f.vx) + sway;
+        const cos = Math.cos(angle);
+        const sin = Math.sin(angle);
         const len = f.len * (0.78 + Math.sin(p * Math.PI) * 0.42);
         const thick = f.thick * (1 - p * 0.42);
-        const tipSway = Math.sin(time * f.freq + f.phase + p * 3.2) * thick * (0.95 + Math.abs(f.bend));
 
-        ctx.save();
-        ctx.translate(f.x, f.y);
-        ctx.rotate(angle);
-
-        const grad = ctx.createLinearGradient(-len * 0.42, 0, len * 0.88, 0);
-        grad.addColorStop(0, `rgba(${layer.c0}, 0)`);
-        grad.addColorStop(0.28, `rgba(${layer.c0}, ${alpha * 0.85})`);
-        grad.addColorStop(0.65, `rgba(${layer.c1}, ${alpha})`);
-        grad.addColorStop(1, `rgba(${layer.c1}, 0)`);
-
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.moveTo(-len * 0.42, 0);
-        ctx.quadraticCurveTo(len * 0.16, -thick + tipSway * 0.42, len * 0.88, tipSway);
-        ctx.quadraticCurveTo(len * 0.16, thick + tipSway * 0.42, -len * 0.42, 0);
-        ctx.fill();
-        ctx.restore();
+        ctx.setTransform(cos, sin, -sin, cos, f.x, f.y);
+        ctx.globalAlpha = alpha;
+        ctx.drawImage(sprite, -len * 0.48, -thick * 1.15, len * 1.42, thick * 2.3);
       }
     }
 
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
     for (let i = 0; i < embers.length; i++) {
       const e = embers[i];
       const p = e.age / e.life;
       const alpha = Math.sin(p * Math.PI) * 0.88;
       if (alpha <= 0.01) continue;
-      ctx.fillStyle = `rgba(255, 232, 160, ${alpha})`;
-      ctx.beginPath();
-      ctx.arc(e.x, e.y, e.size * (1 - p * 0.4), 0, Math.PI * 2);
-      ctx.fill();
+      const r = e.size * (1 - p * 0.4) * 2.4;
+      ctx.globalAlpha = alpha;
+      ctx.drawImage(emberSprite, e.x - r, e.y - r, r * 2, r * 2);
     }
 
-    ctx.restore();
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
   }
 
   measure();
   for (let i = 0; i < 80; i++) step(0.016);
   draw();
 
+  const FRAME_INTERVAL = 1000 / 30;
   let rafId = 0;
   let last = performance.now();
+  let lastDraw = last;
+  let disposed = false;
+
   function loop(now) {
-    const dt = Math.min((now - last) / 1000, 0.05);
-    last = now;
-    step(dt);
-    draw();
+    if (disposed || document.hidden) {
+      rafId = 0;
+      return;
+    }
+    if (now - lastDraw >= FRAME_INTERVAL) {
+      const dt = Math.min((now - last) / 1000, 0.05);
+      last = now;
+      lastDraw = now;
+      step(dt);
+      draw();
+    }
     rafId = requestAnimationFrame(loop);
   }
-  if (!reducedMotion) {
+
+  const onVisibilityChange = () => {
+    if (document.hidden) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    } else if (!reducedMotion && !disposed && !rafId) {
+      last = performance.now();
+      lastDraw = last - FRAME_INTERVAL;
+      rafId = requestAnimationFrame(loop);
+    }
+  };
+  document.addEventListener('visibilitychange', onVisibilityChange);
+
+  if (!reducedMotion && !document.hidden) {
     rafId = requestAnimationFrame(loop);
   }
 
@@ -831,7 +1081,9 @@ export function initRank1FlameVFX(stage, card, canvas, { reducedMotion = false }
   ro.observe(card);
 
   return () => {
+    disposed = true;
     cancelAnimationFrame(rafId);
+    document.removeEventListener('visibilitychange', onVisibilityChange);
     ro.disconnect();
   };
 }
@@ -903,7 +1155,30 @@ function Top1CuteCrownSvg({ className }) {
   );
 }
 
-function MascotMedallion({ mascot, isChampion, isCheckmate, large = false, isTop1 = false }) {
+function MascotMedallion({
+  mascot,
+  isChampion,
+  isCheckmate,
+  large = false,
+  isTop1 = false,
+  settled = true,
+}) {
+  const prevMascotRef = useRef(mascot);
+  const seqRef = useRef(0);
+  const [swappingMascot, setSwappingMascot] = useState(null);
+
+  useEffect(() => {
+    const prev = prevMascotRef.current;
+    prevMascotRef.current = mascot;
+    if (!settled || !prev || prev.id === mascot.id || isReducedMotionPreferred()) {
+      return undefined;
+    }
+    seqRef.current += 1;
+    setSwappingMascot({ prev, seq: seqRef.current });
+    const timer = window.setTimeout(() => setSwappingMascot(null), 560);
+    return () => window.clearTimeout(timer);
+  }, [mascot, settled]);
+
   const modClass = isChampion
     ? 'is-champ'
     : isCheckmate
@@ -911,7 +1186,9 @@ function MascotMedallion({ mascot, isChampion, isCheckmate, large = false, isTop
       : '';
   return (
     <div
-      className={`lb-mascot${large ? ' lb-mascot--lg' : ''}${modClass ? ` ${modClass}` : ''}`}
+      className={`lb-mascot${large ? ' lb-mascot--lg' : ''}${modClass ? ` ${modClass}` : ''}${
+        swappingMascot ? ' is-mascot-swapping' : ''
+      }`}
     >
       {large && isChampion && (
         <span className="lb-mascot-crown" aria-hidden="true">
@@ -919,9 +1196,36 @@ function MascotMedallion({ mascot, isChampion, isCheckmate, large = false, isTop
         </span>
       )}
       {!large && isTop1 && <Top1CuteCrownSvg className="lb-r1-crown" />}
-      <span className="lb-mascot-img" data-mascot={mascot.id}>
-        <img src={mascot.image} alt={mascot.name} />
-      </span>
+      {swappingMascot && (
+        <span
+          key={`m-burst-${swappingMascot.seq}`}
+          className="lb-mascot-burst"
+          aria-hidden="true"
+        />
+      )}
+      {swappingMascot ? (
+        <span className="lb-mascot-img" data-mascot={mascot.id}>
+          <span
+            key={`m-out-${swappingMascot.seq}`}
+            className="lb-mascot-layer lb-mascot-layer--out"
+            data-mascot={swappingMascot.prev.id}
+            aria-hidden="true"
+          >
+            <img src={swappingMascot.prev.image} alt="" />
+          </span>
+          <span
+            key={`m-in-${swappingMascot.seq}`}
+            className="lb-mascot-layer lb-mascot-layer--in"
+            data-mascot={mascot.id}
+          >
+            <img src={mascot.image} alt={mascot.name} />
+          </span>
+        </span>
+      ) : (
+        <span className="lb-mascot-img" data-mascot={mascot.id}>
+          <img src={mascot.image} alt={mascot.name} />
+        </span>
+      )}
     </div>
   );
 }
@@ -1197,6 +1501,7 @@ export default function Leaderboard() {
   const scoreRevealTimerRef = useRef(0);
   const scoreRevealSeqRef = useRef(0);
   const lastBannerRef = useRef(null);
+  const lastStatusMessageRef = useRef(null);
   const boardRef = useRef(null);
 
   const showUpdateBanner = Boolean(
@@ -1207,12 +1512,16 @@ export default function Leaderboard() {
   const champPresence = useAnimatedPresence(showChampionOverlay, 240);
   const loginPresence = useAnimatedPresence(loginModalOpen, 220);
   const drawerPresence = useAnimatedPresence(isAdmin && drawerOpen, 240);
+  const drawerToastPresence = useAnimatedPresence(Boolean(statusMessage), 200);
 
   if (checkmateAlert) {
     lastCheckmateAlertRef.current = checkmateAlert;
   }
   if (showUpdateBanner) {
     lastBannerRef.current = scoreReveal;
+  }
+  if (statusMessage) {
+    lastStatusMessageRef.current = statusMessage;
   }
 
   useEffect(() => {
@@ -1483,13 +1792,15 @@ export default function Leaderboard() {
     prevChampionIdRef.current = currentChampionId;
   }, [standings, championEntry, tournamentData, soundEnabled]);
 
-  // Phát hiện thay đổi điểm real-time và kích hoạt chuỗi animation công bố điểm
+  // Phát hiện mọi thay đổi real-time (điểm, chặng, đội, backup, reset) và kích hoạt chuỗi animation
   useEffect(() => {
     if (!tournamentData) return;
 
     const warmupSig = JSON.stringify(warmupMatches);
     const stage2Sig = JSON.stringify(stage2Matches);
+    const teamsSig = JSON.stringify(teams);
     const scoreSignature = `${warmupSig}|${stage2Sig}`;
+    const lastEventId = tournamentData.lastScoreEvent?.id ?? null;
 
     const warmupMap = new Map();
     const stage2Map = new Map();
@@ -1505,15 +1816,28 @@ export default function Leaderboard() {
       });
     });
 
+    const teamsMap = new Map();
+    teams.forEach((team) => {
+      teamsMap.set(Number(team.id), {
+        teamName: String(team.teamName || ''),
+        player1: String(team.player1 || ''),
+        player2: String(team.player2 || ''),
+        mascotId: String(team.mascotId || ''),
+      });
+    });
+
     const nextSnapshot = {
       scoreSignature,
       warmupSig,
       stage2Sig,
+      teamsSig,
+      phase,
       warmupMatches,
       stage2Matches,
       warmupMap,
       stage2Map,
-      lastEventId: tournamentData.lastScoreEvent?.id ?? null,
+      teamsMap,
+      lastEventId,
     };
 
     const prev = prevScoreSnapshotRef.current;
@@ -1522,42 +1846,69 @@ export default function Leaderboard() {
       return;
     }
 
-    if (scoreSignature === prev.scoreSignature) {
+    const scoresChanged = scoreSignature !== prev.scoreSignature;
+    const teamsChanged = teamsSig !== prev.teamsSig;
+    const phaseChanged = phase !== prev.phase;
+    const eventChanged = lastEventId !== prev.lastEventId;
+
+    if (!scoresChanged && !teamsChanged && !phaseChanged && !eventChanged) {
       prevScoreSnapshotRef.current = nextSnapshot;
       return;
     }
 
     const evt = tournamentData.lastScoreEvent;
-    const isNewEvent = Boolean(evt && evt.id !== prev.lastEventId);
+    const isNewEvent = Boolean(evt && eventChanged);
 
-    let updatedStage = 'warmup';
-    if (isNewEvent && (evt.stage === 'warmup' || evt.stage === 'stage2')) {
+    let eventType = '';
+    if (isNewEvent && evt.type) {
+      eventType = evt.type;
+    } else if (scoresChanged) {
+      if (warmupMatches.length === 0 && stage2Matches.length === 0) {
+        eventType = 'reset';
+      } else if (
+        warmupMatches.length < prev.warmupMatches.length ||
+        stage2Matches.length < prev.stage2Matches.length
+      ) {
+        eventType = 'match_delete';
+      } else if (
+        warmupMatches.length > prev.warmupMatches.length ||
+        stage2Matches.length > prev.stage2Matches.length
+      ) {
+        eventType = 'match_add';
+      } else {
+        eventType = 'match_edit';
+      }
+    } else if (teamsChanged && phaseChanged) {
+      eventType = 'backup_restore';
+    } else if (teamsChanged) {
+      eventType = 'teams_edit';
+    } else if (phaseChanged) {
+      eventType = 'phase_switch';
+    } else {
+      prevScoreSnapshotRef.current = nextSnapshot;
+      return;
+    }
+
+    let updatedStage = phase === 'stage2' ? 'stage2' : 'warmup';
+    if (eventType === 'phase_switch') {
+      updatedStage = phase === 'stage2' ? 'stage2' : 'warmup';
+    } else if (isNewEvent && (evt.stage === 'warmup' || evt.stage === 'stage2')) {
       updatedStage = evt.stage;
     } else if (stage2Sig !== prev.stage2Sig) {
       updatedStage = 'stage2';
-    }
-
-    let eventType = 'match_edit';
-    if (isNewEvent) {
-      eventType = evt.type;
-    } else if (warmupMatches.length === 0 && stage2Matches.length === 0) {
-      eventType = 'reset';
-    } else if (
-      warmupMatches.length < prev.warmupMatches.length ||
-      stage2Matches.length < prev.stage2Matches.length
-    ) {
-      eventType = 'match_delete';
-    } else if (
-      warmupMatches.length > prev.warmupMatches.length ||
-      stage2Matches.length > prev.stage2Matches.length
-    ) {
-      eventType = 'match_add';
+    } else if (warmupSig !== prev.warmupSig) {
+      updatedStage = 'warmup';
     }
 
     let matchLabel = isNewEvent && evt.label ? evt.label : null;
     let placements = isNewEvent && Array.isArray(evt.placements) ? evt.placements : [];
 
-    if ((!matchLabel || placements.length === 0) && eventType !== 'reset') {
+    if (
+      (eventType === 'match_add' ||
+        eventType === 'match_edit' ||
+        eventType === 'match_delete') &&
+      (!matchLabel || placements.length === 0)
+    ) {
       const prevArr = updatedStage === 'warmup' ? prev.warmupMatches : prev.stage2Matches;
       const currArr = updatedStage === 'warmup' ? warmupMatches : stage2Matches;
       const maxLen = Math.max(prevArr.length, currArr.length);
@@ -1582,20 +1933,29 @@ export default function Leaderboard() {
       }
     }
 
-    if (eventType === 'match_add' || eventType === 'match_edit') {
-      const nextAutoStage =
-        phase === 'stage2' ||
-        stage2Matches.length > 0 ||
-        warmupMatches.length >= WARMUP_MATCH_COUNT
-          ? 'stage2'
-          : 'warmup';
+    const nextAutoStage =
+      phase === 'stage2' ||
+      stage2Matches.length > 0 ||
+      warmupMatches.length >= WARMUP_MATCH_COUNT
+        ? 'stage2'
+        : 'warmup';
+
+    if (
+      eventType === 'match_add' ||
+      eventType === 'match_edit' ||
+      eventType === 'match_delete'
+    ) {
       if (updatedStage === nextAutoStage) {
         setViewStage(null);
       } else {
         setViewStage(updatedStage);
       }
-    } else if (eventType === 'reset') {
+    } else if (eventType === 'phase_switch') {
+      setViewStage(phase);
+    } else if (eventType === 'reset' || eventType === 'normalize_teams') {
       setViewStage(null);
+    } else if (eventType === 'backup_restore') {
+      setViewStage(phase === nextAutoStage ? null : phase);
     }
 
     const prevMap = updatedStage === 'warmup' ? prev.warmupMap : prev.stage2Map;
@@ -1604,9 +1964,16 @@ export default function Leaderboard() {
 
     currMap.forEach((currItem, teamId) => {
       const prevItem = prevMap.get(teamId) || { score: 0, rank: currItem.rank };
+      const currW = warmupMap.get(teamId) || { score: 0, rank: currItem.rank, seedBonus: 0 };
+      const prevW = prev.warmupMap.get(teamId) || { score: 0, rank: currW.rank, seedBonus: 0 };
+      const currS2 = stage2Map.get(teamId) || { score: 0, rank: currItem.rank };
+      const prevS2 = prev.stage2Map.get(teamId) || { score: 0, rank: currS2.rank };
       deltasByTeam[teamId] = {
         scoreDelta: currItem.score - prevItem.score,
         rankDelta: prevItem.rank - currItem.rank,
+        warmupDelta: currW.score - prevW.score,
+        seedBonusDelta: currW.seedBonus - prevW.seedBonus,
+        stage2Delta: currS2.score - prevS2.score,
         isMatchWinner:
           (eventType === 'match_add' || eventType === 'match_edit') &&
           placements[0] != null &&
@@ -1614,6 +1981,35 @@ export default function Leaderboard() {
       };
     });
 
+    const teamChangesById = {};
+    const changedTeams = [];
+    teams.forEach((team) => {
+      const tid = Number(team.id);
+      const prevT = prev.teamsMap.get(tid);
+      const nameChanged = prevT ? prevT.teamName !== String(team.teamName || '') : false;
+      const playersChanged = prevT
+        ? prevT.player1 !== String(team.player1 || '') ||
+          prevT.player2 !== String(team.player2 || '')
+        : false;
+      const mascotChanged = prevT ? prevT.mascotId !== String(team.mascotId || '') : false;
+      const anyChanged = nameChanged || playersChanged || mascotChanged;
+      teamChangesById[tid] = {
+        nameChanged,
+        playersChanged,
+        mascotChanged,
+        anyChanged,
+      };
+      if (anyChanged) {
+        changedTeams.push({
+          teamName: team.teamName,
+          nameChanged,
+          playersChanged,
+          mascotChanged,
+        });
+      }
+    });
+
+    let bannerTone = 'gold';
     let bannerText = '';
     if (eventType === 'match_add' || eventType === 'match_edit') {
       const winnerId = placements[0] != null ? Number(placements[0]) : null;
@@ -1627,10 +2023,43 @@ export default function Leaderboard() {
       bannerText = winnerName
         ? `${actionLabel}${labelPart} · Top 1: ${winnerName} (+${topPts}đ)`
         : `${actionLabel}${labelPart}`;
+      bannerTone = 'gold';
     } else if (eventType === 'match_delete') {
       bannerText = `Đã xóa kết quả ${matchLabel || 'ván đấu'}`;
+      bannerTone = 'warn';
     } else if (eventType === 'reset') {
       bannerText = 'Đã đặt lại bảng điểm về 0';
+      bannerTone = 'warn';
+    } else if (eventType === 'phase_switch') {
+      bannerText =
+        updatedStage === 'stage2'
+          ? 'Chuyển sang Chặng 2 · Checkmate 18đ'
+          : 'Chuyển sang Chặng 1 · Warm up';
+      bannerTone = updatedStage === 'stage2' ? 'gold' : 'jade';
+    } else if (eventType === 'teams_edit') {
+      bannerTone = 'jade';
+      if (changedTeams.length === 1) {
+        const ct = changedTeams[0];
+        if (ct.mascotChanged && !ct.nameChanged && !ct.playersChanged) {
+          bannerText = `Đổi linh thú · ${ct.teamName}`;
+        } else if (ct.nameChanged && !ct.mascotChanged && !ct.playersChanged) {
+          bannerText = `Đổi tên đội · ${ct.teamName}`;
+        } else if (ct.playersChanged && !ct.nameChanged && !ct.mascotChanged) {
+          bannerText = `Cập nhật tuyển thủ · ${ct.teamName}`;
+        } else {
+          bannerText = `Cập nhật đội · ${ct.teamName}`;
+        }
+      } else if (changedTeams.length > 1) {
+        bannerText = `Cập nhật thông tin ${changedTeams.length} đội thi đấu`;
+      } else {
+        bannerText = 'Đã đồng bộ danh sách 4 đội';
+      }
+    } else if (eventType === 'backup_restore') {
+      bannerText = 'Đã khôi phục dữ liệu từ bản sao lưu';
+      bannerTone = 'jade';
+    } else if (eventType === 'normalize_teams') {
+      bannerText = 'Đã chuẩn hóa danh sách 4 đội thi đấu';
+      bannerTone = 'jade';
     }
 
     if (stagePhase === 'settled') {
@@ -1644,16 +2073,25 @@ export default function Leaderboard() {
         stage: updatedStage,
         matchLabel,
         deltasByTeam,
+        teamChangesById,
         bannerText,
+        bannerTone,
         isRemote,
       });
 
-      if (
-        isRemote &&
-        soundEnabled &&
-        (eventType === 'match_add' || eventType === 'match_edit')
-      ) {
-        playSoundCue('save', audioCtxRef);
+      if (isRemote && soundEnabled) {
+        if (eventType === 'match_add' || eventType === 'match_edit') {
+          playSoundCue('save', audioCtxRef);
+        } else if (eventType === 'match_delete' || eventType === 'reset') {
+          playSoundCue('delete', audioCtxRef);
+        } else if (
+          eventType === 'phase_switch' ||
+          eventType === 'teams_edit' ||
+          eventType === 'backup_restore' ||
+          eventType === 'normalize_teams'
+        ) {
+          playSoundCue('soft', audioCtxRef);
+        }
       }
 
       window.clearTimeout(scoreRevealTimerRef.current);
@@ -1665,6 +2103,7 @@ export default function Leaderboard() {
     prevScoreSnapshotRef.current = nextSnapshot;
   }, [
     tournamentData,
+    teams,
     standings,
     warmupMatches,
     stage2Matches,
@@ -1969,7 +2408,16 @@ export default function Leaderboard() {
 
   const handlePhaseSwitch = async (nextPhase) => {
     await persistData(
-      { phase: nextPhase },
+      {
+        phase: nextPhase,
+        lastScoreEvent: buildScoreEvent(
+          'phase_switch',
+          nextPhase,
+          null,
+          nextPhase === 'stage2' ? 'Chặng 2' : 'Chặng 1',
+          []
+        ),
+      },
       nextPhase === 'stage2'
         ? 'Đã chuyển hiển thị sang Chặng 2 · Checkmate 18đ.'
         : 'Đã chuyển hiển thị về Chặng 1 · Warm up.'
@@ -2007,7 +2455,17 @@ export default function Leaderboard() {
     });
 
     await persistData(
-      { teams: cleaned, players: updatedPlayers },
+      {
+        teams: cleaned,
+        players: updatedPlayers,
+        lastScoreEvent: buildScoreEvent(
+          'teams_edit',
+          phase === 'stage2' ? 'stage2' : 'warmup',
+          null,
+          'Đội thi đấu',
+          []
+        ),
+      },
       'Đã lưu danh sách 4 đội & Linh thú đại diện.'
     );
   };
@@ -2021,6 +2479,13 @@ export default function Leaderboard() {
         warmupMatches: [],
         stage2Matches: [],
         phase: 'warmup',
+        lastScoreEvent: buildScoreEvent(
+          'normalize_teams',
+          'warmup',
+          null,
+          'Chuẩn hóa 4 đội',
+          []
+        ),
       },
       'Đã chuẩn hóa danh sách về 4 đội – 8 người chơi.'
     );
@@ -2046,7 +2511,16 @@ export default function Leaderboard() {
     if (!file) return;
     try {
       const parsed = await parseBackupJsonFile(file);
-      await saveTournamentData(parsed);
+      await saveTournamentData({
+        ...parsed,
+        lastScoreEvent: buildScoreEvent(
+          'backup_restore',
+          parsed.phase === 'stage2' ? 'stage2' : 'warmup',
+          null,
+          'Backup',
+          []
+        ),
+      });
       showToast('success', 'Đã khôi phục dữ liệu từ file backup.');
     } catch (err) {
       showToast('error', err?.message || 'File backup không hợp lệ.');
@@ -2217,7 +2691,18 @@ export default function Leaderboard() {
         : syncStatus.state === 'offline'
           ? 'Ngoại tuyến'
           : 'LIVE · Local';
-  const isBoardScoreUpdating = Boolean(scoreReveal && scoreReveal.type !== 'reset');
+  const isBoardScoreUpdating = Boolean(
+    scoreReveal && (scoreReveal.type === 'match_add' || scoreReveal.type === 'match_edit')
+  );
+  const isBoardScoreDeleting = Boolean(
+    scoreReveal && (scoreReveal.type === 'match_delete' || scoreReveal.type === 'reset')
+  );
+  const isBoardTeamsUpdating = Boolean(scoreReveal && scoreReveal.type === 'teams_edit');
+  const isBoardPhaseSwitching = Boolean(scoreReveal && scoreReveal.type === 'phase_switch');
+  const isBoardRefreshing = Boolean(
+    scoreReveal &&
+      (scoreReveal.type === 'backup_restore' || scoreReveal.type === 'normalize_teams')
+  );
   const isRevealForCurrentTab = Boolean(
     scoreReveal && scoreReveal.stage === activeBoardTab
   );
@@ -2298,7 +2783,9 @@ export default function Leaderboard() {
       {updateBannerPresence.mounted && lastBannerRef.current?.bannerText && (
         <div
           key={`update-banner-${lastBannerRef.current.seq}`}
-          className={`lb-update-banner${updateBannerPresence.closing ? ' is-closing' : ''}`}
+          className={`lb-update-banner lb-update-banner--${lastBannerRef.current.bannerTone || 'gold'}${
+            updateBannerPresence.closing ? ' is-closing' : ''
+          }`}
           role="status"
           aria-live="polite"
         >
@@ -2373,7 +2860,17 @@ export default function Leaderboard() {
           <section
             ref={boardRef}
             aria-label="Bảng xếp hạng 4 đội"
-            className={`lb-board ${isStage1Tab ? 'is-s1' : 'is-s2'}${isBoardScoreUpdating ? ' is-score-updating' : ''}`}
+            className={[
+              'lb-board',
+              isStage1Tab ? 'is-s1' : 'is-s2',
+              isBoardScoreUpdating ? 'is-score-updating' : '',
+              isBoardScoreDeleting ? 'is-score-deleting' : '',
+              isBoardTeamsUpdating ? 'is-teams-updating' : '',
+              isBoardPhaseSwitching ? 'is-phase-switching' : '',
+              isBoardRefreshing ? 'is-board-refresh' : '',
+            ]
+              .filter(Boolean)
+              .join(' ')}
             style={{
               '--s1-cols': warmupSlotsCount,
               '--s2-cols': stage2SlotsCount,
@@ -2443,11 +2940,30 @@ export default function Leaderboard() {
               const teamReveal = isRevealForCurrentTab
                 ? scoreReveal.deltasByTeam?.[entry.teamId] || null
                 : null;
+              const teamChange = scoreReveal?.teamChangesById?.[entry.teamId] || null;
+              const allDeltas = scoreReveal?.deltasByTeam?.[entry.teamId] || null;
               const hasScoreFlash = Boolean(
                 teamReveal &&
                   (teamReveal.scoreDelta !== 0 ||
                     teamReveal.rankDelta !== 0 ||
                     teamReveal.isMatchWinner)
+              );
+              const isRowNegFlash = Boolean(
+                (teamReveal && teamReveal.scoreDelta < 0) || scoreReveal?.type === 'reset'
+              );
+              const isRowJadeFlash = Boolean(
+                !hasScoreFlash &&
+                  !isRowNegFlash &&
+                  (teamChange?.anyChanged ||
+                    scoreReveal?.type === 'backup_restore' ||
+                    scoreReveal?.type === 'normalize_teams')
+              );
+              const hasRowFlash = hasScoreFlash || isRowNegFlash || isRowJadeFlash;
+              const isRowRefresh = Boolean(
+                scoreReveal &&
+                  (scoreReveal.type === 'backup_restore' ||
+                    scoreReveal.type === 'normalize_teams' ||
+                    scoreReveal.type === 'reset')
               );
 
               const rowClasses = [
@@ -2459,6 +2975,9 @@ export default function Leaderboard() {
                 hasScoreFlash ? 'is-score-flash' : '',
                 teamReveal?.isMatchWinner ? 'is-match-winner' : '',
                 teamReveal && teamReveal.rankDelta > 0 ? 'is-rank-climbed' : '',
+                teamChange?.anyChanged ? 'is-team-updated' : '',
+                teamReveal && teamReveal.scoreDelta < 0 ? 'is-score-neg' : '',
+                isRowRefresh ? 'is-row-refresh' : '',
               ]
                 .filter(Boolean)
                 .join(' ');
@@ -2477,14 +2996,17 @@ export default function Leaderboard() {
                   className={rowClasses}
                   style={{ '--d': `${idx * 60}ms` }}
                 >
-                  {hasScoreFlash && (
+                  {hasRowFlash && (
                     <span
                       key={`flash-${scoreReveal.seq}-${entry.teamId}`}
-                      className="lb-row-flash-layer"
+                      className={`lb-row-flash-layer${
+                        isRowNegFlash ? ' is-neg' : isRowJadeFlash ? ' is-jade' : ''
+                      }`}
                       aria-hidden="true"
                       style={{ '--flash-d': `${idx * 75}ms` }}
                     />
                   )}
+                  {displayRank === 1 && <div className="lb-r1-border" aria-hidden="true" />}
                   {displayRank === 1 && (
                     <div className="lb-r1-filigree" aria-hidden="true">
                       <svg className="lb-r1-corner lb-r1-corner--tl" viewBox="0 0 36 36" fill="none">
@@ -2511,10 +3033,17 @@ export default function Leaderboard() {
                       isChampion={!isStage1Tab && entry.isChampion}
                       isCheckmate={!isStage1Tab && entry.isCheckmate}
                       isTop1={displayRank === 1}
+                      settled={stagePhase === 'settled'}
                     />
                     <div className="lb-team-txt">
                       <div className="lb-team-name-row">
-                        <b title={entry.teamName}>{entry.teamName}</b>
+                        <AnimatedSwapText
+                          as="b"
+                          text={entry.teamName}
+                          settled={stagePhase === 'settled'}
+                          tone="gold"
+                          title={entry.teamName}
+                        />
                         {!isStage1Tab && entry.isChampion ? (
                           <span className="lb-row-badge lb-row-badge--champ">Quán Quân</span>
                         ) : null}
@@ -2534,9 +3063,12 @@ export default function Leaderboard() {
                           </span>
                         ) : null}
                       </div>
-                      <small>
-                        {entry.player1} · {entry.player2}
-                      </small>
+                      <AnimatedSwapText
+                        as="small"
+                        text={`${entry.player1} · ${entry.player2}`}
+                        settled={stagePhase === 'settled'}
+                        tone="jade"
+                      />
                     </div>
                   </div>
 
@@ -2551,6 +3083,11 @@ export default function Leaderboard() {
                           const m = entry.warmupMatchScores.find(
                             (item) => item.matchNumber === wIdx + 1
                           );
+                          const isFreshWarmup = Boolean(
+                            isRevealForCurrentTab &&
+                              scoreReveal.matchLabel === `V${wIdx + 1}` &&
+                              (scoreReveal.type === 'match_add' || scoreReveal.type === 'match_edit')
+                          );
                           return (
                             <RoundChip
                               key={`c-w-${wIdx}`}
@@ -2558,11 +3095,10 @@ export default function Leaderboard() {
                               points={m?.points ?? null}
                               rank={m?.rank ?? null}
                               isWin={false}
-                              isFresh={Boolean(
-                                isRevealForCurrentTab &&
-                                  scoreReveal.matchLabel === `V${wIdx + 1}`
-                              )}
+                              isFresh={isFreshWarmup}
+                              freshSeq={isFreshWarmup ? scoreReveal.seq : 0}
                               freshDelay={idx * 70}
+                              settled={stagePhase === 'settled'}
                               title={
                                 m
                                   ? `V${wIdx + 1} · Top ${m.rank} (+${m.points}đ)`
@@ -2572,21 +3108,55 @@ export default function Leaderboard() {
                           );
                         })}
                         <span className="lb-row-sep" aria-hidden="true" />
-                        <div className={`lb-c-s1-total${!hasWarmupPlayed ? ' is-dim' : ''}`}>
-                          {hasWarmupPlayed ? `${entry.warmupPoints}đ` : '—'}
+                        <div
+                          key={
+                            allDeltas && allDeltas.warmupDelta !== 0
+                              ? `s1t-${scoreReveal.seq}-${entry.teamId}`
+                              : `s1t-${entry.teamId}`
+                          }
+                          className={`lb-c-s1-total${!hasWarmupPlayed ? ' is-dim' : ''}${
+                            allDeltas && allDeltas.warmupDelta !== 0 ? ' is-metric-pop' : ''
+                          }`}
+                        >
+                          {hasWarmupPlayed ? (
+                            <AnimatedScore
+                              value={entry.warmupPoints}
+                              suffix="đ"
+                              active
+                              instant={preloaderPhase === 'loading'}
+                            />
+                          ) : (
+                            '—'
+                          )}
                         </div>
                       </>
                     ) : (
                       <>
                         <div
-                          className={`lb-cell-kd${!hasWarmupPlayed ? ' is-dim' : ''}`}
+                          key={
+                            allDeltas && allDeltas.seedBonusDelta !== 0
+                              ? `kd-${scoreReveal.seq}-${entry.teamId}`
+                              : `kd-${entry.teamId}`
+                          }
+                          className={`lb-cell-kd${!hasWarmupPlayed ? ' is-dim' : ''}${
+                            allDeltas && allDeltas.seedBonusDelta !== 0 ? ' is-metric-pop' : ''
+                          }`}
                           title={
                             hasWarmupPlayed
                               ? `Điểm Khởi đầu: +${entry.seedBonus}đ`
                               : 'Chưa có KĐ'
                           }
                         >
-                          {hasWarmupPlayed ? `+${entry.seedBonus}` : '—'}
+                          {hasWarmupPlayed ? (
+                            <AnimatedScore
+                              value={entry.seedBonus}
+                              prefix="+"
+                              active
+                              instant={preloaderPhase === 'loading'}
+                            />
+                          ) : (
+                            '—'
+                          )}
                         </div>
                         <span className="lb-row-sep" aria-hidden="true" />
                         {Array.from({ length: stage2SlotsCount }).map((_, sIdx) => {
@@ -2597,6 +3167,11 @@ export default function Leaderboard() {
                           );
                           const isChampShot =
                             entry.isChampion && entry.championMatchIndex === matchNo;
+                          const isFreshStage2 = Boolean(
+                            isRevealForCurrentTab &&
+                              scoreReveal.matchLabel === label &&
+                              (scoreReveal.type === 'match_add' || scoreReveal.type === 'match_edit')
+                          );
 
                           return (
                             <RoundChip
@@ -2609,11 +3184,10 @@ export default function Leaderboard() {
                               }
                               rank={m?.rank ?? null}
                               isWin={isChampShot}
-                              isFresh={Boolean(
-                                isRevealForCurrentTab &&
-                                  scoreReveal.matchLabel === label
-                              )}
+                              isFresh={isFreshStage2}
+                              freshSeq={isFreshStage2 ? scoreReveal.seq : 0}
                               freshDelay={idx * 70}
+                              settled={stagePhase === 'settled'}
                               title={
                                 isChampShot
                                   ? `${label} · Chốt hạ Vô địch (+${m?.points ?? STAGE2_POINTS[0]}đ)`
@@ -2676,6 +3250,14 @@ export default function Leaderboard() {
                         <span
                           key={`rpulse-${scoreReveal.seq}-${entry.teamId}`}
                           className="lb-ring-shockwave"
+                          aria-hidden="true"
+                        />
+                      )}
+                      {((teamReveal && teamReveal.scoreDelta < 0) ||
+                        scoreReveal?.type === 'reset') && (
+                        <span
+                          key={`rpulse-neg-${scoreReveal.seq}-${entry.teamId}`}
+                          className="lb-ring-shockwave lb-ring-shockwave--neg"
                           aria-hidden="true"
                         />
                       )}
@@ -2750,7 +3332,9 @@ export default function Leaderboard() {
         <section className="lb-legend-bar" aria-label="Điều khiển bảng điểm">
           <div className="lb-dock-center">
             <div
-              className={`lb-cap-pill ${isStage1Tab ? 'is-s1' : 'is-s2'}`}
+              className={`lb-cap-pill ${isStage1Tab ? 'is-s1' : 'is-s2'}${
+                isBoardPhaseSwitching ? ' is-sync-switch' : ''
+              }`}
               role="tablist"
               aria-label="Chọn chặng thi đấu"
             >
@@ -3018,16 +3602,16 @@ export default function Leaderboard() {
             </div>
 
             {/* Toast feedback */}
-            {statusMessage && (
+            {drawerToastPresence.mounted && lastStatusMessageRef.current && (
               <div
-                key={statusMessage.text}
+                key={lastStatusMessageRef.current.text}
                 className={`lb-drawer-toast mx-[22px] mt-3 rounded-xl border px-3.5 py-2 text-xs font-semibold ${
-                  statusMessage.type === 'error'
+                  lastStatusMessageRef.current.type === 'error'
                     ? 'border-[#f06c50]/65 bg-[#e04d34]/20 text-[#fffdf4]'
                     : 'border-[#6beed6]/50 bg-[#6beed6]/15 text-[#c8fff4]'
-                }`}
+                }${drawerToastPresence.closing ? ' is-closing' : ''}`}
               >
-                {statusMessage.text}
+                {lastStatusMessageRef.current.text}
               </div>
             )}
 
@@ -3296,6 +3880,13 @@ export default function Leaderboard() {
                           const isDeleting =
                             pendingDelete?.stage === item.stage &&
                             pendingDelete?.index === item.index;
+                          const isRecentlySyncedMatch = Boolean(
+                            scoreReveal &&
+                              (scoreReveal.type === 'match_add' ||
+                                scoreReveal.type === 'match_edit') &&
+                              scoreReveal.stage === item.stage &&
+                              scoreReveal.matchLabel === item.code
+                          );
                           const summaryTitle = `${item.code} (${item.stageTag}): ${arr
                             .slice(0, 4)
                             .map(
@@ -3309,7 +3900,9 @@ export default function Leaderboard() {
                               key={`${item.stage}-${item.index}`}
                               title={summaryTitle}
                               style={{ '--d': `${Math.min(rowIdx, 6) * 40}ms` }}
-                              className="lb-drawer-match-row"
+                              className={`lb-drawer-match-row${
+                                isRecentlySyncedMatch ? ' is-match-synced' : ''
+                              }`}
                             >
                               <div className="flex min-w-0 items-center gap-2.5">
                                 <span
