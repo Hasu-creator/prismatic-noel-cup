@@ -14,10 +14,10 @@ import { PRIZE_CARDS, PRIZE_POOL_DATA } from '../data/landingData';
 
 const CRITICAL_SECONDARY_IMAGES = [
   ...new Set([
-    '/landing/img/bg-ext.webp',
-    '/landing/img/bg-card.webp',
-    '/landing/img/lantern-big.png',
-    '/landing/img/lantern-small.png',
+    '/landing/img/landing/bg-ext.webp',
+    '/landing/img/landing/bg-card.webp',
+    '/landing/img/landing/lantern-big.png',
+    '/landing/img/landing/lantern-small.png',
     ...PRIZE_POOL_DATA.poros.map((p) => p.src),
     ...PRIZE_CARDS.map((c) => c.image).filter((src) => src.startsWith('/')),
   ]),

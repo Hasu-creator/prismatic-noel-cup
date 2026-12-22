@@ -5,12 +5,25 @@ import {
 } from '../data/mockData.js';
 import { calculateStandings } from './scoring.js';
 
-export const RARITY_ORDER = ['legendary', 'epic', 'common'];
+export const RARITY_ORDER = ['tier4', 'tier3', 'tier2', 'tier1'];
+
+const LEGACY_RARITY_MAP = {
+  common: 'tier1',
+  rare: 'tier2',
+  epic: 'tier3',
+  legendary: 'tier4',
+};
+
+export function normalizeRarity(rarity) {
+  if (RARITY_ORDER.includes(rarity)) return rarity;
+  return LEGACY_RARITY_MAP[rarity] || 'tier1';
+}
 
 export const RARITY_META = {
-  legendary: {
-    key: 'legendary',
-    label: 'Quà Lớn',
+  tier4: {
+    key: 'tier4',
+    mediaKey: 'legendary',
+    label: 'Tier 4 · Cực Hiếm',
     shortLabel: 'Vàng Kim',
     badgeClass:
       'border-[#ffe29b]/80 bg-gradient-to-r from-[#b57a29]/45 to-[#e9c27a]/30 text-[#fff3c4]',
@@ -20,9 +33,10 @@ export const RARITY_META = {
     chestGradient: 'from-[#fff6cc] via-[#f5bd42] to-[#9b5f10]',
     confettiPalette: ['#fff8d6', '#ffd966', '#f5b942', '#e9c27a', '#ff9f43', '#d9452b'],
   },
-  epic: {
-    key: 'epic',
-    label: 'Quà Vừa',
+  tier3: {
+    key: 'tier3',
+    mediaKey: 'epic',
+    label: 'Tier 3 · Hiếm',
     shortLabel: 'Tím Huyền',
     badgeClass:
       'border-[#c084fc]/75 bg-gradient-to-r from-[#6d28d9]/45 to-[#a855f7]/30 text-[#f3e8ff]',
@@ -32,22 +46,36 @@ export const RARITY_META = {
     chestGradient: 'from-[#f3e8ff] via-[#a855f7] to-[#4c1d95]',
     confettiPalette: ['#f5d0fe', '#c084fc', '#a855f7', '#818cf8', '#fffdf7'],
   },
-  common: {
-    key: 'common',
-    label: 'Quà Nhỏ',
-    shortLabel: 'Xanh Ngọc',
+  tier2: {
+    key: 'tier2',
+    mediaKey: 'common',
+    label: 'Tier 2 · Khá',
+    shortLabel: 'Lam Ngọc',
     badgeClass:
-      'border-[#7dd3fc]/60 bg-gradient-to-r from-[#0284c7]/35 to-[#38bdf8]/20 text-[#e0f2fe]',
-    borderClass: 'border-[#7dd3fc]/60',
+      'border-[#7dd3fc]/65 bg-gradient-to-r from-[#0284c7]/35 to-[#38bdf8]/20 text-[#e0f2fe]',
+    borderClass: 'border-[#7dd3fc]/65',
     textClass: 'text-[#bae6fd]',
-    glowColor: 'rgba(125, 211, 252, 0.72)',
+    glowColor: 'rgba(125, 211, 252, 0.76)',
     chestGradient: 'from-[#f0f9ff] via-[#38bdf8] to-[#0c4a6e]',
     confettiPalette: ['#ffffff', '#e0f2fe', '#7dd3fc', '#67e8f9', '#fbefd2'],
+  },
+  tier1: {
+    key: 'tier1',
+    mediaKey: 'common',
+    label: 'Tier 1 · Thường',
+    shortLabel: 'Xanh Lá',
+    badgeClass:
+      'border-[#6ee7b7]/60 bg-gradient-to-r from-[#059669]/35 to-[#34d399]/20 text-[#d1fae5]',
+    borderClass: 'border-[#6ee7b7]/60',
+    textClass: 'text-[#a7f3d0]',
+    glowColor: 'rgba(110, 231, 183, 0.72)',
+    chestGradient: 'from-[#ecfdf5] via-[#34d399] to-[#065f46]',
+    confettiPalette: ['#ffffff', '#d1fae5', '#6ee7b7', '#34d399', '#fbefd2'],
   },
 };
 
 export function getRarityMeta(rarity) {
-  return RARITY_META[rarity] || RARITY_META.common;
+  return RARITY_META[normalizeRarity(rarity)] || RARITY_META.tier1;
 }
 
 export function getSortedPlayers(players = []) {
@@ -70,15 +98,15 @@ export function getTotalPrizeSlots(prizes = []) {
  */
 export function getEffectiveRarityRates(prizes = [], rarityRates = DEFAULT_RARITY_RATES) {
   const safePrizes = Array.isArray(prizes) ? prizes : [];
-  const remainingByRarity = { legendary: 0, epic: 0, common: 0 };
+  const remainingByRarity = { tier4: 0, tier3: 0, tier2: 0, tier1: 0 };
 
   safePrizes.forEach((p) => {
-    const r = RARITY_ORDER.includes(p.rarity) ? p.rarity : 'common';
+    const r = normalizeRarity(p.rarity);
     remainingByRarity[r] += Math.max(0, Number(p.remaining) || 0);
   });
 
   const availableRarities = RARITY_ORDER.filter((r) => remainingByRarity[r] > 0);
-  const effective = { legendary: 0, epic: 0, common: 0 };
+  const effective = { tier4: 0, tier3: 0, tier2: 0, tier1: 0 };
 
   if (availableRarities.length === 0) {
     return effective;
@@ -105,40 +133,99 @@ export function getEffectiveRarityRates(prizes = [], rarityRates = DEFAULT_RARIT
   return effective;
 }
 
-/**
- * Tìm người chơi tiếp theo theo thứ tự bảng xếp hạng Top 1 -> Top 8 chưa quay GĐ1.
- */
-export function getNextStage1Player(players = [], stage1 = {}) {
-  const sorted = getSortedPlayers(players);
-  const rolledSet = new Set(
-    Array.isArray(stage1?.rolledPlayerIds) ? stage1.rolledPlayerIds.map(String) : []
+const ROLL_DECAY_FACTORS = {
+  tier1: 1.0,
+  tier2: 0.72,
+  tier3: 0.45,
+  tier4: 0.25,
+};
+
+const MIN_RESERVED_HIGH_TIER = 2;
+
+function computeAdjustedTierRates(prizes = [], rarityRates = DEFAULT_RARITY_RATES, remainingRolls = 1) {
+  const steps = Math.max(0, Number(remainingRolls || 1) - 1);
+  if (steps === 0) {
+    return getEffectiveRarityRates(prizes, rarityRates);
+  }
+  const weighted = {};
+  RARITY_ORDER.forEach((r) => {
+    const base = Math.max(0, Number(rarityRates?.[r]) || 0);
+    const decay = ROLL_DECAY_FACTORS[r] ?? 1;
+    weighted[r] = base * Math.pow(decay, steps);
+  });
+  return getEffectiveRarityRates(prizes, weighted);
+}
+
+export function getPlayerTotalRolls(player) {
+  const raw = Number(player?.totalRolls);
+  if (Number.isFinite(raw)) return Math.max(0, Math.floor(raw));
+  return 1;
+}
+
+export function getPlayerUsedRolls(playerId, stage1History = []) {
+  const targetId = String(playerId);
+  return (Array.isArray(stage1History) ? stage1History : []).filter(
+    (entry) => String(entry?.playerId) === targetId
+  ).length;
+}
+
+export function getPlayerRemainingRolls(player, stage1History = []) {
+  return Math.max(0, getPlayerTotalRolls(player) - getPlayerUsedRolls(player?.id, stage1History));
+}
+
+export function getTotalRollsGranted(players = []) {
+  return (Array.isArray(players) ? players : []).reduce(
+    (sum, player) => sum + getPlayerTotalRolls(player),
+    0
   );
-  return sorted.find((player) => !rolledSet.has(String(player.id))) || null;
 }
 
 /**
- * Rút 1 phần quà ở Giai đoạn 1 (Banner Gacha kiểu TFT):
- * - Thứ tự Top 1 -> Top 8, mỗi người 1 lượt.
+ * Tìm người chơi tiếp theo còn lượt quay ở banner chính.
+ * Ưu tiên stage1.activePlayerId nếu BTC đã chọn và người đó vẫn còn lượt.
+ */
+export function getNextStage1Player(players = [], stage1 = {}) {
+  const sorted = getSortedPlayers(players);
+  const history = Array.isArray(stage1?.history) ? stage1.history : [];
+  const activeId = stage1?.activePlayerId ? String(stage1.activePlayerId) : null;
+
+  if (activeId) {
+    const activePlayer = sorted.find((p) => String(p.id) === activeId);
+    if (activePlayer && getPlayerRemainingRolls(activePlayer, history) > 0) {
+      return activePlayer;
+    }
+  }
+
+  return sorted.find((player) => getPlayerRemainingRolls(player, history) > 0) || null;
+}
+
+/**
+ * Rút 1 phần quà ở banner chính:
+ * - Hỗ trợ nhiều lượt mỗi người chơi.
  * - Rút không hoàn lại, không bao giờ mất trắng.
  */
-export function resolveStage1Draw(gachaState, randomFn = Math.random) {
+export function resolveStage1Draw(gachaState, randomFn = Math.random, preferredPlayerId = null) {
   const players = getSortedPlayers(gachaState?.players);
   const prizes = Array.isArray(gachaState?.prizes)
-    ? gachaState.prizes.map((p) => ({ ...p }))
+    ? gachaState.prizes.map((p) => ({ ...p, rarity: normalizeRarity(p.rarity) }))
     : [];
   const rarityRates = {
     ...DEFAULT_RARITY_RATES,
     ...(gachaState?.rarityRates || {}),
   };
-  const stage1 = gachaState?.stage1 || { rolledPlayerIds: [], history: [] };
+  const stage1 = gachaState?.stage1 || { activePlayerId: null, rolledPlayerIds: [], history: [] };
   const rolledPlayerIds = Array.isArray(stage1.rolledPlayerIds)
     ? [...stage1.rolledPlayerIds]
     : [];
   const history = Array.isArray(stage1.history) ? [...stage1.history] : [];
 
-  const nextPlayer = getNextStage1Player(players, { rolledPlayerIds });
+  const nextPlayer = getNextStage1Player(players, {
+    ...stage1,
+    activePlayerId: preferredPlayerId ?? stage1.activePlayerId,
+    history,
+  });
   if (!nextPlayer) {
-    return { ok: false, reason: 'Cả 8 người chơi đã hoàn tất lượt quay Giai đoạn 1.' };
+    return { ok: false, reason: 'Tất cả người chơi đã sử dụng hết lượt quay.' };
   }
 
   const availablePrizes = prizes.filter((p) => (Number(p.remaining) || 0) > 0);
@@ -146,10 +233,25 @@ export function resolveStage1Draw(gachaState, randomFn = Math.random) {
     return { ok: false, reason: 'Kho quà đã hết, không thể rút thêm.' };
   }
 
-  const effectiveRates = getEffectiveRarityRates(prizes, rarityRates);
+  const highTierRemaining = availablePrizes.reduce((sum, p) => {
+    if (p.rarity === 'tier3' || p.rarity === 'tier4') {
+      return sum + Math.max(0, Number(p.remaining) || 0);
+    }
+    return sum;
+  }, 0);
+  const lowerTierAvailable = availablePrizes.filter(
+    (p) => p.rarity !== 'tier3' && p.rarity !== 'tier4'
+  );
+  const drawPool =
+    highTierRemaining <= MIN_RESERVED_HIGH_TIER && lowerTierAvailable.length > 0
+      ? lowerTierAvailable
+      : availablePrizes;
+
+  const remainingRollsBeforeDraw = getPlayerRemainingRolls(nextPlayer, history);
+  const effectiveRates = computeAdjustedTierRates(drawPool, rarityRates, remainingRollsBeforeDraw);
   const rollPct = randomFn() * 100;
   let cumulative = 0;
-  let pickedRarity = RARITY_ORDER.find((r) => effectiveRates[r] > 0) || availablePrizes[0].rarity;
+  let pickedRarity = RARITY_ORDER.find((r) => effectiveRates[r] > 0) || drawPool[0].rarity;
 
   for (const r of RARITY_ORDER) {
     if (effectiveRates[r] <= 0) continue;
@@ -160,9 +262,9 @@ export function resolveStage1Draw(gachaState, randomFn = Math.random) {
     }
   }
 
-  let poolInRarity = availablePrizes.filter((p) => p.rarity === pickedRarity);
+  let poolInRarity = drawPool.filter((p) => p.rarity === pickedRarity);
   if (poolInRarity.length === 0) {
-    poolInRarity = availablePrizes;
+    poolInRarity = drawPool;
   }
 
   const qtyTotal = poolInRarity.reduce(
@@ -186,7 +288,9 @@ export function resolveStage1Draw(gachaState, randomFn = Math.random) {
       : p
   );
 
-  const nextRolledIds = [...rolledPlayerIds, nextPlayer.id];
+  const nextRolledIds = rolledPlayerIds.some((id) => String(id) === String(nextPlayer.id))
+    ? rolledPlayerIds
+    : [...rolledPlayerIds, nextPlayer.id];
   const entry = {
     id: `s1_${Date.now().toString(36)}_${history.length + 1}`,
     turn: history.length + 1,
@@ -198,12 +302,17 @@ export function resolveStage1Draw(gachaState, randomFn = Math.random) {
     prizeId: pickedPrize.id,
     prizeName: pickedPrize.name,
     rarity: pickedPrize.rarity,
-    image: pickedPrize.image || '/landing/img/other-gifts.png',
+    image: pickedPrize.image || '/landing/img/prizes/other-gifts.png',
     timestamp: new Date().toISOString(),
   };
 
+  const nextHistory = [...history, entry];
   const remainingAfter = getTotalRemainingPrizes(nextPrizes);
-  const stage1Completed = nextRolledIds.length >= players.length || remainingAfter === 0;
+  const nextStillHasRolls = getPlayerRemainingRolls(nextPlayer, nextHistory) > 0;
+  const nextActivePlayerId = nextStillHasRolls
+    ? nextPlayer.id
+    : getNextStage1Player(players, { activePlayerId: null, history: nextHistory })?.id || null;
+  const stage1Completed = !nextActivePlayerId || remainingAfter === 0;
 
   let nextSelectedPrizeId = gachaState?.stage2?.selectedPrizeId || null;
   const stillSelected = nextPrizes.find(
@@ -222,8 +331,9 @@ export function resolveStage1Draw(gachaState, randomFn = Math.random) {
       ...gachaState,
       prizes: nextPrizes,
       stage1: {
+        activePlayerId: nextActivePlayerId,
         rolledPlayerIds: nextRolledIds,
-        history: [...history, entry],
+        history: nextHistory,
       },
       stage2: {
         ...(gachaState?.stage2 || {}),
@@ -234,15 +344,16 @@ export function resolveStage1Draw(gachaState, randomFn = Math.random) {
 }
 
 /**
- * Ưu tiên gợi ý quà nhỏ trước cho Giai đoạn 2 để BTC chủ động xả quà nhỏ trước, giữ quà xịn lượt cuối.
+ * Ưu tiên gợi ý quà nhỏ trước cho Giveaway để BTC chủ động xả quà nhỏ trước, giữ quà xịn lượt cuối.
  */
 export function pickDefaultNextStage2Prize(prizes = []) {
   const safe = Array.isArray(prizes) ? prizes : [];
   const available = safe.filter((p) => (Number(p.remaining) || 0) > 0);
   if (available.length === 0) return null;
   return (
-    available.find((p) => p.rarity === 'common') ||
-    available.find((p) => p.rarity === 'epic') ||
+    available.find((p) => normalizeRarity(p.rarity) === 'tier1') ||
+    available.find((p) => normalizeRarity(p.rarity) === 'tier2') ||
+    available.find((p) => normalizeRarity(p.rarity) === 'tier3') ||
     available[0]
   );
 }
@@ -398,7 +509,7 @@ function finalizeStage2Winner(
     prizeId: targetPrize.id,
     prizeName: targetPrize.name,
     rarity: targetPrize.rarity,
-    image: targetPrize.image || '/landing/img/other-gifts.png',
+    image: targetPrize.image || '/landing/img/prizes/other-gifts.png',
     rolledNumber: Number(rolledNumber),
     guess: winnerDiffObj ? Number(winnerDiffObj.guess) : null,
     diff: winnerDiffObj ? Number(winnerDiffObj.diff) : null,
@@ -525,7 +636,7 @@ export function evaluateStage2Roll(gachaState, rolledNumber) {
           rolledNumber: targetNum,
           prizeId: targetPrize ? targetPrize.id : null,
           prizeName: targetPrize ? targetPrize.name : '',
-          rarity: targetPrize ? targetPrize.rarity : 'common',
+          rarity: targetPrize ? targetPrize.rarity : 'tier1',
           diffs,
           tiedPlayerIds: tiedPlayers.map((t) => t.playerId),
           minDiff,
@@ -685,19 +796,24 @@ export function createResetGachaState(
   const rarityRates = restoreDefaults
     ? { ...DEFAULT_RARITY_RATES }
     : {
-        legendary: Math.max(0, Number(currentRates?.legendary) ?? DEFAULT_RARITY_RATES.legendary),
-        epic: Math.max(0, Number(currentRates?.epic) ?? DEFAULT_RARITY_RATES.epic),
-        common: Math.max(0, Number(currentRates?.common) ?? DEFAULT_RARITY_RATES.common),
+        tier4: Math.max(0, Number(currentRates?.tier4) ?? DEFAULT_RARITY_RATES.tier4),
+        tier3: Math.max(0, Number(currentRates?.tier3) ?? DEFAULT_RARITY_RATES.tier3),
+        tier2: Math.max(0, Number(currentRates?.tier2) ?? DEFAULT_RARITY_RATES.tier2),
+        tier1: Math.max(0, Number(currentRates?.tier1) ?? DEFAULT_RARITY_RATES.tier1),
       };
 
   const defaultPrize = pickDefaultNextStage2Prize(prizes);
 
   return {
     activeStage: 'stage1',
-    players,
+    players: players.map((p) => ({
+      ...p,
+      totalRolls: restoreDefaults ? 1 : getPlayerTotalRolls(p),
+    })),
     prizes,
     rarityRates,
     stage1: {
+      activePlayerId: null,
       rolledPlayerIds: [],
       history: [],
     },

@@ -34,13 +34,15 @@ export function playTick(audioCtxRef, freq = 620, duration = 0.045, volume = 0.0
   }
 }
 
-export function playChestCharge(audioCtxRef, rarity = 'common') {
+export function playChestCharge(audioCtxRef, rarity = 'tier1') {
   const ctx = getAudioContext(audioCtxRef);
   if (!ctx) return;
   try {
     const now = ctx.currentTime;
-    const baseFreq = rarity === 'legendary' ? 280 : rarity === 'epic' ? 240 : 210;
-    const endFreq = rarity === 'legendary' ? 980 : rarity === 'epic' ? 760 : 540;
+    const isTop = rarity === 'tier4' || rarity === 'legendary';
+    const isMid = rarity === 'tier3' || rarity === 'epic';
+    const baseFreq = isTop ? 300 : isMid ? 250 : rarity === 'tier2' ? 230 : 210;
+    const endFreq = isTop ? 1040 : isMid ? 800 : rarity === 'tier2' ? 660 : 540;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = 'sine';
@@ -58,26 +60,33 @@ export function playChestCharge(audioCtxRef, rarity = 'common') {
   }
 }
 
-export function playRarityReveal(audioCtxRef, rarity = 'common') {
+export function playRarityReveal(audioCtxRef, rarity = 'tier1') {
   const ctx = getAudioContext(audioCtxRef);
   if (!ctx) return;
   try {
     const presets = {
-      common: {
+      tier1: {
         notes: [493.88, 659.25, 783.99],
         step: 0.08,
         duration: 0.55,
         wave: 'triangle',
         volume: 0.07,
       },
-      epic: {
+      tier2: {
+        notes: [440, 587.33, 739.99],
+        step: 0.08,
+        duration: 0.62,
+        wave: 'triangle',
+        volume: 0.075,
+      },
+      tier3: {
         notes: [440, 554.37, 659.25, 880],
         step: 0.085,
         duration: 0.72,
         wave: 'sine',
         volume: 0.08,
       },
-      legendary: {
+      tier4: {
         notes: [523.25, 659.25, 783.99, 1046.5, 1318.51],
         step: 0.09,
         duration: 1.05,
@@ -85,7 +94,8 @@ export function playRarityReveal(audioCtxRef, rarity = 'common') {
         volume: 0.09,
       },
     };
-    const cfg = presets[rarity] || presets.common;
+    const keyMap = { common: 'tier1', epic: 'tier3', legendary: 'tier4' };
+    const cfg = presets[rarity] || presets[keyMap[rarity]] || presets.tier1;
     cfg.notes.forEach((freq, idx) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();

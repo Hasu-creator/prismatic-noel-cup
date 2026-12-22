@@ -2757,7 +2757,7 @@ body.lb-no-scroll {
   height: 120%;
   background:
     linear-gradient(180deg, rgba(10, 36, 33, 0.72) 0%, rgba(7, 25, 22, 0.86) 100%),
-    url('/landing/img/leaderboard/ea63cc930928fee94db8f5011ac149b0.jpg') center 18% / cover no-repeat;
+    url('/landing/img/leaderboard/bg-card-pattern.jpg') center 18% / cover no-repeat;
   pointer-events: none;
   z-index: 0;
 }
@@ -2914,7 +2914,7 @@ body.lb-no-scroll {
       rgba(8, 28, 25, 0.78) 54%,
       rgba(6, 21, 19, 0.88) 100%
     ),
-    url('/landing/img/leaderboard/ea63cc930928fee94db8f5011ac149b0.jpg') center top / cover no-repeat;
+    url('/landing/img/leaderboard/bg-card-pattern.jpg') center top / cover no-repeat;
   pointer-events: none;
   z-index: 0;
 }

@@ -5,17 +5,18 @@ import {
   validateStage2Guesses,
 } from '../../utils/gachaGiveaway';
 import { PrizeThumbnail, RarityBadge } from './PrizeVisual';
+import { getPlayerMascot, GufengActionButton } from './Stage1GachaBanner';
 
-// Vị trí 8 người chơi xoay quanh con số GA nằm chính giữa (lưới 3x3)
+// Vị trí 8 người chơi xoay quanh con số GA nằm chính giữa (lưới 3x3 trên màn hình xl+)
 const ORBIT_GRID_CLASS = [
-  'lg:col-start-1 lg:row-start-1 lg:justify-self-end lg:self-end',       // Top 1: trên trái
-  'lg:col-start-2 lg:row-start-1 lg:justify-self-center lg:self-start',  // Top 2: trên giữa
-  'lg:col-start-3 lg:row-start-1 lg:justify-self-start lg:self-end',     // Top 3: trên phải
-  'lg:col-start-3 lg:row-start-2 lg:justify-self-start lg:self-center',  // Top 4: phải giữa
-  'lg:col-start-3 lg:row-start-3 lg:justify-self-start lg:self-start',   // Top 5: dưới phải
-  'lg:col-start-2 lg:row-start-3 lg:justify-self-center lg:self-end',    // Top 6: dưới giữa
-  'lg:col-start-1 lg:row-start-3 lg:justify-self-end lg:self-start',     // Top 7: dưới trái
-  'lg:col-start-1 lg:row-start-2 lg:justify-self-end lg:self-center',    // Top 8: trái giữa
+  'xl:col-start-1 xl:row-start-1 xl:justify-self-end xl:self-end',       // Top 1: trên trái
+  'xl:col-start-2 xl:row-start-1 xl:justify-self-center xl:self-start',  // Top 2: trên giữa
+  'xl:col-start-3 xl:row-start-1 xl:justify-self-start xl:self-end',     // Top 3: trên phải
+  'xl:col-start-3 xl:row-start-2 xl:justify-self-start xl:self-center',  // Top 4: phải giữa
+  'xl:col-start-3 xl:row-start-3 xl:justify-self-start xl:self-start',   // Top 5: dưới phải
+  'xl:col-start-2 xl:row-start-3 xl:justify-self-center xl:self-end',    // Top 6: dưới giữa
+  'xl:col-start-1 xl:row-start-3 xl:justify-self-end xl:self-start',     // Top 7: dưới trái
+  'xl:col-start-1 xl:row-start-2 xl:justify-self-end xl:self-center',    // Top 8: trái giữa
 ];
 
 export default function Stage2GiveawayStage({
@@ -114,36 +115,46 @@ export default function Stage2GiveawayStage({
       !isResolvedState;
 
     const orbitClass = ORBIT_GRID_CLASS[index] || '';
+    const mascot = getPlayerMascot(player, index);
 
     return (
       <div
         key={player.id}
-        className={`relative flex w-full max-w-[210px] flex-col items-center justify-center rounded-2xl border px-3 py-2.5 text-center transition-all duration-300 lg:px-4 lg:py-3 ${orbitClass} ${
+        className={`relative flex min-w-0 w-full max-w-[210px] flex-col items-center justify-center rounded-2xl border px-2.5 py-2 text-center backdrop-blur-md transition-all duration-300 sm:px-3 sm:py-2.5 xl:px-4 xl:py-3 ${orbitClass} ${
           isWinner
-            ? 'gacha-winner-ultra-glow z-20 scale-[1.08] border-[#fff6c7] bg-[#e9c27a]/18'
+            ? 'gacha-winner-ultra-glow z-20 scale-[1.03] border-[#fff6c7] bg-[#e9c27a]/22 xl:scale-[1.08]'
             : isSpotlightActive
-              ? 'z-20 scale-[1.08] border-white bg-[#a855f7]/30 shadow-[0_0_40px_rgba(216,180,254,0.8)]'
+              ? 'z-20 scale-[1.03] border-white bg-[#a855f7]/35 shadow-[0_0_40px_rgba(216,180,254,0.8)] xl:scale-[1.08]'
               : isTied
-                ? 'border-[#c084fc]/70 bg-[#2e1065]/35'
+                ? 'border-[#c084fc]/70 bg-[#2e1065]/55'
                 : isDuplicate
-                  ? 'border-[#e05240] bg-[#5c1610]/35'
+                  ? 'border-[#e05240] bg-[#5c1610]/55'
                   : isResolvedState && !isWinner
-                    ? 'border-[#e9c27a]/10 bg-[#04110f]/35 opacity-40'
+                    ? 'border-[#e9c27a]/15 bg-[#041816]/50 opacity-45'
                     : isExcludedThisCycle
-                      ? 'border-white/8 bg-black/20 opacity-30'
+                      ? 'border-white/10 bg-[#041816]/40 opacity-35'
                       : hasValue
-                        ? 'border-[#e9c27a]/26 bg-[#061816]/60'
-                        : 'border-[#e9c27a]/12 bg-[#04110f]/45'
+                        ? 'border-[#e9c27a]/35 bg-[#041816]/76'
+                        : 'border-[#e9c27a]/20 bg-[#041816]/68'
         }`}
       >
-        {/* Tên + số thứ tự */}
-        <div className="flex w-full items-center justify-center gap-1.5 text-[11px] leading-none">
-          <span className="font-semibold text-[#e9c27a]/65 tabular-nums">
+        {/* Avatar linh vật + tên + số thứ tự */}
+        <div className="flex min-w-0 w-full items-center justify-center gap-1.5 text-[11px] leading-none">
+          {mascot && (
+            <span className="h-5 w-5 shrink-0 overflow-hidden rounded-full border border-[#e9c27a]/45 bg-[#041513] sm:h-6 sm:w-6">
+              <img
+                src={mascot.image}
+                alt={mascot.name}
+                className="h-full w-full scale-[1.42] object-cover object-center"
+              />
+            </span>
+          )}
+          <span className="shrink-0 font-semibold text-[#e9c27a]/75 tabular-nums">
             {String(player.rank).padStart(2, '0')}
           </span>
           <span
-            className={`max-w-[130px] truncate font-semibold ${
-              isWinner ? 'text-white' : 'text-[#fbefd2]/90'
+            className={`min-w-0 truncate font-semibold ${
+              isWinner ? 'text-white' : 'text-[#fbefd2]/92'
             }`}
           >
             {player.name}
@@ -167,7 +178,7 @@ export default function Stage2GiveawayStage({
             value={hasValue ? rawVal : ''}
             onChange={(e) => onUpdateGuess(player.id, e.target.value)}
             placeholder="—"
-            className={`mt-1 w-full bg-transparent text-center font-['Playfair_Display',serif] text-4xl leading-none font-extrabold lining-nums tabular-nums outline-none transition placeholder:text-white/18 sm:text-5xl xl:text-[54px] ${
+            className={`mt-1 w-full bg-transparent text-center font-['Playfair_Display',serif] text-3xl leading-none font-extrabold lining-nums tabular-nums outline-none transition [appearance:textfield] placeholder:text-white/18 sm:text-4xl xl:text-[50px] [&::-webkit-inner-spin-button]:m-0 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:m-0 [&::-webkit-outer-spin-button]:appearance-none ${
               isDuplicate
                 ? 'text-[#ff8b7a]'
                 : 'text-[#fffdf7] focus:text-[#f3cb72]'
@@ -175,7 +186,7 @@ export default function Stage2GiveawayStage({
           />
         ) : (
           <div
-            className={`mt-1 font-['Playfair_Display',serif] text-4xl leading-none font-extrabold lining-nums tabular-nums sm:text-5xl xl:text-[54px] ${
+            className={`mt-1 font-['Playfair_Display',serif] text-3xl leading-none font-extrabold lining-nums tabular-nums sm:text-4xl xl:text-[50px] ${
               isWinner
                 ? 'text-white [text-shadow:0_0_24px_rgba(255,235,150,0.95)]'
                 : isSpotlightActive
@@ -214,8 +225,8 @@ export default function Stage2GiveawayStage({
   return (
     <div className="flex h-full min-h-0 flex-col">
       {/* Thanh trên gọn: hình quà lớn + chọn quà + công tắc chữ ngắn */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e9c27a]/14 px-2 pb-2.5">
-        <div className="flex min-w-0 items-center gap-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-[#e9c27a]/25 bg-[#041816]/72 px-3 py-2 backdrop-blur-md sm:gap-3">
+        <div className="flex min-w-0 items-center gap-3 sm:gap-3.5">
           {selectedPrize ? (
             <>
               <PrizeThumbnail
@@ -224,7 +235,7 @@ export default function Stage2GiveawayStage({
                 rarity={selectedPrize.rarity}
                 size="lg"
                 frameless
-                className="h-16 w-16 xl:h-20 xl:w-20"
+                className="h-12 w-12 shrink-0 sm:h-16 sm:w-16 xl:h-20 xl:w-20"
               />
               <div className="min-w-0">
                 <div className="flex items-center gap-2.5">
@@ -233,7 +244,7 @@ export default function Stage2GiveawayStage({
                   </span>
                   <RarityBadge rarity={selectedPrize.rarity} />
                 </div>
-                <p className="mt-0.5 truncate font-['Playfair_Display',serif] text-xl leading-[1.25] font-extrabold tracking-wide text-[#fffdf7] xl:text-2xl">
+                <p className="mt-0.5 truncate font-['Playfair_Display',serif] text-lg leading-[1.25] font-extrabold tracking-wide text-[#fffdf7] sm:text-xl xl:text-2xl">
                   {selectedPrize.name}
                 </p>
               </div>
@@ -244,7 +255,7 @@ export default function Stage2GiveawayStage({
         </div>
 
         {isAdmin && (
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex w-full flex-wrap items-center gap-1.5 lg:w-auto">
             {availablePrizes.length > 0 && (
               <select
                 id="stage2-prize-select"
@@ -252,7 +263,7 @@ export default function Stage2GiveawayStage({
                 disabled={isRollingNumber || isSpotlightRunning || isTieState}
                 value={selectedPrize?.id || ''}
                 onChange={(e) => onSelectPrize(e.target.value)}
-                className="max-w-[210px] cursor-pointer rounded-full border border-[#e9c27a]/28 bg-[#051412] px-3 py-1.5 text-xs font-medium text-[#fbefd2] outline-none focus:border-[#e9c27a] disabled:opacity-45"
+                className="min-w-0 flex-1 max-w-full cursor-pointer rounded-full border border-[#e9c27a]/28 bg-[#051412] px-3 py-1.5 text-xs font-medium text-[#fbefd2] outline-none focus:border-[#e9c27a] disabled:opacity-45 sm:flex-none sm:max-w-[210px]"
               >
                 {availablePrizes.map((prize) => (
                   <option key={prize.id} value={prize.id}>
@@ -324,20 +335,20 @@ export default function Stage2GiveawayStage({
       </div>
 
       {/* Đấu trường trung tâm: CON SỐ GA TO NHẤT Ở GIỮA · 8 SỐ NGƯỜI CHƠI XUNG QUANH */}
-      <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden py-3 lg:py-4">
+      <div className="tyhb-hide-scrollbar relative flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-1 py-2.5 sm:py-3 xl:py-4">
         {/* Vòng tròn quỹ đạo mảnh phía sau */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 left-1/2 hidden h-[min(68vh,560px)] w-[min(68vh,560px)] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#e9c27a]/10 lg:block"
+          className="pointer-events-none absolute top-1/2 left-1/2 hidden h-[min(68vh,560px)] w-[min(68vh,560px)] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#e9c27a]/10 xl:block"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 left-1/2 hidden h-[min(42vh,340px)] w-[min(42vh,340px)] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#e9c27a]/12 lg:block"
+          className="pointer-events-none absolute top-1/2 left-1/2 hidden h-[min(42vh,340px)] w-[min(42vh,340px)] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#e9c27a]/12 xl:block"
         />
 
-        <div className="relative z-10 grid w-full max-w-[1060px] grid-cols-2 items-center justify-items-center gap-3 lg:h-full lg:grid-cols-[minmax(0,1fr)_minmax(260px,1.25fr)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)_minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-4">
+        <div className="relative z-10 grid w-full max-w-[1060px] grid-cols-2 items-center justify-items-center gap-2.5 sm:grid-cols-4 sm:gap-3 lg:grid-cols-2 xl:h-full xl:grid-cols-[minmax(0,1fr)_minmax(215px,1.15fr)_minmax(0,1fr)] xl:grid-rows-[minmax(0,1fr)_minmax(0,1.35fr)_minmax(0,1fr)] xl:gap-4">
           {/* Ô TRUNG TÂM: SỐ GA QUAY RA — TO NHẤT & NỔI BẬT NHẤT */}
-          <div className="col-span-2 flex flex-col items-center justify-center text-center lg:col-span-1 lg:col-start-2 lg:row-start-2">
+          <div className="col-span-full flex flex-col items-center justify-center py-1 text-center xl:col-span-1 xl:col-start-2 xl:row-start-2 xl:py-0">
             {/* Hào quang sau con số trung tâm */}
             <div className="relative flex flex-col items-center justify-center">
               {(isRollingNumber || isResolvedState || isTieState) && (
@@ -364,7 +375,7 @@ export default function Stage2GiveawayStage({
                         ? 'text-[#fff7d6] [text-shadow:0_0_40px_rgba(233,194,122,0.75)]'
                         : 'text-[#e9c27a]/45'
                 }`}
-                style={{ fontSize: 'clamp(92px, 11.5vw, 176px)' }}
+                style={{ fontSize: 'clamp(72px, 11vw, 152px)' }}
               >
                 {displayBigNumber !== null ? String(displayBigNumber).padStart(2, '0') : '--'}
               </div>
@@ -423,23 +434,23 @@ export default function Stage2GiveawayStage({
                   </button>
                 </>
               ) : isResolvedState ? (
-                <button
-                  type="button"
+                <GufengActionButton
+                  variant="gold"
+                  size="sm"
                   disabled={totalRemaining === 0}
                   onClick={onNextRound}
-                  className="cursor-pointer rounded-full border border-[#e9c27a]/85 bg-[#e9c27a] px-8 py-2.5 text-xs font-bold tracking-[0.2em] text-[#141008] uppercase transition hover:brightness-105 disabled:opacity-40"
                 >
                   {totalRemaining > 0 ? 'Lượt tiếp' : 'Hết quà'}
-                </button>
+                </GufengActionButton>
               ) : (
-                <button
-                  type="button"
+                <GufengActionButton
+                  variant="crimson"
+                  size="sm"
                   disabled={!canRoll}
                   onClick={onRollNumber}
-                  className="cursor-pointer rounded-full border border-[#e9c27a]/85 bg-[#b83825] px-9 py-2.5 text-xs font-bold tracking-[0.22em] text-[#fff6e0] uppercase transition hover:bg-[#cf422c] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-35"
                 >
                   {isRollingNumber ? 'Đang quay...' : 'Quay số'}
-                </button>
+                </GufengActionButton>
               )}
             </div>
           </div>

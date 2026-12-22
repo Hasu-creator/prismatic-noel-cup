@@ -214,7 +214,7 @@ export default function HeroSection({ isReady = true, onHeroReady, onScrollDown 
           <span>{HERO_DATA.ctaText}</span>
           <div className="cta-poro" aria-hidden="true">
             <img
-              src="/landing/img/cta-poro.webp"
+              src="/landing/img/landing/cta-poro.webp"
               alt=""
               loading="lazy"
               decoding="async"

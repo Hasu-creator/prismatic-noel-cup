@@ -3,7 +3,7 @@ import './lanterns.css';
 const LANTERNS = [
   {
     id: 'l1',
-    src: '/landing/img/lantern-big.png',
+    src: '/landing/img/landing/lantern-big.png',
     left: '6%',
     height: '20px',
     alpha: '0.72',
@@ -13,7 +13,7 @@ const LANTERNS = [
   },
   {
     id: 'l2',
-    src: '/landing/img/lantern-small.png',
+    src: '/landing/img/landing/lantern-small.png',
     left: '92%',
     height: '15px',
     alpha: '0.68',
@@ -23,7 +23,7 @@ const LANTERNS = [
   },
   {
     id: 'l3',
-    src: '/landing/img/lantern-small.png',
+    src: '/landing/img/landing/lantern-small.png',
     left: '18%',
     height: '14px',
     alpha: '0.6',
@@ -33,7 +33,7 @@ const LANTERNS = [
   },
   {
     id: 'l4',
-    src: '/landing/img/lantern-big.png',
+    src: '/landing/img/landing/lantern-big.png',
     left: '82%',
     height: '19px',
     alpha: '0.66',
@@ -43,7 +43,7 @@ const LANTERNS = [
   },
   {
     id: 'l5',
-    src: '/landing/img/lantern-big.png',
+    src: '/landing/img/landing/lantern-big.png',
     left: '36%',
     height: '17px',
     alpha: '0.58',
@@ -53,7 +53,7 @@ const LANTERNS = [
   },
   {
     id: 'l6',
-    src: '/landing/img/lantern-small.png',
+    src: '/landing/img/landing/lantern-small.png',
     left: '68%',
     height: '15px',
     alpha: '0.62',
@@ -63,7 +63,7 @@ const LANTERNS = [
   },
   {
     id: 'l7',
-    src: '/landing/img/lantern-big.png',
+    src: '/landing/img/landing/lantern-big.png',
     left: '52%',
     height: '18px',
     alpha: '0.55',

@@ -33,7 +33,33 @@ function normalizeGachaState(rawGacha, fallbackGacha) {
     return fb;
   }
 
-  const validRarities = new Set(['legendary', 'epic', 'common']);
+  const legacyRarityMap = {
+    common: 'tier1',
+    rare: 'tier2',
+    epic: 'tier3',
+    legendary: 'tier4',
+  };
+  const legacyImageMap = {
+    '/landing/img/pass.webp': '/landing/img/prizes/pass.webp',
+    '/landing/img/pokemon.webp': '/landing/img/prizes/pokemon.webp',
+    '/landing/img/tee14.webp': '/landing/img/prizes/tee14.webp',
+    '/landing/img/tee15.webp': '/landing/img/prizes/tee15.webp',
+    '/landing/img/wrist.webp': '/landing/img/prizes/wrist.webp',
+    '/landing/img/tcg-random.png': '/landing/img/prizes/tcg-random.png',
+    '/landing/img/other-gifts.png': '/landing/img/prizes/other-gifts.png',
+    '/landing/img/sp-maytim-v2.webp': '/landing/img/sponsors/sp-maytim-v2.webp',
+    '/landing/img/sp-vysisters.webp': '/landing/img/sponsors/sp-vysisters.webp',
+  };
+  const normalizeImage = (val) => {
+    const raw = String(val || '/landing/img/prizes/other-gifts.png');
+    return legacyImageMap[raw] || raw;
+  };
+
+  const validRarities = new Set(['tier4', 'tier3', 'tier2', 'tier1']);
+  const normalizeRarity = (val) => {
+    if (validRarities.has(val)) return val;
+    return legacyRarityMap[val] || 'tier1';
+  };
 
   const players =
     Array.isArray(rawGacha.players) && rawGacha.players.length > 0
@@ -44,6 +70,9 @@ function normalizeGachaState(rawGacha, fallbackGacha) {
           teamId: p?.teamId ?? null,
           teamName: String(p?.teamName || ''),
           mascotId: p?.mascotId ?? null,
+          totalRolls: Number.isFinite(Number(p?.totalRolls))
+            ? Math.max(0, Math.floor(Number(p.totalRolls)))
+            : 1,
         }))
       : fb.players;
 
@@ -56,33 +85,50 @@ function normalizeGachaState(rawGacha, fallbackGacha) {
           return {
             id: String(item?.id || `gift-${idx + 1}`),
             name: String(item?.name || `Phần quà ${idx + 1}`),
-            rarity: validRarities.has(item?.rarity) ? item.rarity : 'common',
+            rarity: normalizeRarity(item?.rarity),
             total,
             remaining,
-            image: String(item?.image || '/landing/img/other-gifts.png'),
+            image: normalizeImage(item?.image),
           };
         })
       : fb.prizes;
 
   const rawRates = rawGacha.rarityRates || {};
-  const rarityRates = {
-    legendary: Number.isFinite(Number(rawRates.legendary))
-      ? Math.max(0, Number(rawRates.legendary))
-      : fb.rarityRates.legendary,
-    epic: Number.isFinite(Number(rawRates.epic))
-      ? Math.max(0, Number(rawRates.epic))
-      : fb.rarityRates.epic,
-    common: Number.isFinite(Number(rawRates.common))
-      ? Math.max(0, Number(rawRates.common))
-      : fb.rarityRates.common,
-  };
+  const hasNewRates =
+    rawRates.tier1 !== undefined ||
+    rawRates.tier2 !== undefined ||
+    rawRates.tier3 !== undefined ||
+    rawRates.tier4 !== undefined;
+  const rarityRates = hasNewRates
+    ? {
+        tier4: Number.isFinite(Number(rawRates.tier4))
+          ? Math.max(0, Number(rawRates.tier4))
+          : fb.rarityRates.tier4,
+        tier3: Number.isFinite(Number(rawRates.tier3))
+          ? Math.max(0, Number(rawRates.tier3))
+          : fb.rarityRates.tier3,
+        tier2: Number.isFinite(Number(rawRates.tier2))
+          ? Math.max(0, Number(rawRates.tier2))
+          : fb.rarityRates.tier2,
+        tier1: Number.isFinite(Number(rawRates.tier1))
+          ? Math.max(0, Number(rawRates.tier1))
+          : fb.rarityRates.tier1,
+      }
+    : { ...fb.rarityRates };
 
   const rawS1 = rawGacha.stage1 || {};
   const stage1 = {
+    activePlayerId: rawS1.activePlayerId ? String(rawS1.activePlayerId) : null,
     rolledPlayerIds: Array.isArray(rawS1.rolledPlayerIds)
       ? rawS1.rolledPlayerIds.map(String)
       : [],
-    history: Array.isArray(rawS1.history) ? rawS1.history : [],
+    history: Array.isArray(rawS1.history)
+      ? rawS1.history.map((entry) => ({
+          ...entry,
+          rarity: normalizeRarity(entry?.rarity),
+          image: normalizeImage(entry?.image),
+        }))
+      : [],
   };
 
   const rawS2 = rawGacha.stage2 || {};
@@ -120,7 +166,7 @@ function normalizeGachaState(rawGacha, fallbackGacha) {
           rolledNumber: Number(rawLastRoll.rolledNumber) || 0,
           prizeId: rawLastRoll.prizeId ?? null,
           prizeName: String(rawLastRoll.prizeName || ''),
-          rarity: validRarities.has(rawLastRoll.rarity) ? rawLastRoll.rarity : 'common',
+          rarity: normalizeRarity(rawLastRoll.rarity),
           diffs: Array.isArray(rawLastRoll.diffs) ? rawLastRoll.diffs : [],
           tiedPlayerIds: Array.isArray(rawLastRoll.tiedPlayerIds)
             ? rawLastRoll.tiedPlayerIds.map(String)
@@ -146,7 +192,8 @@ function normalizeGachaState(rawGacha, fallbackGacha) {
       : null;
 
   const fallbackSelected =
-    prizes.find((p) => p.remaining > 0 && p.rarity === 'common')?.id ||
+    prizes.find((p) => p.remaining > 0 && p.rarity === 'tier1')?.id ||
+    prizes.find((p) => p.remaining > 0 && p.rarity === 'tier2')?.id ||
     prizes.find((p) => p.remaining > 0)?.id ||
     prizes[0]?.id ||
     null;
@@ -172,7 +219,12 @@ function normalizeGachaState(rawGacha, fallbackGacha) {
     guesses,
     submittedMeta,
     lastRoll,
-    history: Array.isArray(rawS2.history) ? rawS2.history : [],
+    history: Array.isArray(rawS2.history)
+      ? rawS2.history.map((entry) => ({
+          ...entry,
+          image: normalizeImage(entry?.image),
+        }))
+      : [],
   };
 
   return {

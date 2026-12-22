@@ -9,21 +9,21 @@ function getPrizeVisual(prizeName = '') {
   if (/kê tay/i.test(name)) {
     return {
       type: 'single',
-      images: ['/landing/img/wrist.webp'],
+      images: ['/landing/img/prizes/wrist.webp'],
       alt: 'Đồ kê tay TFT Pengu',
     };
   }
   if (/áo thun.*2|set 15/i.test(name)) {
     return {
       type: 'single',
-      images: ['/landing/img/tee15.webp'],
+      images: ['/landing/img/prizes/tee15.webp'],
       alt: 'Áo thun #2',
     };
   }
   if (/áo thun/i.test(name)) {
     return {
       type: 'single',
-      images: ['/landing/img/tee14.webp'],
+      images: ['/landing/img/prizes/tee14.webp'],
       alt: 'Áo thun #1',
     };
   }
@@ -44,27 +44,27 @@ function getPrizeVisual(prizeName = '') {
   if (/mây tím/i.test(name) && /pokémon|pokemon/i.test(name)) {
     return {
       type: 'dual',
-      images: ['/landing/img/sp-maytim-v2.webp', '/landing/img/pokemon.webp'],
+      images: ['/landing/img/sponsors/sp-maytim-v2.webp', '/landing/img/prizes/pokemon.webp'],
       alt: 'Voucher nước Mây Tím + Pack thẻ Pokémon',
     };
   }
   if (/pokémon|pokemon/i.test(name)) {
     return {
       type: 'single',
-      images: ['/landing/img/pokemon.webp'],
+      images: ['/landing/img/prizes/pokemon.webp'],
       alt: 'Pack thẻ Pokémon',
     };
   }
   if (/mây tím/i.test(name)) {
     return {
       type: 'single',
-      images: ['/landing/img/sp-maytim-v2.webp'],
+      images: ['/landing/img/sponsors/sp-maytim-v2.webp'],
       alt: 'Voucher nước Mây Tím',
     };
   }
   return {
     type: 'single',
-    images: ['/landing/img/pass.webp'],
+    images: ['/landing/img/prizes/pass.webp'],
     alt: name || 'Phần thưởng',
   };
 }
@@ -708,7 +708,7 @@ function LegacyLuckyWheel() {
       className="relative h-dvh overflow-hidden px-4 py-3 sm:px-6 sm:py-4 lg:px-6 lg:py-4"
       style={{
         background:
-          'linear-gradient(180deg, rgba(9, 33, 30, 0.58) 0%, rgba(9, 33, 30, 0.72) 55%, rgba(7, 24, 21, 0.9) 100%), url(/landing/img/bg-ext.webp) center top / cover no-repeat, #0b2724',
+          'linear-gradient(180deg, rgba(9, 33, 30, 0.58) 0%, rgba(9, 33, 30, 0.72) 55%, rgba(7, 24, 21, 0.9) 100%), url(/landing/img/landing/bg-ext.webp) center top / cover no-repeat, #0b2724',
       }}
     >
       <style>{`
@@ -1347,7 +1347,7 @@ function LegacyLuckyWheel() {
                             />
 
                             <image
-                              href="/landing/img/bg-card.webp"
+                              href="/landing/img/landing/bg-card.webp"
                               x="0"
                               y="0"
                               width="500"
@@ -1452,7 +1452,7 @@ function LegacyLuckyWheel() {
 
                         {/* Viền tròn Cá Koi & Hoa Sen (WebP tĩnh tách nền) */}
                         <img
-                          src="/landing/img/wheel-rim.webp"
+                          src="/landing/img/wheel/wheel-rim.webp"
                           alt=""
                           aria-hidden="true"
                           className="pointer-events-none absolute inset-0 z-10 h-full w-full select-none object-contain drop-shadow-[0_16px_36px_rgba(0,0,0,0.65)]"
@@ -1461,7 +1461,7 @@ function LegacyLuckyWheel() {
                         {/* Ấn triện sơn mài trung tâm */}
                         <div className="absolute top-1/2 left-1/2 z-20 flex h-[13.5%] w-[13.5%] -translate-x-1/2 -translate-y-1/2 items-center justify-center">
                           <img
-                            src="/landing/img/wheel-hub.webp"
+                            src="/landing/img/wheel/wheel-hub.webp"
                             alt=""
                             aria-hidden="true"
                             className="pointer-events-none h-full w-full select-none object-contain drop-shadow-[0_8px_20px_rgba(0,0,0,0.7)]"
@@ -1488,7 +1488,7 @@ function LegacyLuckyWheel() {
 
                         {/* Mũi tên chỉ bên phải (3 giờ) */}
                         <img
-                          src="/landing/img/wheel-pointer.webp"
+                          src="/landing/img/wheel/wheel-pointer.webp"
                           alt=""
                           aria-hidden="true"
                           className="pointer-events-none absolute top-1/2 -right-6 z-30 w-[96px] -translate-y-1/2 select-none object-contain drop-shadow-[0_6px_14px_rgba(0,0,0,0.85)] xl:-right-8 xl:w-[120px]"
@@ -1617,8 +1617,8 @@ function LegacyLuckyWheel() {
                               className="relative flex h-full flex-col items-center justify-between overflow-hidden rounded-[19px] px-5 py-6 text-center"
                               style={{
                                 background: isJackpot
-                                  ? 'linear-gradient(180deg, rgba(160, 34, 22, 0.72), rgba(14, 49, 44, 0.94)), url(/landing/img/bg-card.webp) center / cover no-repeat, #10322e'
-                                  : 'linear-gradient(180deg, rgba(11, 39, 36, 0.86), rgba(7, 24, 21, 0.94)), url(/landing/img/bg-card.webp) center / cover no-repeat, #0b2724',
+                                  ? 'linear-gradient(180deg, rgba(160, 34, 22, 0.72), rgba(14, 49, 44, 0.94)), url(/landing/img/landing/bg-card.webp) center / cover no-repeat, #10322e'
+                                  : 'linear-gradient(180deg, rgba(11, 39, 36, 0.86), rgba(7, 24, 21, 0.94)), url(/landing/img/landing/bg-card.webp) center / cover no-repeat, #0b2724',
                               }}
                             >
                               <div

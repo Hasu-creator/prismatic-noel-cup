@@ -187,11 +187,13 @@ export default function GachaVideoCutscene({
         }`}
         style={{
           background:
-            rarity === 'legendary'
+            meta.key === 'tier4'
               ? 'radial-gradient(circle, #ffffff 15%, #fff6cc 55%, #ffd24d 100%)'
-              : rarity === 'epic'
+              : meta.key === 'tier3'
                 ? 'radial-gradient(circle, #ffffff 18%, #f5d0fe 60%, #c084fc 100%)'
-                : 'radial-gradient(circle, #ffffff 25%, #e0f2fe 70%, #7dd3fc 100%)',
+                : meta.key === 'tier2'
+                  ? 'radial-gradient(circle, #ffffff 25%, #e0f2fe 70%, #7dd3fc 100%)'
+                  : 'radial-gradient(circle, #ffffff 22%, #d1fae5 65%, #6ee7b7 100%)',
         }}
       />
     </div>

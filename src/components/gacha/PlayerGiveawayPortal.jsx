@@ -323,7 +323,7 @@ export default function PlayerGiveawayPortal({ gachaState, onWinnerCelebrate }) 
                   setFormError('');
                 }}
                 placeholder="1–100"
-                className="w-full rounded-2xl border border-[#6ee7b7]/45 bg-[#04110f] px-4 py-3 text-center font-['Playfair_Display',serif] text-5xl font-extrabold text-[#fffdf7] lining-nums tabular-nums outline-none focus:border-[#e9c27a]"
+                className="w-full rounded-2xl border border-[#6ee7b7]/45 bg-[#04110f] px-4 py-3 text-center font-['Playfair_Display',serif] text-5xl font-extrabold text-[#fffdf7] lining-nums tabular-nums outline-none [appearance:textfield] focus:border-[#e9c27a] [&::-webkit-inner-spin-button]:m-0 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:m-0 [&::-webkit-outer-spin-button]:appearance-none"
               />
 
               {formError && (

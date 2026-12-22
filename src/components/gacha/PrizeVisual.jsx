@@ -1,7 +1,7 @@
 import { getRarityMeta } from '../../utils/gachaGiveaway';
 
 export function PrizeThumbnail({
-  image = '/landing/img/other-gifts.png',
+  image = '/landing/img/prizes/other-gifts.png',
   name = 'Phần quà',
   size = 'md',
   rarity = 'common',
@@ -9,7 +9,7 @@ export function PrizeThumbnail({
   className = '',
 }) {
   const meta = getRarityMeta(rarity);
-  const src = String(image || '/landing/img/other-gifts.png');
+  const src = String(image || '/landing/img/prizes/other-gifts.png');
   const isSvgSymbol = src.startsWith('#');
 
   const sizeClass =
@@ -35,7 +35,7 @@ export function PrizeThumbnail({
 
   return (
     <div
-      className={`flex shrink-0 items-center justify-center overflow-hidden ${frameClass} ${sizeClass} ${className}`}
+      className={`flex shrink-0 items-center justify-center ${frameless ? 'overflow-visible' : 'overflow-hidden'} ${frameClass} ${sizeClass} ${className}`}
       style={
         !frameless && (size === 'xl' || size === '2xl')
           ? { boxShadow: `0 18px 48px rgba(0,0,0,0.45), 0 0 36px ${meta.glowColor.replace(/[\d.]+\)$/, '0.24)')}` }
@@ -57,14 +57,16 @@ export function PrizeThumbnail({
   );
 }
 
-export function RarityBadge({ rarity = 'common', className = '' }) {
+export function RarityBadge({ rarity = 'tier1', className = '' }) {
   const meta = getRarityMeta(rarity);
   const dotColor =
-    rarity === 'legendary'
+    meta.key === 'tier4'
       ? '#f3cb72'
-      : rarity === 'epic'
+      : meta.key === 'tier3'
         ? '#c79cf7'
-        : '#8bd0ec';
+        : meta.key === 'tier2'
+          ? '#7dd3fc'
+          : '#6ee7b7';
 
   return (
     <span

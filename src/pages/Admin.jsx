@@ -217,7 +217,7 @@ export default function Admin() {
           }}
         />
         <img
-          src="/landing/img/bg-ext.webp"
+          src="/landing/img/landing/bg-ext.webp"
           alt=""
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-[0.12] mix-blend-luminosity"
@@ -368,7 +368,7 @@ export default function Admin() {
             }}
           />
           <img
-            src="/landing/img/bg-card.webp"
+            src="/landing/img/landing/bg-card.webp"
             alt=""
             aria-hidden="true"
             className={`pointer-events-none absolute inset-0 h-full w-full object-cover mix-blend-screen transition-all duration-700 ${
@@ -411,7 +411,7 @@ export default function Admin() {
                 }`}
               />
               <img
-                src="/landing/img/wheel-rim.webp"
+                src="/landing/img/wheel/wheel-rim.webp"
                 alt=""
                 aria-hidden="true"
                 className={`relative h-full w-full object-contain transition-transform duration-700 ease-out ${
@@ -419,7 +419,7 @@ export default function Admin() {
                 }`}
               />
               <img
-                src="/landing/img/wheel-hub.webp"
+                src="/landing/img/wheel/wheel-hub.webp"
                 alt=""
                 aria-hidden="true"
                 className="absolute h-[42%] w-[42%] object-contain"
@@ -477,7 +477,7 @@ export default function Admin() {
             }}
           />
           <img
-            src="/landing/img/bg-ext.webp"
+            src="/landing/img/landing/bg-ext.webp"
             alt=""
             aria-hidden="true"
             className={`pointer-events-none absolute inset-0 h-full w-full object-cover mix-blend-screen transition-all duration-700 ${

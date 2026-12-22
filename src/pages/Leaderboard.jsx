@@ -46,7 +46,7 @@ import {
 
 const CRITICAL_LB_IMAGES = [
   ...new Set([
-    '/landing/img/leaderboard/nh_n_n_s_n_kh_u_xo_nh_n_v_t.jpeg',
+    '/landing/img/leaderboard/arena-stage-bg.jpeg',
     '/landing/img/leaderboard/yunara-birds-cutout.png',
     '/landing/img/leaderboard/1st.png',
     '/landing/img/leaderboard/2nd.png',
@@ -2818,7 +2818,7 @@ export default function Leaderboard() {
 
       {/* Stage Backdrop: Bright TFT Gufeng Lantern Festival + Vignette + Warm Glow */}
       <div className="lb-bg" aria-hidden="true">
-        <img className="lb-bg-arena" src="/landing/img/leaderboard/nh_n_n_s_n_kh_u_xo_nh_n_v_t.jpeg" alt="" />
+        <img className="lb-bg-arena" src="/landing/img/leaderboard/arena-stage-bg.jpeg" alt="" />
         <div className="lb-bg-v" />
         <div className="lb-bg-h" />
         <div className="lb-bg-glow" />

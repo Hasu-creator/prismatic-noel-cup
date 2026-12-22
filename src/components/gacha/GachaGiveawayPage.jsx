@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowLeft,
+  Gift,
   Lock,
   LockOpen,
   RotateCcw,
@@ -25,12 +26,15 @@ import {
   createResetGachaState,
   evaluateStage2Roll,
   generateRandomStage2Guesses,
+  getEffectiveRarityRates,
   getNextStage1Player,
   getRarityMeta,
   getSortedPlayers,
   getStage2EligiblePlayers,
   getTotalPrizeSlots,
   getTotalRemainingPrizes,
+  getTotalRollsGranted,
+  normalizeRarity,
   pickDefaultNextStage2Prize,
   prepareNextStage2Round,
   RARITY_ORDER,
@@ -38,13 +42,12 @@ import {
   resolveStage2TieBySpotlight,
 } from '../../utils/gachaGiveaway';
 import {
-  playChestCharge,
   playGiveawayWin,
   playRarityReveal,
   playTick,
 } from '../../utils/gachaAudio';
 import { PrizeThumbnail, RarityBadge } from './PrizeVisual';
-import Stage1GachaBanner from './Stage1GachaBanner';
+import Stage1GachaBanner, { Stage1PlayerDock } from './Stage1GachaBanner';
 import Stage2GiveawayStage from './Stage2GiveawayStage';
 import PlayerGiveawayPortal from './PlayerGiveawayPortal';
 import GachaConfigModal from './GachaConfigModal';
@@ -61,7 +64,7 @@ export default function GachaGiveawayPage() {
 
   // Trạng thái hiệu ứng Giai đoạn 1
   const [isDrawingStage1, setIsDrawingStage1] = useState(false);
-  const [drawingRarity, setDrawingRarity] = useState('common');
+  const [drawingRarity, setDrawingRarity] = useState('tier1');
   const [stage1Reveal, setStage1Reveal] = useState(null);
   const [clipMap, setClipMap] = useState({ common: null, epic: null, legendary: null });
   const [activeCutscene, setActiveCutscene] = useState(null);
@@ -80,6 +83,9 @@ export default function GachaGiveawayPage() {
   const [authLoading, setAuthLoading] = useState(false);
   const [showConfigModal, setShowConfigModal] = useState(false);
   const [showResetModal, setShowResetModal] = useState(false);
+  const [showHistoryDrawer, setShowHistoryDrawer] = useState(false);
+  const [showPrizePanel, setShowPrizePanel] = useState(true);
+  const [showPrizeDrawer, setShowPrizeDrawer] = useState(false);
 
   // Refs quản lý Audio, Confetti Canvas & Timers
   const audioCtxRef = useRef(null);
@@ -87,6 +93,7 @@ export default function GachaGiveawayPage() {
   const particlesRef = useRef([]);
   const rafRef = useRef(null);
   const timersRef = useRef([]);
+  const pendingStage1DrawRef = useRef(null);
 
   const registerTimer = useCallback((id) => {
     timersRef.current.push(id);
@@ -123,8 +130,12 @@ export default function GachaGiveawayPage() {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
-    canvas.width = rect.width || window.innerWidth;
-    canvas.height = rect.height || window.innerHeight;
+    const targetW = Math.round(rect.width || window.innerWidth);
+    const targetH = Math.round(rect.height || window.innerHeight);
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+    }
 
     const colors =
       palette && palette.length > 0
@@ -134,7 +145,7 @@ export default function GachaGiveawayPage() {
     for (let b = 0; b < burstCount; b += 1) {
       const originX = canvas.width * (0.18 + Math.random() * 0.64);
       const originY = canvas.height * (0.18 + Math.random() * 0.34);
-      const count = burstCount >= 5 ? 48 : 30;
+      const count = burstCount >= 5 ? 34 : 24;
       for (let i = 0; i < count; i += 1) {
         const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35;
         const speed = 2.5 + Math.random() * 6.5;
@@ -164,14 +175,21 @@ export default function GachaGiveawayPage() {
       const ctx = c.getContext('2d');
       ctx.clearRect(0, 0, c.width, c.height);
 
-      particlesRef.current = particlesRef.current.filter((p) => p.alpha > 0.02);
-      particlesRef.current.forEach((p) => {
+      const list = particlesRef.current;
+      for (let i = list.length - 1; i >= 0; i -= 1) {
+        const p = list[i];
         p.x += p.vx;
         p.y += p.vy;
         p.vy += 0.13;
         p.vx *= 0.985;
         p.rot += p.vRot;
         p.alpha -= p.decay;
+
+        if (p.alpha <= 0.02) {
+          list[i] = list[list.length - 1];
+          list.pop();
+          continue;
+        }
 
         ctx.save();
         ctx.translate(p.x, p.y);
@@ -186,9 +204,9 @@ export default function GachaGiveawayPage() {
           ctx.fill();
         }
         ctx.restore();
-      });
+      }
 
-      if (particlesRef.current.length > 0) {
+      if (list.length > 0) {
         rafRef.current = requestAnimationFrame(step);
       } else {
         ctx.clearRect(0, 0, c.width, c.height);
@@ -217,16 +235,80 @@ export default function GachaGiveawayPage() {
 
   const totalRemaining = getTotalRemainingPrizes(prizes);
   const totalSlots = getTotalPrizeSlots(prizes);
+  const totalRollsGranted = getTotalRollsGranted(players);
   const groupedPrizes = useMemo(() => {
     return RARITY_ORDER.map((rarity) => ({
       rarity,
       meta: getRarityMeta(rarity),
-      items: prizes.filter((p) => p.rarity === rarity),
+      items: prizes.filter((p) => normalizeRarity(p.rarity) === rarity),
       remaining: prizes
-        .filter((p) => p.rarity === rarity)
+        .filter((p) => normalizeRarity(p.rarity) === rarity)
         .reduce((sum, p) => sum + Math.max(0, Number(p.remaining) || 0), 0),
     }));
   }, [prizes]);
+  const effectiveRates = useMemo(
+    () => getEffectiveRarityRates(prizes, gachaState?.rarityRates),
+    [prizes, gachaState?.rarityRates]
+  );
+
+  // Hoạt ảnh cập nhật Kho quà ngay khi rương mở (trước khi bấm "Lượt tiếp")
+  const [prizeFx, setPrizeFx] = useState(null);
+  const prevPrizeSnapRef = useRef(null);
+  const prizeFxTimerRef = useRef(null);
+  const prizeFxSeqRef = useRef(0);
+
+  useEffect(() => {
+    return () => {
+      if (prizeFxTimerRef.current) clearTimeout(prizeFxTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!Array.isArray(prizes) || prizes.length === 0) return;
+    const nextById = {};
+    prizes.forEach((p) => {
+      nextById[p.id] = Math.max(0, Number(p.remaining) || 0);
+    });
+    const nextRates = { ...effectiveRates };
+    const prev = prevPrizeSnapRef.current;
+    prevPrizeSnapRef.current = { byId: nextById, rates: nextRates, total: totalRemaining };
+    if (!prev) return;
+
+    const hitPrizeIds = {};
+    const hitRaritySet = new Set();
+    let totalDelta = 0;
+
+    prizes.forEach((p) => {
+      if (prev.byId[p.id] === undefined) return;
+      const diff = prev.byId[p.id] - nextById[p.id];
+      if (diff > 0) {
+        hitPrizeIds[p.id] = diff;
+        hitRaritySet.add(normalizeRarity(p.rarity));
+        totalDelta += diff;
+      }
+    });
+
+    if (totalDelta <= 0) return;
+
+    const changedRateRarities = RARITY_ORDER.filter(
+      (r) => (prev.rates?.[r] ?? 0) !== (nextRates?.[r] ?? 0)
+    );
+
+    prizeFxSeqRef.current += 1;
+    setPrizeFx({
+      seq: prizeFxSeqRef.current,
+      hitPrizeIds,
+      hitRarities: Array.from(hitRaritySet),
+      changedRateRarities,
+      totalDelta,
+    });
+
+    if (prizeFxTimerRef.current) clearTimeout(prizeFxTimerRef.current);
+    prizeFxTimerRef.current = setTimeout(() => {
+      setPrizeFx(null);
+      prizeFxTimerRef.current = null;
+    }, 1650);
+  }, [prizes, effectiveRates, totalRemaining]);
 
   const persistGachaState = useCallback(
     async (nextGachaState) => {
@@ -249,6 +331,7 @@ export default function GachaGiveawayPage() {
     if (!isAdmin) return;
     setActionError('');
     setStage1Reveal(null);
+    pendingStage1DrawRef.current = null;
     let nextPrizeId = gachaState.stage2?.selectedPrizeId;
     const stillHas = gachaState.prizes?.some(
       (p) => p.id === nextPrizeId && (Number(p.remaining) || 0) > 0
@@ -271,16 +354,19 @@ export default function GachaGiveawayPage() {
     async (drawResult) => {
       const pickedRarity = drawResult.entry.rarity;
       try {
-        await persistGachaState(drawResult.nextGachaState);
+        // Đặt revealResult TRƯỚC khi lưu Firebase để tránh snapshot mới về sớm làm Tinh Bàn giật 2 lần
         setStage1Reveal(drawResult.entry);
+        await persistGachaState(drawResult.nextGachaState);
         const meta = getRarityMeta(pickedRarity);
         if (soundEnabled) {
           playRarityReveal(audioCtxRef, pickedRarity);
         }
-        if (pickedRarity === 'legendary') {
+        if (meta.key === 'tier4') {
           launchConfetti(6, meta.confettiPalette);
           registerTimer(setTimeout(() => launchConfetti(4, meta.confettiPalette), 420));
-        } else if (pickedRarity === 'epic') {
+        } else if (meta.key === 'tier3') {
+          launchConfetti(4, meta.confettiPalette);
+        } else if (meta.key === 'tier2') {
           launchConfetti(3, meta.confettiPalette);
         } else {
           launchConfetti(2, meta.confettiPalette);
@@ -292,44 +378,39 @@ export default function GachaGiveawayPage() {
     [persistGachaState, soundEnabled, launchConfetti, registerTimer]
   );
 
-  const runBuiltInStage1Chest = useCallback(
-    (drawResult) => {
-      const pickedRarity = drawResult.entry.rarity;
-      setIsDrawingStage1(true);
-      setDrawingRarity('common');
+  const runBuiltInStage1Chest = useCallback((drawResult) => {
+    const pickedRarity = normalizeRarity(drawResult.entry.rarity);
+    pendingStage1DrawRef.current = drawResult;
+    setDrawingRarity(pickedRarity);
+    setIsDrawingStage1(true);
+  }, []);
 
-      if (soundEnabled) {
-        playChestCharge(audioCtxRef, pickedRarity);
-        [150, 320, 520, 740, 980, 1220, 1460].forEach((ms, idx) => {
-          registerTimer(
-            setTimeout(() => {
-              playTick(audioCtxRef, 360 + idx * 75, 0.05, 0.045);
-            }, ms)
-          );
-        });
-      }
+  const handleStage1ChestRevealReady = useCallback(() => {
+    const pending = pendingStage1DrawRef.current;
+    pendingStage1DrawRef.current = null;
+    if (!pending) return;
+    completeStage1Reveal(pending);
+  }, [completeStage1Reveal]);
 
-      // Nhá màu tăng dần để tạo cảm giác hồi hộp kiểu TFT
-      if (pickedRarity === 'epic' || pickedRarity === 'legendary') {
-        registerTimer(setTimeout(() => setDrawingRarity('epic'), 780));
-      }
-      if (pickedRarity === 'legendary') {
-        registerTimer(setTimeout(() => setDrawingRarity('legendary'), 1320));
-      }
-
-      registerTimer(
-        setTimeout(() => {
-          completeStage1Reveal(drawResult);
-        }, 1780)
-      );
-    },
-    [soundEnabled, registerTimer, completeStage1Reveal]
-  );
+  const handleSelectStage1Player = async (playerId) => {
+    if (!isAdmin || !gachaState || isDrawingStage1 || activeCutscene) return;
+    setActionError('');
+    setStage1Reveal(null);
+    pendingStage1DrawRef.current = null;
+    await persistGachaState({
+      ...gachaState,
+      stage1: {
+        ...(gachaState.stage1 || {}),
+        activePlayerId: String(playerId),
+      },
+    });
+  };
 
   const handleStage1Draw = () => {
     if (!isAdmin || !gachaState || isDrawingStage1 || activeCutscene) return;
     setActionError('');
     setStage1Reveal(null);
+    pendingStage1DrawRef.current = null;
 
     const drawResult = resolveStage1Draw(gachaState);
     if (!drawResult.ok) {
@@ -337,8 +418,8 @@ export default function GachaGiveawayPage() {
       return;
     }
 
-    const pickedRarity = drawResult.entry.rarity;
-    const clipSrc = clipMap[pickedRarity];
+    const pickedMeta = getRarityMeta(drawResult.entry.rarity);
+    const clipSrc = clipMap[pickedMeta.mediaKey] || clipMap[pickedMeta.key];
     if (clipSrc) {
       setIsDrawingStage1(true);
       setActiveCutscene({ src: clipSrc, drawResult });
@@ -680,6 +761,7 @@ export default function GachaGiveawayPage() {
   const handleConfirmReset = async (restoreDefaults = false) => {
     if (!isAdmin || !gachaState) return;
     clearAllTimers();
+    pendingStage1DrawRef.current = null;
     setIsDrawingStage1(false);
     setIsRollingNumber(false);
     setIsSpotlightRunning(false);
@@ -726,14 +808,305 @@ export default function GachaGiveawayPage() {
 
   const stage1NextPlayer = getNextStage1Player(players, gachaState?.stage1);
 
+  const tierGroups = groupedPrizes.filter(({ items }) => items.length > 0);
+  const TIER_STYLES = {
+    tier4: {
+      pillLabel: 'T4',
+      subLabel: 'Cực Hiếm',
+      dot: '#ffd97d',
+      rgb: '255, 217, 125',
+      labelClass: 'text-[#ffeba8]',
+      barColor: 'linear-gradient(90deg, #ffe9a8 0%, #e5a93b 100%)',
+      rateClass: 'text-[#ffeba8] [text-shadow:0_2px_6px_rgba(0,0,0,0.98),0_0_16px_rgba(255,214,102,0.48)]',
+    },
+    tier3: {
+      pillLabel: 'T3',
+      subLabel: 'Hiếm',
+      dot: '#c79cf7',
+      rgb: '199, 156, 247',
+      labelClass: 'text-[#eddfff]',
+      barColor: 'linear-gradient(90deg, #e7c5ff 0%, #a855f7 100%)',
+      rateClass: 'text-[#efe2ff] [text-shadow:0_2px_6px_rgba(0,0,0,0.98),0_0_16px_rgba(192,132,252,0.48)]',
+    },
+    tier2: {
+      pillLabel: 'T2',
+      subLabel: 'Khá',
+      dot: '#7dd3fc',
+      rgb: '125, 211, 252',
+      labelClass: 'text-[#c9eeff]',
+      barColor: 'linear-gradient(90deg, #c9eeff 0%, #38bdf8 100%)',
+      rateClass: 'text-[#d4f1ff] [text-shadow:0_2px_6px_rgba(0,0,0,0.98),0_0_16px_rgba(56,189,248,0.45)]',
+    },
+    tier1: {
+      pillLabel: 'T1',
+      subLabel: 'Thường',
+      dot: '#6ee7b7',
+      rgb: '110, 231, 183',
+      labelClass: 'text-[#baf7dc]',
+      barColor: 'linear-gradient(90deg, #baf7dc 0%, #34d399 100%)',
+      rateClass: 'text-[#c4fae2] [text-shadow:0_2px_6px_rgba(0,0,0,0.98),0_0_16px_rgba(52,211,153,0.42)]',
+    },
+  };
+
+  const renderPrizeListBody = () => (
+    <div className="tyhb-hide-scrollbar min-h-0 flex-1 space-y-2.5 overflow-y-auto pr-2 2xl:space-y-4 [@media(min-height:840px)]:space-y-3.5">
+      {tierGroups.map(({ rarity, meta, items, remaining }) => {
+        const tierStyle = TIER_STYLES[rarity] || TIER_STYLES.tier1;
+        const tierEmpty = remaining <= 0;
+        const tierRate = effectiveRates[rarity] ?? 0;
+        const tierHit = Boolean(prizeFx?.hitRarities?.includes(rarity));
+        const rateChanged = Boolean(prizeFx?.changedRateRarities?.includes(rarity));
+
+        return (
+          <section key={rarity} className={tierEmpty && !tierHit ? 'opacity-58' : ''}>
+            {/* Đầu mục Tier thoáng không đóng hộp: chấm ngọc + nhãn trái, % lớn đậm nét phải, vạch tỉ lệ rõ */}
+            <div className="flex items-baseline justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-1.5 2xl:gap-2">
+                <span className="relative flex h-2 w-2 shrink-0 items-center justify-center 2xl:h-2.5 2xl:w-2.5">
+                  {tierHit && (
+                    <span
+                      key={`ping-${prizeFx.seq}-${rarity}`}
+                      aria-hidden="true"
+                      className="tyhb-tier-dot-ping pointer-events-none absolute inset-0 rounded-full"
+                      style={{
+                        border: `1.5px solid ${tierStyle.dot}`,
+                        boxShadow: `0 0 12px ${tierStyle.dot}`,
+                      }}
+                    />
+                  )}
+                  <span
+                    aria-hidden="true"
+                    className="h-full w-full rounded-full"
+                    style={{
+                      backgroundColor: tierEmpty ? 'rgba(255,255,255,0.34)' : tierStyle.dot,
+                      boxShadow: tierEmpty ? 'none' : `0 0 10px ${tierStyle.dot}`,
+                    }}
+                  />
+                </span>
+                <span
+                  className={`tyhb-prize-stroke text-[11px] font-bold tracking-[0.12em] uppercase 2xl:text-[13px] ${
+                    tierEmpty ? 'text-white/50' : tierStyle.labelClass
+                  }`}
+                >
+                  {tierStyle.pillLabel}
+                </span>
+                <span
+                  className={`tyhb-prize-stroke hidden truncate text-[10px] font-medium tracking-[0.06em] uppercase 2xl:inline 2xl:text-[11.5px] ${
+                    tierEmpty ? 'text-white/38' : 'text-[#f4ebd3]/82'
+                  }`}
+                >
+                  · {tierStyle.subLabel}
+                </span>
+              </div>
+
+              {activeStage === 'stage1' ? (
+                <span
+                  key={rateChanged ? `rate-${prizeFx.seq}-${rarity}` : `rate-${rarity}`}
+                  className={`tyhb-prize-stroke inline-block shrink-0 origin-right font-sans text-[16px] font-extrabold leading-none tracking-tight tabular-nums xl:text-[18px] 2xl:text-[23px] ${
+                    tierEmpty ? 'text-white/45' : tierStyle.rateClass
+                  } ${rateChanged ? 'tyhb-rate-bump' : ''}`}
+                >
+                  {tierRate}%
+                </span>
+              ) : (
+                <span
+                  key={tierHit ? `rem-${prizeFx.seq}-${rarity}` : `rem-${rarity}`}
+                  className={`tyhb-prize-stroke inline-block shrink-0 origin-right text-[12px] font-bold leading-none tabular-nums 2xl:text-[15px] ${
+                    tierEmpty ? 'text-white/45' : tierStyle.rateClass
+                  } ${tierHit ? 'tyhb-rate-bump' : ''}`}
+                >
+                  còn {remaining}
+                </span>
+              )}
+            </div>
+
+            {/* Thanh tỉ lệ rõ nét thay cho khung hộp (GPU scaleX) */}
+            <div className="relative mt-1 mb-1 h-[3px] w-full overflow-hidden rounded-full bg-white/18 shadow-[inset_0_1px_2px_rgba(0,0,0,0.6)] 2xl:mt-1.5 2xl:mb-2 2xl:h-[3.5px]">
+              <div
+                className="h-full w-full origin-left rounded-full transition-transform duration-500"
+                style={{
+                  transform: `scaleX(${
+                    activeStage === 'stage1'
+                      ? Math.max(tierEmpty ? 0 : 0.05, Math.min(1, (Number(tierRate) || 0) / 100))
+                      : tierEmpty
+                        ? 0
+                        : 1
+                  })`,
+                  willChange: 'transform',
+                  background: tierEmpty ? 'rgba(255,255,255,0.2)' : tierStyle.barColor,
+                  boxShadow: tierEmpty ? 'none' : `0 0 8px ${tierStyle.dot}80`,
+                }}
+              />
+              {(tierHit || rateChanged) && (
+                <span
+                  key={`bar-${prizeFx.seq}-${rarity}`}
+                  aria-hidden="true"
+                  className="tyhb-bar-shimmer pointer-events-none absolute inset-y-0 left-0 w-1/2"
+                  style={{
+                    background: `linear-gradient(90deg, transparent, rgba(255,255,255,0.92), ${tierStyle.dot}, transparent)`,
+                  }}
+                />
+              )}
+            </div>
+
+            {/* Danh sách món quà không khung — tách nền rõ nhưng vẫn nhẹ hơn % */}
+            <div className="space-y-0.5 pl-1 2xl:space-y-1.5 2xl:pl-1.5">
+              {items.map((prize) => {
+                const outOfStock = (Number(prize.remaining) || 0) <= 0;
+                const hitDelta = prizeFx?.hitPrizeIds?.[prize.id] || 0;
+                const isHit = hitDelta > 0;
+                const isSelectedForS2 =
+                  activeStage === 'stage2' &&
+                  gachaState?.stage2?.selectedPrizeId === prize.id &&
+                  !outOfStock;
+
+                return (
+                  <button
+                    key={prize.id}
+                    type="button"
+                    disabled={!isAdmin || activeStage !== 'stage2' || outOfStock || isRollingNumber}
+                    onClick={() => {
+                      handleSelectStage2Prize(prize.id);
+                      setShowPrizeDrawer(false);
+                    }}
+                    title={`${meta.label} · ${prize.name} (còn ${prize.remaining}/${prize.total})`}
+                    className={`relative flex w-full items-center gap-2 overflow-visible rounded-lg px-1 py-[2.5px] text-left transition 2xl:gap-2.5 2xl:px-1.5 2xl:py-1 [@media(min-height:840px)]:py-1 ${
+                      isSelectedForS2
+                        ? 'bg-[#e9c27a]/22 ring-1 ring-[#e9c27a]/75 shadow-[0_0_14px_rgba(233,194,122,0.22)]'
+                        : outOfStock && !isHit
+                          ? 'opacity-62'
+                          : isAdmin && activeStage === 'stage2'
+                            ? 'cursor-pointer hover:bg-white/[0.08]'
+                            : 'cursor-default'
+                    }`}
+                  >
+                    {isHit && (
+                      <>
+                        <span
+                          key={`glow-${prizeFx.seq}-${prize.id}`}
+                          aria-hidden="true"
+                          className="tyhb-prize-row-glow pointer-events-none absolute -inset-x-1 inset-y-0 rounded-lg"
+                          style={{
+                            background: `rgba(${tierStyle.rgb}, 0.24)`,
+                            boxShadow: `0 0 18px rgba(${tierStyle.rgb}, 0.42), inset 0 0 0 1px rgba(${tierStyle.rgb}, 0.78)`,
+                            willChange: 'opacity',
+                          }}
+                        />
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute -inset-x-1 inset-y-0 overflow-hidden rounded-lg"
+                        >
+                          <span
+                            key={`sweep-${prizeFx.seq}-${prize.id}`}
+                            className="tyhb-prize-row-sweep absolute inset-y-0 left-0 w-3/4"
+                            style={{
+                              background: `linear-gradient(90deg, transparent 0%, rgba(${tierStyle.rgb}, 0.42) 38%, rgba(255,255,255,0.72) 52%, rgba(${tierStyle.rgb}, 0.34) 68%, transparent 100%)`,
+                            }}
+                          />
+                        </span>
+                      </>
+                    )}
+
+                    <span
+                      key={isHit ? `thumb-${prizeFx.seq}-${prize.id}` : `thumb-${prize.id}`}
+                      className={`relative z-10 shrink-0 ${isHit ? 'tyhb-thumb-pop' : ''}`}
+                      style={isHit ? { '--tier-dot': tierStyle.dot } : undefined}
+                    >
+                      <PrizeThumbnail
+                        image={prize.image}
+                        name={prize.name}
+                        rarity={prize.rarity}
+                        size="xs"
+                        frameless
+                        className="!h-6 !w-6 shrink-0 rounded-md bg-black/32 p-[2px] 2xl:!h-9 2xl:!w-9 [@media(min-height:840px)]:!h-7 [@media(min-height:840px)]:!w-7"
+                      />
+                    </span>
+
+                    <p
+                      className={`tyhb-prize-stroke relative z-10 min-w-0 flex-1 truncate text-[11px] font-medium leading-tight xl:text-[11.5px] 2xl:line-clamp-2 2xl:whitespace-normal 2xl:text-[13.5px] 2xl:leading-snug [@media(min-height:840px)]:line-clamp-2 [@media(min-height:840px)]:whitespace-normal ${
+                        isHit
+                          ? 'text-white'
+                          : outOfStock
+                            ? 'text-[#cbd5d1]/62 line-through'
+                            : 'text-[#f5eedc]/92'
+                      }`}
+                    >
+                      {prize.name}
+                    </p>
+
+                    <span className="relative z-10 shrink-0">
+                      {isHit && (
+                        <span
+                          key={`minus-${prizeFx.seq}-${prize.id}`}
+                          aria-hidden="true"
+                          className="tyhb-float-minus pointer-events-none absolute -top-1 right-0 z-20 text-[11px] font-extrabold whitespace-nowrap tabular-nums [text-shadow:0_2px_6px_rgba(0,0,0,0.95)] 2xl:text-[13px]"
+                          style={{ color: tierStyle.dot }}
+                        >
+                          -{hitDelta}
+                        </span>
+                      )}
+                      <span
+                        key={isHit ? `qty-${prizeFx.seq}-${prize.id}` : `qty-${prize.id}`}
+                        className={`inline-block rounded border px-1 py-[0.5px] text-[9.5px] font-semibold tabular-nums [text-shadow:0_1px_3px_rgba(0,0,0,0.95)] 2xl:px-1.5 2xl:text-[11px] ${
+                          isHit
+                            ? 'tyhb-qty-flip border-[#fff3c4] bg-[#041b18]/92 text-white'
+                            : outOfStock
+                              ? 'border-white/10 bg-black/45 text-white/45'
+                              : 'border-[#f0cf82]/30 bg-[#021012]/58 text-[#f6dc96]/90'
+                        }`}
+                        style={
+                          isHit
+                            ? {
+                                borderColor: tierStyle.dot,
+                                boxShadow: `0 0 14px rgba(${tierStyle.rgb}, 0.78)`,
+                              }
+                            : undefined
+                        }
+                      >
+                        ×{prize.remaining}
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        );
+      })}
+    </div>
+  );
+
   return (
-    <section
-      className="relative flex min-h-dvh flex-col overflow-x-hidden px-3 py-2 sm:px-5 sm:py-2.5 lg:h-dvh lg:overflow-hidden"
-      style={{
-        background:
-          'linear-gradient(180deg, rgba(4, 15, 14, 0.86) 0%, rgba(5, 18, 16, 0.92) 55%, rgba(3, 11, 10, 0.98) 100%), url(/landing/img/bg-ext.webp) center top / cover no-repeat, #040f0e',
-      }}
-    >
+    <section className="relative flex min-h-dvh flex-col overflow-x-hidden bg-[#061f22] px-3 py-2 sm:px-6 sm:py-2.5 lg:h-dvh lg:overflow-hidden">
+      {/* Nền hồ sen đêm trăng sạch (đã bỏ đài sen giữa hồ, cây đèn lồng cạnh Morgana, rương và cá koi tĩnh) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-0"
+        style={{
+          background:
+            'url(/landing/img/gacha/stage-bg-moonlit-lotus.png) center center / cover no-repeat, #061f22',
+        }}
+      />
+      {/* Lớp phủ sương tối rất mảnh hai mép trái/phải và trên/dưới để Kho quà & Thứ tự mở nổi tự nhiên không cần đóng khung */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-0"
+        style={{
+          background:
+            'linear-gradient(90deg, rgba(4, 20, 22, 0.52) 0%, rgba(4, 20, 22, 0.28) 18%, rgba(4, 20, 22, 0) 32%, rgba(4, 20, 22, 0) 74%, rgba(4, 20, 22, 0.28) 100%), linear-gradient(180deg, rgba(4, 22, 24, 0.34) 0%, rgba(4, 22, 24, 0) 14%, rgba(4, 22, 24, 0) 80%, rgba(3, 16, 18, 0.32) 100%)',
+        }}
+      />
+      {/* Lớp sương ngọc tỏa hình elip êm phía sau Kho quà (không viền/không mảng đen dọc) */}
+      {showPrizePanel && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed -top-16 -left-24 z-0 hidden h-[680px] w-[440px] lg:block xl:h-[700px] xl:w-[460px] 2xl:h-[940px] 2xl:w-[580px]"
+          style={{
+            background:
+              'radial-gradient(ellipse at 44% 46%, rgba(4, 24, 28, 0.64) 0%, rgba(4, 24, 28, 0.40) 42%, rgba(4, 24, 28, 0.12) 68%, transparent 86%)',
+          }}
+        />
+      )}
       <style>{`
         @keyframes gachaChestShake {
           0%, 100% { transform: translate(0, 0) scale(1); }
@@ -795,7 +1168,22 @@ export default function GachaGiveawayPage() {
           0% { opacity: 1; }
           100% { opacity: 0; }
         }
+        @keyframes gachaChestFloat {
+          0%, 100% { transform: translateY(0px); }
+          50% { transform: translateY(-7px); }
+        }
+        @keyframes gachaRipplePulse {
+          0%, 100% { transform: translate(-50%, 0) scaleX(0.95) scaleY(0.92); opacity: 0.6; }
+          50% { transform: translate(-50%, 0) scaleX(1.06) scaleY(1.04); opacity: 0.95; }
+        }
+        @keyframes gachaDrawerIn {
+          0% { transform: translateX(100%); opacity: 0.6; }
+          100% { transform: translateX(0); opacity: 1; }
+        }
         .gacha-chest-shake { animation: gachaChestShake 0.45s ease-in-out infinite; }
+        .gacha-chest-float { animation: gachaChestFloat 3.6s ease-in-out infinite; }
+        .gacha-ripple-pulse { animation: gachaRipplePulse 2.8s ease-in-out infinite; }
+        .gacha-drawer-in { animation: gachaDrawerIn 0.28s cubic-bezier(0.2, 0.9, 0.25, 1) both; }
         .gacha-reveal-pop { animation: gachaRevealPop 0.42s cubic-bezier(0.2, 0.9, 0.25, 1) both; }
         .gacha-legendary-pop { animation: gachaLegendaryPop 0.5s cubic-bezier(0.18, 0.92, 0.2, 1) both; }
         .gacha-winner-ultra-glow { animation: gachaWinnerUltraGlow 1.7s ease-in-out infinite; }
@@ -804,13 +1192,68 @@ export default function GachaGiveawayPage() {
         .gacha-mega-radiance { animation: gachaMegaRadiance 1.9s ease-in-out infinite; }
         .gacha-unlock-pulse { animation: gachaUnlockPulse 1.6s ease-in-out infinite; }
         .gacha-flash-fade { animation: gachaFlashFade 0.55s ease-out forwards; }
+        .tyhb-prize-stroke {
+          paint-order: stroke fill;
+          -webkit-text-stroke: 1.8px rgba(2, 16, 19, 0.82);
+          text-shadow: 0 2px 7px rgba(0, 0, 0, 0.9), 0 0 12px rgba(2, 16, 19, 0.72);
+        }
+        @keyframes tyhbPrizeRowSweep {
+          0% { transform: translateX(-115%) skewX(-18deg); opacity: 0; }
+          22% { opacity: 1; }
+          100% { transform: translateX(185%) skewX(-18deg); opacity: 0; }
+        }
+        @keyframes tyhbPrizeRowGlow {
+          0% { opacity: 0; }
+          24% { opacity: 1; }
+          100% { opacity: 0; }
+        }
+        @keyframes tyhbThumbPop {
+          0% { transform: scale(1) rotate(0deg); }
+          35% { transform: scale(1.28) rotate(-5deg); }
+          68% { transform: scale(0.96) rotate(2deg); }
+          100% { transform: scale(1) rotate(0deg); }
+        }
+        @keyframes tyhbQtyFlip {
+          0% { transform: scale(1); }
+          34% { transform: scale(1.36); }
+          66% { transform: scale(0.94); }
+          100% { transform: scale(1); }
+        }
+        @keyframes tyhbFloatMinus {
+          0% { transform: translateY(4px) scale(0.75); opacity: 0; }
+          22% { transform: translateY(-10px) scale(1.15); opacity: 1; }
+          68% { transform: translateY(-18px) scale(1.05); opacity: 1; }
+          100% { transform: translateY(-28px) scale(0.92); opacity: 0; }
+        }
+        @keyframes tyhbTierDotPing {
+          0% { transform: scale(1); opacity: 0.92; }
+          100% { transform: scale(3.4); opacity: 0; }
+        }
+        @keyframes tyhbBarShimmer {
+          0% { transform: translateX(-110%); opacity: 0; }
+          25% { opacity: 1; }
+          100% { transform: translateX(220%); opacity: 0; }
+        }
+        @keyframes tyhbRateBump {
+          0% { transform: scale(1); }
+          38% { transform: scale(1.26); }
+          100% { transform: scale(1); }
+        }
+        .tyhb-prize-row-sweep { animation: tyhbPrizeRowSweep 0.95s cubic-bezier(0.2, 0.85, 0.25, 1) both; }
+        .tyhb-prize-row-glow { animation: tyhbPrizeRowGlow 1.45s ease-out both; }
+        .tyhb-thumb-pop { will-change: transform; animation: tyhbThumbPop 0.75s cubic-bezier(0.18, 1.3, 0.3, 1) both; }
+        .tyhb-qty-flip { animation: tyhbQtyFlip 0.65s cubic-bezier(0.18, 1.3, 0.3, 1) both; }
+        .tyhb-float-minus { animation: tyhbFloatMinus 1.25s cubic-bezier(0.16, 1, 0.3, 1) both; }
+        .tyhb-tier-dot-ping { animation: tyhbTierDotPing 0.9s cubic-bezier(0.16, 1, 0.3, 1) both; }
+        .tyhb-bar-shimmer { animation: tyhbBarShimmer 0.95s ease-out both; }
+        .tyhb-rate-bump { will-change: transform; animation: tyhbRateBump 0.65s cubic-bezier(0.2, 1.3, 0.35, 1) both; }
       `}</style>
 
       <LandingDefs />
       <LanternCanvas
         count={3}
         paused={isDrawingStage1 || isRollingNumber || isSpotlightRunning}
-        opacity={0.22}
+        opacity={0.28}
       />
 
       {/* Canvas pháo giấy / pháo hoa */}
@@ -819,85 +1262,81 @@ export default function GachaGiveawayPage() {
         className="pointer-events-none fixed inset-0 z-[80] h-full w-full"
       />
 
-      <div className="relative z-10 mx-auto flex min-h-0 w-full max-w-[1880px] flex-1 flex-col gap-3">
-        {/* ================= HEADER TỐI GIẢN ================= */}
-        <header className="flex items-center justify-between gap-3 border-b border-[#e9c27a]/15 pb-2.5">
-          {/* Trái: Quay lại & Tên trang */}
-          <div className="flex min-w-0 items-center gap-3">
+      <div className="relative z-10 mx-auto flex min-h-0 w-full max-w-[1880px] flex-1 flex-col gap-2.5 sm:gap-3">
+        {/* ================= HEADER CỔ PHONG (TIÊU ĐỀ LỆCH TRÁI GIỐNG ẢNH MẪU) ================= */}
+        <header className="flex items-center justify-between gap-2 pb-1.5 sm:gap-4 sm:pb-2">
+          {/* Trái: Nút quay lại + | + Tên sự kiện + đường chỉ vàng kéo mờ phải */}
+          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
             <Link
-              to="/"
-              aria-label="Trang chủ"
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#e9c27a]/20 text-[#fbefd2]/80 transition hover:border-[#e9c27a]/60 hover:text-white"
+              to="/admin"
+              aria-label="Trang quản trị"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#e9c27a]/48 bg-[#082b29]/82 text-[#fff4d6] transition hover:border-[#ffe49e] hover:text-white"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
             </Link>
-            <h1 className="truncate font-['Playfair_Display',serif] text-sm font-bold tracking-[0.16em] text-[#fffdf7] sm:text-base">
-              RÚT THĂM
+            <span
+              aria-hidden="true"
+              className="hidden h-4 w-px shrink-0 bg-[#e9c27a]/45 sm:inline-block"
+            />
+            <h1 className="hidden truncate font-['Playfair_Display',serif] text-sm font-bold tracking-[0.16em] text-[#fff1c9] uppercase [text-shadow:0_2px_12px_rgba(0,0,0,0.75),0_0_18px_rgba(233,194,122,0.3)] sm:block sm:text-base xl:text-lg">
+              Thịnh Yến Hợp Bích
             </h1>
-            <span className="hidden text-xs text-[#e9c27a]/65 tabular-nums sm:inline">
-              {totalRemaining}/{totalSlots}
-            </span>
+            <span
+              aria-hidden="true"
+              className="hidden h-px w-24 shrink-0 bg-gradient-to-r from-[#e9c27a]/65 to-transparent md:inline-block lg:w-40"
+            />
           </div>
 
-          {/* Giữa: Tab chuyển Giai đoạn */}
-          <div className="flex items-center gap-5">
+          {/* Phải: Lịch sử + Loa + BTC (+ nút mở lại Kho quà khi thu gọn trên desktop hoặc trên mobile) */}
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            {!showPrizePanel && (
+              <button
+                type="button"
+                onClick={() => setShowPrizePanel(true)}
+                className="hidden h-8 cursor-pointer items-center gap-1.5 rounded-full border border-[#e9c27a]/48 bg-[#082b29]/82 px-3 text-xs font-semibold text-[#fff4d6] transition hover:border-[#ffe49e] hover:text-white lg:inline-flex"
+                aria-pressed={showPrizePanel}
+                title="Mở Kho quà"
+              >
+                <Gift className="h-3.5 w-3.5 text-[#ffe69a]" />
+                <span className="font-['Playfair_Display',serif] tracking-[0.06em]">Kho quà</span>
+                <span className="font-sans text-[11px] font-bold text-[#ffe69a] tabular-nums">
+                  {totalRemaining}
+                </span>
+              </button>
+            )}
             <button
               type="button"
-              disabled={!isAdmin || isDrawingStage1 || isRollingNumber || isSpotlightRunning}
-              onClick={() => handleSwitchStage('stage1')}
-              className={`relative cursor-pointer py-1.5 text-xs font-bold tracking-[0.18em] uppercase transition disabled:cursor-default ${
-                activeStage === 'stage1'
-                  ? 'text-[#fffdf7]'
-                  : 'text-[#fbefd2]/45 hover:text-[#fbefd2]/80'
-              }`}
+              onClick={() => setShowPrizeDrawer(true)}
+              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-[#e9c27a]/48 bg-[#082b29]/82 px-2.5 text-xs font-semibold text-[#fff4d6] transition hover:border-[#ffe49e] hover:text-white lg:hidden"
+              aria-label="Mở Kho quà"
             >
-              GĐ 1
-              <span className="ml-1.5 text-[10.5px] font-medium tabular-nums opacity-70">
-                {stage1History.length}/{players.length}
+              <Gift className="h-3.5 w-3.5 text-[#ffe69a]" />
+              <span className="font-sans text-[11px] font-bold text-[#ffe69a] tabular-nums">
+                {totalRemaining}
               </span>
-              {activeStage === 'stage1' && (
-                <span className="absolute right-0 -bottom-[11px] left-0 h-[2px] bg-[#e9c27a]" />
-              )}
             </button>
-            <button
-              type="button"
-              disabled={!isAdmin || isDrawingStage1 || isRollingNumber || isSpotlightRunning}
-              onClick={() => handleSwitchStage('stage2')}
-              className={`relative cursor-pointer py-1.5 text-xs font-bold tracking-[0.18em] uppercase transition disabled:cursor-default ${
-                activeStage === 'stage2'
-                  ? 'text-[#fffdf7]'
-                  : 'text-[#fbefd2]/45 hover:text-[#fbefd2]/80'
-              }`}
-            >
-              GĐ 2
-              <span className="ml-1.5 text-[10.5px] font-medium tabular-nums opacity-70">
-                {stage2History.length}
-              </span>
-              {activeStage === 'stage2' && (
-                <span className="absolute right-0 -bottom-[11px] left-0 h-[2px] bg-[#e9c27a]" />
-              )}
-            </button>
-          </div>
 
-          {/* Phải: Nút chức năng tối giản */}
-          <div className="flex items-center gap-1.5">
-            <Link
-              to="/bang-diem"
-              className="hidden px-2.5 py-1 text-xs font-medium text-[#fbefd2]/55 transition hover:text-[#fffdf7] xl:inline-flex"
+            <button
+              type="button"
+              onClick={() => setShowHistoryDrawer(true)}
+              className="inline-flex h-8 cursor-pointer items-center gap-2 rounded-full border border-[#e9c27a]/48 bg-[#082b29]/82 px-3 text-xs font-semibold text-[#fff4d6] transition hover:border-[#ffe49e] hover:text-white"
             >
-              Bảng điểm
-            </Link>
+              <span className="font-['Playfair_Display',serif] tracking-[0.06em]">Lịch sử</span>
+              <span className="font-sans text-[11px] font-bold text-[#ffe69a] tabular-nums">
+                {combinedHistory.length}
+              </span>
+            </button>
 
             <button
               type="button"
               onClick={() => setSoundEnabled((prev) => !prev)}
               aria-label={soundEnabled ? 'Tắt âm thanh' : 'Bật âm thanh'}
-              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-[#e9c27a]/20 text-[#fbefd2]/75 transition hover:border-[#e9c27a]/60 hover:text-white"
+              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-[#e9c27a]/38 bg-[#0a2f2a]/76 text-[#fff4d6]/90 transition hover:border-[#ffe49e] hover:text-white"
             >
               {soundEnabled ? (
                 <Volume2 className="h-3.5 w-3.5" />
               ) : (
-                <VolumeX className="h-3.5 w-3.5 opacity-50" />
+                <VolumeX className="h-3.5 w-3.5 opacity-55" />
               )}
             </button>
 
@@ -909,7 +1348,7 @@ export default function GachaGiveawayPage() {
                   disabled={isDrawingStage1 || isRollingNumber || isSpotlightRunning}
                   aria-label="Cấu hình"
                   title="Cấu hình"
-                  className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-[#e9c27a]/25 text-[#fbefd2]/80 transition hover:border-[#e9c27a] hover:text-white disabled:opacity-40"
+                  className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-[#e9c27a]/40 bg-[#0a2f2a]/76 text-[#fff4d6] transition hover:border-[#ffe49e] hover:text-white disabled:opacity-40"
                 >
                   <Settings2 className="h-3.5 w-3.5" />
                 </button>
@@ -919,7 +1358,7 @@ export default function GachaGiveawayPage() {
                   disabled={isDrawingStage1 || isRollingNumber || isSpotlightRunning}
                   aria-label="Đặt lại"
                   title="Đặt lại"
-                  className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-[#d9452b]/35 text-[#ff9f8e] transition hover:border-[#d9452b] hover:text-white disabled:opacity-40"
+                  className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-[#ff7a66]/55 bg-[#4a1611]/78 text-[#ffb2a4] transition hover:border-[#ff8b7a] hover:text-white disabled:opacity-40"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                 </button>
@@ -928,7 +1367,7 @@ export default function GachaGiveawayPage() {
                   onClick={handleLockAdmin}
                   aria-label="Khóa BTC"
                   title="Khóa BTC"
-                  className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-full border border-emerald-400/35 px-2.5 text-[11px] font-semibold text-emerald-300 transition hover:border-emerald-300"
+                  className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-full border border-emerald-300/55 bg-[#0a362e]/78 px-2.5 text-[11px] font-semibold text-emerald-200 transition hover:border-emerald-200"
                 >
                   <LockOpen className="h-3 w-3" />
                   <span className="hidden sm:inline">BTC</span>
@@ -941,7 +1380,7 @@ export default function GachaGiveawayPage() {
                   setAuthError('');
                   setShowAuthModal(true);
                 }}
-                className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-[#e9c27a]/35 px-3 text-[11px] font-semibold text-[#e9c27a] transition hover:border-[#e9c27a]"
+                className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-[#e9c27a]/55 bg-[#0a2f2a]/76 px-3 text-[11px] font-semibold text-[#ffe8ad] transition hover:border-[#ffe49e]"
               >
                 <Lock className="h-3 w-3" />
                 <span>BTC</span>
@@ -952,7 +1391,7 @@ export default function GachaGiveawayPage() {
 
         {/* Thanh thông báo lỗi (nếu có) */}
         {actionError && (
-          <div className="flex items-center justify-between border border-[#ff6b57]/40 bg-[#5c1610]/55 px-4 py-2 text-xs text-[#ffe9b0] rounded-xl">
+          <div className="flex items-center justify-between rounded-xl border border-[#ff6b57]/45 bg-[#5c1610]/70 px-4 py-2 text-xs text-[#ffe9b0] backdrop-blur-sm">
             <span>{actionError}</span>
             <button
               type="button"
@@ -974,204 +1413,262 @@ export default function GachaGiveawayPage() {
           />
         )}
 
-        {/* ================= BỐ CỤC 3 CỘT ================= */}
+        {/* ================= BỐ CỤC: CUỘN THƯ KHO QUÀ (TRÁI) + RƯƠNG TRUNG TÂM + CỘT THỨ TỰ MỞ (PHẢI) ================= */}
         {gachaState && (
-          <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 lg:grid-cols-[260px_minmax(0,1fr)_230px] xl:grid-cols-[310px_minmax(0,1fr)_265px]">
-            {/* CỘT TRÁI: KHO QUÀ — ẢNH LỚN TRỰC QUAN */}
-            <aside className="order-2 flex min-h-0 flex-col overflow-hidden border-t border-[#e9c27a]/12 pt-3 lg:order-1 lg:border-t-0 lg:border-r lg:pt-0 lg:pr-3">
-              <div className="flex items-baseline justify-between pb-2.5">
-                <h2 className="text-[11px] font-bold tracking-[0.22em] text-[#e9c27a]/85 uppercase">
-                  Kho quà
-                </h2>
-                <span className="text-xs font-semibold text-[#fbefd2]/55 tabular-nums">
-                  {totalRemaining}
-                </span>
-              </div>
-
-              <div className="tyhb-hide-scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto pr-0.5">
-                {groupedPrizes.map(({ rarity, meta, items, remaining }) => (
-                  <div key={rarity}>
-                    <div className="mb-2 flex items-center justify-between border-b border-white/8 pb-1">
-                      <RarityBadge rarity={rarity} />
-                      <span className="text-[10.5px] text-white/40 tabular-nums">{remaining}</span>
-                    </div>
-
-                    {items.length === 0 ? null : (
-                      <div className={rarity === 'legendary' ? 'grid grid-cols-1 gap-2.5' : 'grid grid-cols-2 gap-2'}>
-                        {items.map((prize) => {
-                          const outOfStock = (Number(prize.remaining) || 0) <= 0;
-                          const isSelectedForS2 =
-                            activeStage === 'stage2' &&
-                            gachaState.stage2?.selectedPrizeId === prize.id &&
-                            !outOfStock;
-                          const isHeroGroup = rarity === 'legendary';
-
-                          return (
-                            <button
-                              key={prize.id}
-                              type="button"
-                              disabled={!isAdmin || activeStage !== 'stage2' || outOfStock || isRollingNumber}
-                              onClick={() => handleSelectStage2Prize(prize.id)}
-                              className={`group relative flex flex-col items-center rounded-xl border p-2 text-center transition ${
-                                isSelectedForS2
-                                  ? 'border-[#e9c27a] bg-[#e9c27a]/10'
-                                  : outOfStock
-                                    ? 'border-white/5 bg-black/15 opacity-30'
-                                    : isAdmin && activeStage === 'stage2'
-                                      ? 'cursor-pointer border-white/8 bg-[#061816]/50 hover:border-[#e9c27a]/45'
-                                      : 'cursor-default border-white/8 bg-[#061816]/40'
-                              }`}
-                            >
-                              <span
-                                className={`absolute top-1.5 right-2 text-[10px] font-bold tabular-nums ${
-                                  outOfStock ? 'text-white/35' : meta.textClass
-                                }`}
-                              >
-                                ×{prize.remaining}
-                              </span>
-
-                              <PrizeThumbnail
-                                image={prize.image}
-                                name={prize.name}
-                                rarity={prize.rarity}
-                                size="gallery"
-                                frameless
-                                className={isHeroGroup ? 'h-24 sm:h-28' : 'h-20 sm:h-24'}
-                              />
-
-                              <p
-                                className={`mt-1 line-clamp-1 w-full text-[11px] font-medium ${
-                                  outOfStock ? 'line-through text-white/40' : 'text-[#fbefd2]/90'
-                                }`}
-                              >
-                                {prize.name}
-                              </p>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </aside>
-
-            {/* CỘT GIỮA: SÂN KHẤU CHÍNH */}
-            <main className="order-1 flex min-h-[540px] min-w-0 flex-col overflow-hidden lg:order-2 lg:min-h-0">
-              {activeStage === 'stage1' ? (
-                <Stage1GachaBanner
-                  gachaState={gachaState}
-                  isAdmin={isAdmin}
-                  isDrawing={isDrawingStage1}
-                  drawingRarity={drawingRarity}
-                  revealResult={stage1Reveal}
-                  onDraw={handleStage1Draw}
-                  onOpenAdminUnlock={() => {
-                    setAuthError('');
-                    setShowAuthModal(true);
-                  }}
-                  onDismissReveal={() => setStage1Reveal(null)}
-                  onGoToStage2={() => {
-                    if (isAdmin) {
-                      handleSwitchStage('stage2');
-                    } else {
+          <div className="flex min-h-0 flex-1 flex-col gap-2.5 sm:gap-3">
+            <div className="relative flex min-h-0 flex-1 flex-col gap-4 lg:flex-row lg:items-stretch">
+              {/* SÂN KHẤU TRUNG TÂM (Giai đoạn 1 chiếm 100% chiều rộng để rương nằm chính giữa mặt hồ) */}
+              <main className="relative flex min-h-[430px] min-w-0 flex-1 flex-col overflow-visible sm:min-h-[470px] lg:min-h-0">
+                {activeStage === 'stage1' ? (
+                  <Stage1GachaBanner
+                    gachaState={gachaState}
+                    isAdmin={isAdmin}
+                    isDrawing={isDrawingStage1}
+                    drawingRarity={drawingRarity}
+                    revealResult={stage1Reveal}
+                    onDraw={handleStage1Draw}
+                    onChestRevealReady={handleStage1ChestRevealReady}
+                    onSelectPlayer={handleSelectStage1Player}
+                    onOpenAdminUnlock={() => {
                       setAuthError('');
                       setShowAuthModal(true);
-                    }
-                  }}
-                />
-              ) : (
-                <Stage2GiveawayStage
-                  gachaState={gachaState}
-                  isAdmin={isAdmin}
-                  isRollingNumber={isRollingNumber}
-                  rollingDisplayNumber={rollingDisplayNumber}
-                  isSpotlightRunning={isSpotlightRunning}
-                  spotlightPlayerId={spotlightPlayerId}
-                  onSelectPrize={handleSelectStage2Prize}
-                  onToggleInputUnlocked={handleToggleInputUnlocked}
-                  onToggleExcludeWinners={handleToggleExcludeWinners}
-                  onToggleKeepNumbers={handleToggleKeepNumbers}
-                  onUpdateGuess={handleUpdateGuess}
-                  onFillRandom={handleFillRandom}
-                  onClearGuesses={handleClearGuesses}
-                  onRollNumber={handleStage2Roll}
-                  onRunSpotlightTieBreak={handleRunSpotlightTieBreak}
-                  onCancelTieReroll={handleCancelTieReroll}
-                  onNextRound={handleNextStage2Round}
-                  onOpenAdminUnlock={() => {
-                    setAuthError('');
-                    setShowAuthModal(true);
-                  }}
-                />
-              )}
-            </main>
-
-            {/* CỘT PHẢI: LỊCH SỬ TRÚNG */}
-            <aside className="order-3 flex min-h-0 flex-col overflow-hidden border-t border-[#e9c27a]/12 pt-3 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-3">
-              <div className="flex items-baseline justify-between pb-2.5">
-                <h2 className="text-[11px] font-bold tracking-[0.22em] text-[#e9c27a]/85 uppercase">
-                  Lịch sử
-                </h2>
-                <span className="text-xs font-semibold text-[#fbefd2]/55 tabular-nums">
-                  {combinedHistory.length}
-                </span>
-              </div>
-
-              <div className="tyhb-hide-scrollbar min-h-0 flex-1 divide-y divide-white/8 overflow-y-auto pr-0.5">
-                {combinedHistory.length === 0 ? (
-                  <div className="flex h-full min-h-[140px] flex-col items-center justify-center text-center">
-                    <p className="text-xs text-white/35">Chưa có lượt trúng</p>
-                    {stage1NextPlayer && (
-                      <p className="mt-1 text-[11px] text-[#e9c27a]/65">
-                        Top {stage1NextPlayer.rank} · {stage1NextPlayer.name}
-                      </p>
-                    )}
-                  </div>
+                    }}
+                    onDismissReveal={() => setStage1Reveal(null)}
+                    onGoToStage2={() => {
+                      if (isAdmin) {
+                        handleSwitchStage('stage2');
+                      } else {
+                        setAuthError('');
+                        setShowAuthModal(true);
+                      }
+                    }}
+                  />
                 ) : (
-                  combinedHistory.map((item) => {
-                    const meta = getRarityMeta(item.rarity);
-                    const isS2 = item.stage === 'stage2';
-                    return (
-                      <div
-                        key={item.id}
-                        className="flex items-center gap-3 py-2.5"
-                      >
-                        <PrizeThumbnail
-                          image={item.image}
-                          name={item.prizeName}
-                          rarity={item.rarity}
-                          size="sm"
-                          frameless
-                        />
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-baseline justify-between gap-2">
-                            <p className="truncate text-xs font-bold text-[#fffdf7]">
-                              {item.playerName}
-                            </p>
-                            <span className="shrink-0 text-[10px] font-semibold text-[#fbefd2]/45 tabular-nums uppercase">
-                              {isS2
-                                ? item.isExact
-                                  ? '±0'
-                                  : item.diff != null
-                                    ? `±${item.diff}`
-                                    : `#${item.turn}`
-                                : `T${item.rank}`}
-                            </span>
-                          </div>
-                          <p className={`truncate text-[11px] ${meta.textClass}`}>
-                            {item.prizeName}
-                          </p>
-                        </div>
-                      </div>
-                    );
-                  })
+                  <Stage2GiveawayStage
+                    gachaState={gachaState}
+                    isAdmin={isAdmin}
+                    isRollingNumber={isRollingNumber}
+                    rollingDisplayNumber={rollingDisplayNumber}
+                    isSpotlightRunning={isSpotlightRunning}
+                    spotlightPlayerId={spotlightPlayerId}
+                    onSelectPrize={handleSelectStage2Prize}
+                    onToggleInputUnlocked={handleToggleInputUnlocked}
+                    onToggleExcludeWinners={handleToggleExcludeWinners}
+                    onToggleKeepNumbers={handleToggleKeepNumbers}
+                    onUpdateGuess={handleUpdateGuess}
+                    onFillRandom={handleFillRandom}
+                    onClearGuesses={handleClearGuesses}
+                    onRollNumber={handleStage2Roll}
+                    onRunSpotlightTieBreak={handleRunSpotlightTieBreak}
+                    onCancelTieReroll={handleCancelTieReroll}
+                    onNextRound={handleNextStage2Round}
+                    onOpenAdminUnlock={() => {
+                      setAuthError('');
+                      setShowAuthModal(true);
+                    }}
+                  />
                 )}
+              </main>
+
+              {/* KHO QUÀ — Desktop bên TRÁI, không đóng khung, đối xứng với cột Thứ tự mở bên phải */}
+              {showPrizePanel && (
+                <aside
+                  className={`hidden shrink-0 flex-col overflow-visible transition-opacity duration-300 lg:flex lg:max-h-full lg:self-start ${
+                    activeStage === 'stage1'
+                      ? `lg:absolute lg:top-1 lg:left-0 lg:z-30 lg:w-[244px] xl:w-[280px] 2xl:top-2 2xl:w-[332px] ${
+                          isDrawingStage1 ? 'lg:opacity-45 hover:lg:opacity-100' : 'opacity-100'
+                        }`
+                      : 'lg:order-first lg:w-[268px] xl:w-[296px] 2xl:w-[332px] lg:self-start'
+                  }`}
+                >
+                  {/* Tiêu đề đồng bộ kiểu header Thứ tự mở */}
+                  <div className="mb-2 pr-2 xl:mb-2.5 2xl:mb-3.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-baseline gap-2">
+                        <h2 className="tyhb-prize-stroke font-['Playfair_Display',serif] text-[13px] font-semibold tracking-[0.08em] text-[#fff2cc] uppercase xl:text-[15px] 2xl:text-[18.5px]">
+                          Kho quà
+                        </h2>
+                        <span
+                          key={prizeFx ? `tot-${prizeFx.seq}` : 'tot-idle'}
+                          className={`tyhb-prize-stroke inline-block origin-left text-[11.5px] font-medium text-[#f3e1b4]/78 tabular-nums 2xl:text-[14px] ${
+                            prizeFx ? 'tyhb-rate-bump text-[#ffe69a]' : ''
+                          }`}
+                        >
+                          {totalRemaining}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setShowPrizePanel(false)}
+                        aria-label="Thu gọn Kho quà"
+                        title="Thu gọn Kho quà"
+                        className="flex h-5 w-5 cursor-pointer items-center justify-center rounded-full text-[#ffe9b0]/60 transition hover:bg-white/10 hover:text-white 2xl:h-6 2xl:w-6"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                    <div className="mt-1 flex items-center gap-1.5">
+                      <span className="h-1 w-1 rotate-45 bg-[#ffe6a3]/85" />
+                      <span className="h-px flex-1 bg-gradient-to-r from-[#f3cf7c]/75 via-[#f3cf7c]/35 to-transparent" />
+                    </div>
+                  </div>
+
+                  {renderPrizeListBody()}
+                </aside>
+              )}
+
+              {/* CỘT THỨ TỰ MỞ — Desktop Giai đoạn 1: Tinh Bàn Nguyệt Quỹ (Vừa mở · Đang mở · Sắp mở) */}
+              {activeStage === 'stage1' && (
+                <aside
+                  className={`hidden overflow-visible transition-opacity duration-300 lg:absolute lg:top-1/2 lg:right-1 lg:z-30 lg:flex lg:-translate-y-1/2 lg:flex-col xl:right-2 2xl:right-4 ${
+                    isDrawingStage1 ? 'lg:opacity-45 hover:lg:opacity-100' : 'opacity-100'
+                  }`}
+                >
+                  <Stage1PlayerDock
+                    layout="vertical"
+                    players={players}
+                    history={stage1History}
+                    nextPlayer={stage1NextPlayer}
+                    isAdmin={isAdmin}
+                    isDrawing={isDrawingStage1}
+                    revealResult={stage1Reveal}
+                    onSelectPlayer={handleSelectStage1Player}
+                  />
+                </aside>
+              )}
+            </div>
+
+            {/* THANH TUYỂN THỦ DƯỚI ĐÁY (CHỈ MOBILE / TABLET < lg) */}
+            {activeStage === 'stage1' && (
+              <div className="lg:hidden">
+                <Stage1PlayerDock
+                  layout="horizontal"
+                  players={players}
+                  history={stage1History}
+                  nextPlayer={stage1NextPlayer}
+                  isAdmin={isAdmin}
+                  isDrawing={isDrawingStage1}
+                  revealResult={stage1Reveal}
+                  onSelectPlayer={handleSelectStage1Player}
+                />
               </div>
-            </aside>
+            )}
           </div>
         )}
       </div>
+
+      {/* ================= NGĂN KÉO KHO QUÀ (MOBILE / TABLET) ================= */}
+      {showPrizeDrawer && (
+        <div
+          className="fixed inset-0 z-[65] flex justify-end bg-black/55 backdrop-blur-xs lg:hidden"
+          onClick={() => setShowPrizeDrawer(false)}
+        >
+          <aside
+            className="gacha-drawer-in flex h-full w-full max-w-[340px] flex-col border-l border-[#e9c27a]/35 bg-[#041917]/95 shadow-[-20px_0_60px_rgba(0,0,0,0.6)] backdrop-blur-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-[#e9c27a]/20 px-5 py-4">
+              <div className="flex items-baseline gap-2.5">
+                <h2 className="font-['Playfair_Display',serif] text-base font-bold tracking-[0.12em] text-[#f3d48c] uppercase">
+                  Kho quà
+                </h2>
+                <span className="text-xs font-bold text-[#fbefd2]/60 tabular-nums">
+                  {totalRemaining}
+                </span>
+              </div>
+              <button
+                type="button"
+                aria-label="Đóng kho quà"
+                onClick={() => setShowPrizeDrawer(false)}
+                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-white/15 text-white/70 transition hover:border-[#e9c27a]/60 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            {renderPrizeListBody()}
+          </aside>
+        </div>
+      )}
+
+      {/* ================= NGĂN KÉO LỊCH SỬ TRÚNG ================= */}
+      {showHistoryDrawer && (
+        <div
+          className="fixed inset-0 z-[65] flex justify-end bg-black/55 backdrop-blur-xs"
+          onClick={() => setShowHistoryDrawer(false)}
+        >
+          <aside
+            className="gacha-drawer-in flex h-full w-full max-w-[360px] flex-col border-l border-[#e9c27a]/35 bg-[#041917]/95 shadow-[-20px_0_60px_rgba(0,0,0,0.6)] backdrop-blur-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-[#e9c27a]/20 px-5 py-4">
+              <div className="flex items-baseline gap-2.5">
+                <h2 className="font-['Playfair_Display',serif] text-base font-bold tracking-[0.12em] text-[#f3d48c] uppercase">
+                  Lịch sử trúng
+                </h2>
+                <span className="text-xs font-bold text-[#fbefd2]/60 tabular-nums">
+                  {combinedHistory.length}
+                </span>
+              </div>
+              <button
+                type="button"
+                aria-label="Đóng lịch sử"
+                onClick={() => setShowHistoryDrawer(false)}
+                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-white/15 text-white/70 transition hover:border-[#e9c27a]/60 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="tyhb-hide-scrollbar min-h-0 flex-1 divide-y divide-white/8 overflow-y-auto px-4 py-1">
+              {combinedHistory.length === 0 ? (
+                <div className="flex h-full min-h-[200px] flex-col items-center justify-center text-center">
+                  <p className="text-sm text-white/40">Chưa có lượt trúng</p>
+                  {stage1NextPlayer && (
+                    <p className="mt-1.5 text-xs text-[#e9c27a]/75">
+                      Top {stage1NextPlayer.rank} · {stage1NextPlayer.name}
+                    </p>
+                  )}
+                </div>
+              ) : (
+                combinedHistory.map((item) => {
+                  const meta = getRarityMeta(item.rarity);
+                  const isS2 = item.stage === 'stage2';
+                  return (
+                    <div key={item.id} className="flex items-center gap-3 py-3">
+                      <PrizeThumbnail
+                        image={item.image}
+                        name={item.prizeName}
+                        rarity={item.rarity}
+                        size="sm"
+                        frameless
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-baseline justify-between gap-2">
+                          <p className="truncate text-sm font-bold text-[#fffdf7]">
+                            {item.playerName}
+                          </p>
+                          <span className="shrink-0 text-[10.5px] font-semibold text-[#fbefd2]/50 tabular-nums uppercase">
+                            {isS2
+                              ? item.isExact
+                                ? '±0'
+                                : item.diff != null
+                                  ? `±${item.diff}`
+                                  : `#${item.turn}`
+                              : `T${item.rank}`}
+                          </span>
+                        </div>
+                        <p className={`mt-0.5 truncate text-xs font-medium ${meta.textClass}`}>
+                          {item.prizeName}
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </aside>
+        </div>
+      )}
 
       {/* ================= MODAL MỞ KHÓA PIN BTC ================= */}
       {showAuthModal && (
@@ -1246,11 +1743,13 @@ export default function GachaGiveawayPage() {
           className="gacha-flash-fade pointer-events-none fixed inset-0 z-[79]"
           style={{
             background:
-              revealFlash === 'legendary'
+              normalizeRarity(revealFlash) === 'tier4'
                 ? 'radial-gradient(circle, #ffffff 15%, #fff6cc 55%, #ffd24d 100%)'
-                : revealFlash === 'epic'
+                : normalizeRarity(revealFlash) === 'tier3'
                   ? 'radial-gradient(circle, #ffffff 18%, #f5d0fe 60%, #c084fc 100%)'
-                  : 'radial-gradient(circle, #ffffff 25%, #e0f2fe 70%, #7dd3fc 100%)',
+                  : normalizeRarity(revealFlash) === 'tier2'
+                    ? 'radial-gradient(circle, #ffffff 25%, #e0f2fe 70%, #7dd3fc 100%)'
+                    : 'radial-gradient(circle, #ffffff 22%, #d1fae5 65%, #6ee7b7 100%)',
           }}
         />
       )}

@@ -11,7 +11,10 @@ import {
 } from 'lucide-react';
 import { GACHA_IMAGE_OPTIONS } from '../../data/mockData';
 import {
+  getPlayerTotalRolls,
+  getPlayerUsedRolls,
   getSortedPlayers,
+  normalizeRarity,
   syncPlayersFromStandings,
 } from '../../utils/gachaGiveaway';
 import { PrizeThumbnail } from './PrizeVisual';
@@ -27,17 +30,25 @@ export default function GachaConfigModal({
   const [activeTab, setActiveTab] = useState('players');
   const [draftPlayers, setDraftPlayers] = useState([]);
   const [draftPrizes, setDraftPrizes] = useState([]);
-  const [draftRates, setDraftRates] = useState({ legendary: 12, epic: 28, common: 60 });
+  const [draftRates, setDraftRates] = useState({ tier4: 5, tier3: 15, tier2: 28, tier1: 52 });
   const [saveMessage, setSaveMessage] = useState('');
 
   useEffect(() => {
     if (!open || !gachaState) return;
-    setDraftPlayers(getSortedPlayers(gachaState.players).map((p) => ({ ...p })));
-    setDraftPrizes((gachaState.prizes || []).map((p) => ({ ...p })));
+    setDraftPlayers(
+      getSortedPlayers(gachaState.players).map((p) => ({
+        ...p,
+        totalRolls: getPlayerTotalRolls(p),
+      }))
+    );
+    setDraftPrizes(
+      (gachaState.prizes || []).map((p) => ({ ...p, rarity: normalizeRarity(p.rarity) }))
+    );
     setDraftRates({
-      legendary: Number(gachaState.rarityRates?.legendary) || 0,
-      epic: Number(gachaState.rarityRates?.epic) || 0,
-      common: Number(gachaState.rarityRates?.common) || 0,
+      tier4: Number(gachaState.rarityRates?.tier4) || 0,
+      tier3: Number(gachaState.rarityRates?.tier3) || 0,
+      tier2: Number(gachaState.rarityRates?.tier2) || 0,
+      tier1: Number(gachaState.rarityRates?.tier1) || 0,
     });
     setSaveMessage('');
   }, [open, gachaState]);
@@ -61,7 +72,10 @@ export default function GachaConfigModal({
       tournament?.stage2Matches,
       tournament?.phase,
       draftPlayers
-    );
+    ).map((p) => {
+      const prev = draftPlayers.find((d) => String(d.id) === String(p.id));
+      return { ...p, totalRolls: getPlayerTotalRolls(prev) };
+    });
     setDraftPlayers(synced);
     setSaveMessage('Đã đồng bộ thứ tự Top 1 → Top 8 theo Bảng điểm!');
   };
@@ -72,10 +86,10 @@ export default function GachaConfigModal({
       {
         id: `gift_${Date.now().toString(36)}`,
         name: 'Phần quà mới',
-        rarity: 'common',
+        rarity: 'tier1',
         total: 1,
         remaining: 1,
-        image: '/landing/img/other-gifts.png',
+        image: '/landing/img/prizes/other-gifts.png',
       },
     ]);
   };
@@ -112,6 +126,7 @@ export default function GachaConfigModal({
       ...p,
       rank: idx + 1,
       name: String(p.name || `Người chơi ${idx + 1}`).trim(),
+      totalRolls: getPlayerTotalRolls(p),
     }));
     const cleanedPrizes = draftPrizes
       .filter((item) => String(item.name || '').trim().length > 0)
@@ -121,6 +136,7 @@ export default function GachaConfigModal({
         return {
           ...item,
           name: String(item.name).trim(),
+          rarity: normalizeRarity(item.rarity),
           total,
           remaining,
         };
@@ -135,18 +151,20 @@ export default function GachaConfigModal({
       players: cleanedPlayers,
       prizes: cleanedPrizes,
       rarityRates: {
-        legendary: Math.max(0, Number(draftRates.legendary) || 0),
-        epic: Math.max(0, Number(draftRates.epic) || 0),
-        common: Math.max(0, Number(draftRates.common) || 0),
+        tier4: Math.max(0, Number(draftRates.tier4) || 0),
+        tier3: Math.max(0, Number(draftRates.tier3) || 0),
+        tier2: Math.max(0, Number(draftRates.tier2) || 0),
+        tier1: Math.max(0, Number(draftRates.tier1) || 0),
       },
     });
     setSaveMessage('Đã lưu cấu hình thành công!');
   };
 
   const rateTotal =
-    (Number(draftRates.legendary) || 0) +
-    (Number(draftRates.epic) || 0) +
-    (Number(draftRates.common) || 0);
+    (Number(draftRates.tier4) || 0) +
+    (Number(draftRates.tier3) || 0) +
+    (Number(draftRates.tier2) || 0) +
+    (Number(draftRates.tier1) || 0);
 
   return (
     <div className="fixed inset-0 z-[65] flex items-center justify-center bg-black/75 p-4 backdrop-blur-md">
@@ -210,7 +228,11 @@ export default function GachaConfigModal({
             <div className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-xs text-white/70">
-                  Thứ tự Top 1 → Top 8 dùng cho lượt quay Giai đoạn 1.
+                  Cấp số lượt quay cho từng tuyển thủ (tổng:{' '}
+                  <span className="font-bold text-[#ffe29b] tabular-nums">
+                    {draftPlayers.reduce((s, p) => s + getPlayerTotalRolls(p), 0)}
+                  </span>{' '}
+                  lượt).
                 </p>
                 <button
                   type="button"
@@ -223,47 +245,91 @@ export default function GachaConfigModal({
               </div>
 
               <div className="space-y-2">
-                {draftPlayers.map((player, idx) => (
-                  <div
-                    key={player.id}
-                    className="flex items-center gap-2.5 rounded-xl border border-[#e9c27a]/20 bg-black/25 p-2.5"
-                  >
-                    <span className="grid h-8 w-14 shrink-0 place-items-center rounded-lg bg-[#e9c27a]/18 text-xs font-extrabold text-[#ffe29b]">
-                      Top {idx + 1}
-                    </span>
-                    <input
-                      type="text"
-                      value={player.name}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        setDraftPlayers((prev) =>
-                          prev.map((p) => (p.id === player.id ? { ...p, name: val } : p))
-                        );
-                      }}
-                      className="min-w-0 flex-1 rounded-lg border border-[#e9c27a]/25 bg-[#051412] px-3 py-1.5 text-sm font-semibold text-[#fffdf7] outline-none focus:border-[#ffe29b]"
-                    />
-                    <div className="flex shrink-0 items-center gap-1">
-                      <button
-                        type="button"
-                        disabled={idx === 0}
-                        onClick={() => movePlayer(idx, -1)}
-                        className="cursor-pointer rounded-lg border border-white/15 bg-black/30 p-1.5 text-white/80 hover:border-[#ffe29b] disabled:opacity-30"
-                        aria-label="Đưa lên"
-                      >
-                        <ArrowUp className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        disabled={idx === draftPlayers.length - 1}
-                        onClick={() => movePlayer(idx, 1)}
-                        className="cursor-pointer rounded-lg border border-white/15 bg-black/30 p-1.5 text-white/80 hover:border-[#ffe29b] disabled:opacity-30"
-                        aria-label="Đưa xuống"
-                      >
-                        <ArrowDown className="h-3.5 w-3.5" />
-                      </button>
+                {draftPlayers.map((player, idx) => {
+                  const usedRolls = getPlayerUsedRolls(
+                    player.id,
+                    gachaState?.stage1?.history || []
+                  );
+                  const totalRolls = getPlayerTotalRolls(player);
+                  return (
+                    <div
+                      key={player.id}
+                      className="flex flex-wrap items-center gap-2.5 rounded-xl border border-[#e9c27a]/20 bg-black/25 p-2.5 sm:flex-nowrap"
+                    >
+                      <span className="grid h-8 w-14 shrink-0 place-items-center rounded-lg bg-[#e9c27a]/18 text-xs font-extrabold text-[#ffe29b]">
+                        Top {idx + 1}
+                      </span>
+                      <input
+                        type="text"
+                        value={player.name}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setDraftPlayers((prev) =>
+                            prev.map((p) => (p.id === player.id ? { ...p, name: val } : p))
+                          );
+                        }}
+                        className="min-w-[120px] flex-1 rounded-lg border border-[#e9c27a]/25 bg-[#051412] px-3 py-1.5 text-sm font-semibold text-[#fffdf7] outline-none focus:border-[#ffe29b]"
+                      />
+                      <div className="flex shrink-0 items-center gap-1 rounded-lg border border-[#e9c27a]/20 bg-[#051412]/80 px-2 py-1">
+                        <span className="text-[10px] font-semibold text-white/50">Lượt</span>
+                        <button
+                          type="button"
+                          disabled={totalRolls <= usedRolls}
+                          onClick={() =>
+                            setDraftPlayers((prev) =>
+                              prev.map((p) =>
+                                p.id === player.id
+                                  ? { ...p, totalRolls: Math.max(usedRolls, getPlayerTotalRolls(p) - 1) }
+                                  : p
+                              )
+                            )
+                          }
+                          className="h-6 w-6 cursor-pointer rounded border border-white/15 bg-black/40 text-xs font-bold text-white disabled:opacity-30"
+                        >
+                          -
+                        </button>
+                        <span className="w-8 text-center text-xs font-extrabold text-[#ffe29b] tabular-nums">
+                          {totalRolls}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setDraftPlayers((prev) =>
+                              prev.map((p) =>
+                                p.id === player.id
+                                  ? { ...p, totalRolls: getPlayerTotalRolls(p) + 1 }
+                                  : p
+                              )
+                            )
+                          }
+                          className="h-6 w-6 cursor-pointer rounded border border-white/15 bg-black/40 text-xs font-bold text-white"
+                        >
+                          +
+                        </button>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-1">
+                        <button
+                          type="button"
+                          disabled={idx === 0}
+                          onClick={() => movePlayer(idx, -1)}
+                          className="cursor-pointer rounded-lg border border-white/15 bg-black/30 p-1.5 text-white/80 hover:border-[#ffe29b] disabled:opacity-30"
+                          aria-label="Đưa lên"
+                        >
+                          <ArrowUp className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={idx === draftPlayers.length - 1}
+                          onClick={() => movePlayer(idx, 1)}
+                          className="cursor-pointer rounded-lg border border-white/15 bg-black/30 p-1.5 text-white/80 hover:border-[#ffe29b] disabled:opacity-30"
+                          aria-label="Đưa xuống"
+                        >
+                          <ArrowDown className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}
@@ -305,13 +371,14 @@ export default function GachaConfigModal({
                       />
                       <div className="flex gap-2">
                         <select
-                          value={item.rarity}
+                          value={normalizeRarity(item.rarity)}
                           onChange={(e) => updatePrize(item.id, { rarity: e.target.value })}
                           className="flex-1 rounded-lg border border-[#e9c27a]/25 bg-[#051412] px-2 py-1.5 text-xs font-semibold text-[#fffdf7] outline-none"
                         >
-                          <option value="legendary">Quà Lớn (Vàng)</option>
-                          <option value="epic">Quà Vừa (Tím)</option>
-                          <option value="common">Quà Nhỏ (Xanh)</option>
+                          <option value="tier4">Tier 4 · Cực Hiếm (Vàng)</option>
+                          <option value="tier3">Tier 3 · Hiếm (Tím)</option>
+                          <option value="tier2">Tier 2 · Khá (Xanh dương)</option>
+                          <option value="tier1">Tier 1 · Thường (Xanh lá)</option>
                         </select>
                         <select
                           value={item.image}
@@ -364,13 +431,14 @@ export default function GachaConfigModal({
           {activeTab === 'rates' && (
             <div className="space-y-4">
               <p className="text-xs leading-relaxed text-white/70">
-                Nhập trọng số tỉ lệ rơi cho từng bậc độ hiếm ở Giai đoạn 1. Nếu một bậc hết sạch quà, hệ thống tự động chia lại % cho các bậc còn quà (không bao giờ mất trắng).
+                Nhập trọng số tỉ lệ gốc cho từng bậc độ hiếm. Nếu một bậc hết sạch quà, hệ thống tự động chia lại % cho các bậc còn quà (không bao giờ mất trắng).
               </p>
 
               {[
-                { key: 'legendary', label: 'Quà Lớn · Vàng Kim', color: 'text-[#ffe69a]' },
-                { key: 'epic', label: 'Quà Vừa · Tím Huyền', color: 'text-[#e9d5ff]' },
-                { key: 'common', label: 'Quà Nhỏ · Xanh Ngọc', color: 'text-[#bae6fd]' },
+                { key: 'tier4', label: 'Tier 4 · Cực Hiếm (Pack Pokémon)', color: 'text-[#ffe69a]' },
+                { key: 'tier3', label: 'Tier 3 · Hiếm (Kê tay / 2 Áo)', color: 'text-[#e9d5ff]' },
+                { key: 'tier2', label: 'Tier 2 · Khá (Dây đeo / Gấu bông / Ví)', color: 'text-[#bae6fd]' },
+                { key: 'tier1', label: 'Tier 1 · Thường (Card / Thẻ / Code)', color: 'text-[#a7f3d0]' },
               ].map((row) => (
                 <div
                   key={row.key}

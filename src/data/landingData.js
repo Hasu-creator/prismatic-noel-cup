@@ -1,8 +1,8 @@
 export const HERO_DATA = {
   eyebrow: 'GIẢI ĐẤU YEAR END PARTY 2026',
   titleLabel: 'Thịnh Yến Hợp Bích',
-  keyVisual: '/landing/img/kv-1440.webp',
-  keyVisualMobile: '/landing/img/kv-768.webp',
+  keyVisual: '/landing/img/landing/kv-1440.webp',
+  keyVisualMobile: '/landing/img/landing/kv-768.webp',
   keyVisualAlt: 'Teamfight Tactics Gufeng key visual',
   infoCards: [
     { value: '26.12', label: 'Thứ Bảy' },
@@ -19,9 +19,9 @@ export const PRIZE_POOL_DATA = {
   amount: 2500000,
   formatted: '2.500.000',
   poros: [
-    { className: 'poro3', src: '/landing/img/ch-poro3.webp', delay: '.2s' },
-    { className: 'poro1', src: '/landing/img/ch-poro1.webp', delay: '.35s' },
-    { className: 'poro2', src: '/landing/img/ch-poro2.webp', delay: '.5s' },
+    { className: 'poro3', src: '/landing/img/landing/ch-poro3.webp', delay: '.2s' },
+    { className: 'poro1', src: '/landing/img/landing/ch-poro1.webp', delay: '.35s' },
+    { className: 'poro2', src: '/landing/img/landing/ch-poro2.webp', delay: '.5s' },
   ],
 };
 
@@ -34,7 +34,7 @@ export const PRIZE_CARDS = [
     value: 'Trị giá 2590RP',
     bgPos: '70% 32%',
     artType: 'duo-img',
-    image: '/landing/img/pass.webp',
+    image: '/landing/img/prizes/pass.webp',
     alt: 'Vé Pass TFT',
   },
   {
@@ -56,7 +56,7 @@ export const PRIZE_CARDS = [
     title: '2 pack Pokémon 30th Celebration',
     bgPos: '20% 20%',
     artType: 'duo-pk',
-    image: '/landing/img/pokemon.webp',
+    image: '/landing/img/prizes/pokemon.webp',
     alt: 'Pokémon 30th Celebration',
   },
   {
@@ -66,7 +66,7 @@ export const PRIZE_CARDS = [
     title: 'Áo thun TFT Set 15',
     bgPos: '10% 60%',
     artType: 'single-img',
-    image: '/landing/img/tee15.webp',
+    image: '/landing/img/prizes/tee15.webp',
     alt: 'Áo thun TFT Set 15',
   },
   {
@@ -76,7 +76,7 @@ export const PRIZE_CARDS = [
     title: 'Áo thun TFT Set 14',
     bgPos: '40% 80%',
     artType: 'single-img',
-    image: '/landing/img/tee14.webp',
+    image: '/landing/img/prizes/tee14.webp',
     alt: 'Áo thun TFT Set 14',
   },
   {
@@ -86,7 +86,7 @@ export const PRIZE_CARDS = [
     title: 'Đồ kê tay TFT Pengu',
     bgPos: '90% 95%',
     artType: 'single-img',
-    image: '/landing/img/wrist.webp',
+    image: '/landing/img/prizes/wrist.webp',
     alt: 'Đồ kê tay TFT Pengu',
   },
   {
@@ -96,7 +96,7 @@ export const PRIZE_CARDS = [
     title: 'Nhiều phần quà khác',
     bgPos: '60% 45%',
     artType: 'single-img',
-    image: '/landing/img/other-gifts.png',
+    image: '/landing/img/prizes/other-gifts.png',
     alt: 'Dây đeo thẻ VCS, bao đựng thẻ VCS, gấu bông Capybara và ví đựng thẻ VCS',
   },
   {
@@ -118,7 +118,7 @@ export const PRIZE_CARDS = [
     title: '1 pack TCG Random\nVy Sisters Japan',
     bgPos: '20% 20%',
     artType: 'single-img',
-    image: '/landing/img/tcg-random.png',
+    image: '/landing/img/prizes/tcg-random.png',
     alt: '1 pack TCG Random Vy Sisters Japan',
   },
 ];
@@ -184,13 +184,13 @@ export const CREDITS_DATA = {
   sponsors: [
     {
       name: 'Mây Tím',
-      src: '/landing/img/sp-maytim-v2.webp',
+      src: '/landing/img/sponsors/sp-maytim-v2.webp',
       className: '',
       delay: '.1s',
     },
     {
       name: 'Vy Sisters Japan',
-      src: '/landing/img/sp-vysisters.webp',
+      src: '/landing/img/sponsors/sp-vysisters.webp',
       className: 'vy',
       delay: '.2s',
     },

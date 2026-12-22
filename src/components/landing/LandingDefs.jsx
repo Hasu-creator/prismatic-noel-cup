@@ -61,10 +61,10 @@ export default function LandingDefs() {
               textAnchor="middle"
               fontFamily="Display,serif"
               fontWeight="700"
-              fontSize="62"
+              fontSize="58"
               fill="url(#vgold)"
             >
-              50K
+              TFT
             </text>
             <text
               x="206"
@@ -72,11 +72,11 @@ export default function LandingDefs() {
               textAnchor="middle"
               fontFamily="Sans,sans-serif"
               fontWeight="700"
-              fontSize="12.5"
-              letterSpacing="3"
+              fontSize="12"
+              letterSpacing="2.4"
               fill="#fbefd2"
             >
-              CODE NẠP TFT
+              THẺ CODE NPH
             </text>
           </g>
         </symbol>
@@ -99,7 +99,7 @@ export default function LandingDefs() {
               strokeLinecap="round"
             />
             <image
-              href="/landing/img/sp-vysisters.webp"
+              href="/landing/img/sponsors/sp-vysisters.webp"
               x="14"
               y="38"
               width="100"
@@ -151,7 +151,7 @@ export default function LandingDefs() {
               strokeLinecap="round"
             />
             <image
-              href="/landing/img/sp-maytim-v2.webp"
+              href="/landing/img/sponsors/sp-maytim-v2.webp"
               x="14"
               y="38"
               width="96"
@@ -214,7 +214,7 @@ export default function LandingDefs() {
               strokeLinecap="round"
             />
             <image
-              href="/landing/img/sp-maytim-v2.webp"
+              href="/landing/img/sponsors/sp-maytim-v2.webp"
               x="14"
               y="38"
               width="96"
