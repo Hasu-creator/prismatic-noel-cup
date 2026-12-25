@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { normalizeRarity } from '../../utils/gachaGiveaway';
 import { createChestAudioController } from '../../utils/gachaAudio';
 
@@ -17,7 +17,7 @@ const FLAME_COUNT = 20;
 const FLAME_HEIGHT_MUL = 1.18;
 const BLAST_POWER = 1.18;
 const BURST_DURATION = 0.28;
-const SEG_STEP_DURATION = 1.65;
+const SEG_STEP_DURATION = 5.92;
 const UPGRADE_DURATION = 0.68;
 const OPENED_HOLD_DURATION = 1.05;
 const DEG2RAD = Math.PI / 180;
@@ -60,6 +60,7 @@ export default function Stage1KoiChest({
   const normalizedRarity = normalizeRarity(rarity);
   const palette = TIER_PALETTES[normalizedRarity] || TIER_PALETTES.tier1;
   const targetTierIdx = Math.max(0, TIER_ORDER.indexOf(normalizedRarity));
+  const contourFilterId = useId().replace(/:/g, '');
 
   const [uiPhase, setUiPhase] = useState('idle');
   const [isHolding, setIsHolding] = useState(false);
@@ -133,6 +134,14 @@ export default function Stage1KoiChest({
     sparks: [],
     shockwaves: [],
     inwardMotes: [],
+    waterRipples: [],
+    waterDrops: [],
+    ambientRippleTimer: 0,
+    agitateRippleTimer: 0,
+    sprayTimer: 0,
+    openWaveTimer: 0,
+    waterAgitation: 0,
+    waterGlowIntensity: 0,
     prevIsDrawing: false,
   });
 
@@ -460,7 +469,10 @@ export default function Stage1KoiChest({
     const resetChestVisuals = () => {
       if (chestBobRef.current) chestBobRef.current.style.transform = '';
       if (auraNeutralRef.current) auraNeutralRef.current.style.opacity = '0.36';
-      if (auraTierRef.current) auraTierRef.current.style.opacity = '0';
+      if (auraTierRef.current) {
+        auraTierRef.current.style.opacity = '0';
+        auraTierRef.current.style.transform = 'translate(-50%, -50%) scale(1)';
+      }
       if (seamSvgRef.current) seamSvgRef.current.style.opacity = '0';
       if (lockFlareNeutralRef.current) {
         lockFlareNeutralRef.current.style.opacity = '0.06';
@@ -508,6 +520,12 @@ export default function Stage1KoiChest({
       sim.sparks.length = 0;
       sim.shockwaves.length = 0;
       sim.inwardMotes.length = 0;
+      sim.waterDrops.length = 0;
+      sim.agitateRippleTimer = 0;
+      sim.sprayTimer = 0;
+      sim.openWaveTimer = 0;
+      sim.waterAgitation = 0;
+      sim.waterGlowIntensity = 0;
       setIsHolding(false);
       setDisplayTierKey(null);
       setVisualLevel(0);
@@ -529,7 +547,7 @@ export default function Stage1KoiChest({
         sim.stepIdx = 0;
         sim.hasAscended = false;
         setDisplayTierKey('tier1');
-        setVisualLevel(0);
+        setVisualLevel(1);
       } else {
         const curKey = TIER_ORDER[sim.stepIdx] || 'tier1';
         setDisplayTierKey(curKey);
@@ -586,6 +604,7 @@ export default function Stage1KoiChest({
       addRing(m.cx, m.cy, 18, maxR * 0.72, 0.46, '#ffffff', 0.68, true, 5.2);
       addRing(m.cx, m.cy, 14, m.cw * 2.1, 0.38, ringSecondary, 0.95, true, 4.0);
       emitSparks(m.cx, m.cy, 34, sparkColor, 140, 420 * power, 0.72, true, 40);
+      emitWaterSurge(0.75 + sim.charge * 0.45, sim.hasAscended ? curPal.rgb : '196, 240, 234', Math.round(9 + sim.charge * 8));
 
       triggerFlash(flashBg, 0.6, 340, 'tyhb-blast-flash-fade');
 
@@ -649,7 +668,11 @@ export default function Stage1KoiChest({
       if (lockCrossHRef.current) lockCrossHRef.current.style.opacity = '0';
       if (lockCrossVRef.current) lockCrossVRef.current.style.opacity = '0';
       if (auraNeutralRef.current) auraNeutralRef.current.style.opacity = '0';
-      if (auraTierRef.current) auraTierRef.current.style.opacity = '0.96';
+      if (auraTierRef.current) {
+        const openedScale = propsRef.current.targetTierIdx >= 3 ? 1.18 : propsRef.current.targetTierIdx >= 2 ? 1.1 : 1.04;
+        auraTierRef.current.style.opacity = '0.96';
+        auraTierRef.current.style.transform = `translate(-50%, -50%) scale(${openedScale})`;
+      }
 
       triggerFlash(
         `radial-gradient(circle, #ffffff 10%, ${t.light} 42%, rgba(${t.rgb}, 0.42) 72%, transparent 100%)`,
@@ -664,6 +687,7 @@ export default function Stage1KoiChest({
       emitSparks(m.cx, m.cy - m.ch * 0.08, 48, t.light, 85, 360, 1.1, true, 110);
       emitSparks(m.cx, m.cy - m.ch * 0.08, 28, t.main, 65, 270, 1.15, false, 90);
       emitSparks(m.cx, m.cy - m.ch * 0.08, 20, '#ffffff', 55, 310, 0.85, true, 130);
+      emitWaterSurge(1.25, t.rgb, 18);
     };
 
     // Pre-baked soft Gaussian volumetric sheet sprite cache (mystery white + tier RGB)
@@ -1070,11 +1094,150 @@ export default function Stage1KoiChest({
       ctx.stroke();
     };
 
-    const WATER_RING_DEFS = [
-      { rx: 0.38, phaseOff: 0.0, segs: [[0.14, 0.42], [0.56, 0.88], [1.12, 1.4], [1.62, 1.88]] },
-      { rx: 0.5, phaseOff: 0.34, segs: [[0.06, 0.3], [0.46, 0.72], [0.82, 0.96], [1.26, 1.56]] },
-      { rx: 0.62, phaseOff: 0.68, segs: [[0.2, 0.48], [0.62, 0.88], [1.16, 1.48], [1.7, 1.92]] },
+    const WATER_SEG_PATTERNS = [
+      [[0.12, 0.44], [0.56, 0.89], [1.1, 1.42], [1.6, 1.9]],
+      [[0.04, 0.32], [0.46, 0.74], [0.84, 0.98], [1.24, 1.58]],
+      [[0.18, 0.5], [0.64, 0.9], [1.16, 1.5], [1.68, 1.94]],
+      [[0.08, 0.36], [0.52, 0.82], [1.04, 1.34], [1.54, 1.86]],
     ];
+    let waterSegCursor = 0;
+
+    const getWaterAnchor = () => ({
+      cx: m.chestLeft + m.chestW * 0.5,
+      y: m.chestTop + m.chestH * 0.924,
+      w: m.chestW,
+    });
+
+    const spawnWaterRipple = ({
+      x,
+      y,
+      rxStart,
+      rxEnd,
+      aspect = 0.165,
+      maxLife = 4.6,
+      strength = 0.22,
+      colorRgb = '178, 232, 224',
+      lw = 1.25,
+      isFullRing = false,
+      hasTrough = true,
+      initialLife = 0,
+    }) => {
+      const maxRipples = lowPerfMode ? 14 : 30;
+      if (sim.waterRipples.length >= maxRipples) {
+        sim.waterRipples.shift();
+      }
+      const segs = isFullRing
+        ? null
+        : WATER_SEG_PATTERNS[waterSegCursor++ % WATER_SEG_PATTERNS.length];
+      sim.waterRipples.push({
+        x,
+        y,
+        rxStart,
+        rxEnd,
+        aspect,
+        life: initialLife,
+        maxLife,
+        strength,
+        colorRgb,
+        lw,
+        segs,
+        angleJitter: (Math.random() - 0.5) * 0.28,
+        driftRate: (Math.random() < 0.5 ? 1 : -1) * (0.03 + Math.random() * 0.03),
+        isFullRing,
+        hasTrough,
+      });
+    };
+
+    const spawnWaterDrops = (count, spreadSpeed, upSpeedMin, upSpeedMax, tintRgb = '214, 245, 240') => {
+      const maxDrops = lowPerfMode ? 18 : 44;
+      const actualCount = lowPerfMode ? Math.max(3, Math.round(count * 0.5)) : count;
+      const { cx, y: waterlineY, w } = getWaterAnchor();
+      for (let i = 0; i < actualCount; i += 1) {
+        if (sim.waterDrops.length >= maxDrops) sim.waterDrops.shift();
+        const side = Math.random() < 0.5 ? -1 : 1;
+        const offsetFrac = 0.14 + Math.random() * 0.34;
+        const startX = cx + side * w * offsetFrac;
+        const startY = waterlineY - 1 + (Math.random() - 0.5) * 4;
+        const landY = waterlineY + (Math.random() - 0.25) * 14;
+        sim.waterDrops.push({
+          x: startX,
+          y: startY,
+          vx: side * (spreadSpeed * (0.45 + Math.random() * 0.95)) + (Math.random() - 0.5) * 30,
+          vy: -(upSpeedMin + Math.random() * Math.max(10, upSpeedMax - upSpeedMin)),
+          r: 1.45 + Math.random() * 2.1,
+          tintRgb,
+          landY,
+          life: 0,
+          maxLife: 1.35,
+        });
+      }
+    };
+
+    const emitWaterSurge = (power = 1, tierRgb = '196, 242, 236', dropCount = 12) => {
+      const { cx, y: waterlineY, w } = getWaterAnchor();
+      // Primary heavy splash wave
+      spawnWaterRipple({
+        x: cx,
+        y: waterlineY,
+        rxStart: w * 0.34,
+        rxEnd: w * (0.95 + power * 0.34),
+        aspect: 0.172,
+        maxLife: 1.85 + power * 0.45,
+        strength: Math.min(0.56, 0.32 + power * 0.16),
+        colorRgb: tierRgb,
+        lw: 1.85 + power * 0.4,
+        hasTrough: true,
+      });
+      // Trailing bright white-foam inner crest
+      spawnWaterRipple({
+        x: cx,
+        y: waterlineY,
+        rxStart: w * 0.28,
+        rxEnd: w * (0.74 + power * 0.24),
+        aspect: 0.168,
+        maxLife: 1.45 + power * 0.3,
+        strength: Math.min(0.48, 0.24 + power * 0.14),
+        colorRgb: '240, 250, 248',
+        lw: 1.35,
+        hasTrough: false,
+      });
+      // Wide gentle outer wake
+      if (!lowPerfMode && power >= 0.85) {
+        spawnWaterRipple({
+          x: cx,
+          y: waterlineY + 1,
+          rxStart: w * 0.42,
+          rxEnd: w * (1.2 + power * 0.38),
+          aspect: 0.162,
+          maxLife: 2.8 + power * 0.5,
+          strength: 0.24,
+          colorRgb: tierRgb,
+          lw: 1.15,
+          hasTrough: true,
+        });
+      }
+      if (dropCount > 0) {
+        spawnWaterDrops(dropCount, 95 + power * 78, 120 + power * 85, 225 + power * 135, tierRgb);
+      }
+    };
+
+    const seedAmbientWaterRipples = () => {
+      sim.waterRipples.length = 0;
+      const { cx, y: waterlineY, w } = getWaterAnchor();
+      [0.18, 0.5, 0.8].forEach((frac) => {
+        spawnWaterRipple({
+          x: cx,
+          y: waterlineY,
+          rxStart: w * 0.36,
+          rxEnd: w * 0.86,
+          maxLife: 5.2,
+          strength: 0.2,
+          colorRgb: '178, 232, 224',
+          lw: 1.15,
+          initialLife: frac * 5.2,
+        });
+      });
+    };
 
     // Pre-baked dark-teal Ambient Occlusion sprite (eliminates 3 radial gradients per frame)
     const aoBuf = document.createElement('canvas');
@@ -1105,7 +1268,7 @@ export default function Stage1KoiChest({
     let lastReflRenderSec = -1;
     let lastReflOpenState = null;
 
-    const drawWaterBack = (tSec, bobY, wantOpen, tierRgb, isActivePhase) => {
+    const drawWaterBack = (dt, tSec, bobY, wantOpen, tierRgb, isActivePhase, agitation, glowStrength) => {
       backHasContent = true;
       const waterCx = m.chestLeft + m.chestW * 0.5;
       const waterlineY = m.chestTop + m.chestH * 0.924;
@@ -1117,24 +1280,25 @@ export default function Stage1KoiChest({
       const aoH = wBase * 0.255;
       backCtx.drawImage(aoBuf, waterCx - aoW * 0.5, waterlineY - aoH * 0.42, aoW, aoH);
 
-      // Softened inverted reflection clipped strictly below waterlineY
+      // Softened inverted reflection clipped strictly below waterlineY (ripples harder when straining/opening)
       if (ensureInvBuffer(wantOpen)) {
         const reflH = wBase * 0.38;
         const reflDrawW = wBase * (288 / 256);
 
-        // Throttle wave-slice redraw to ~30fps (slow water waves look identical at 75% less CPU)
-        const reflInterval = lowPerfMode ? 0.055 : 0.032;
+        const reflInterval = agitation > 0.2 ? 0.022 : lowPerfMode ? 0.055 : 0.032;
         if (lastReflOpenState !== wantOpen || tSec - lastReflRenderSec >= reflInterval || lastReflRenderSec < 0) {
           lastReflRenderSec = tSec;
           lastReflOpenState = wantOpen;
           const sliceStep = getPerfBudgets().reflSliceStep;
+          const waveAmp = 1 + agitation * 2.2;
+          const waveSpeed = 1 + agitation * 2.4;
           rCtx.clearRect(0, 0, 288, 128);
           for (let y = 0; y < 128; y += sliceStep) {
             const p = y / 128;
             const disp =
-              Math.sin(tSec * 1.25 - p * 11.5) * 2.0 * (0.12 + p * 0.88) +
-              Math.cos(tSec * 0.85 - p * 6.5) * 0.85 * p;
-            const spread = p * 5.2;
+              Math.sin(tSec * 1.25 * waveSpeed - p * (11.5 + agitation * 10)) * 2.0 * waveAmp * (0.12 + p * 0.88) +
+              Math.cos(tSec * 0.85 * waveSpeed - p * 6.5) * 0.85 * waveAmp * p;
+            const spread = p * (5.2 + agitation * 3.8);
             rCtx.drawImage(invBuf, 0, y, 256, sliceStep, 16 - spread + disp, y, 256 + spread * 2, sliceStep);
           }
         }
@@ -1153,9 +1317,9 @@ export default function Stage1KoiChest({
         const washCount = lowPerfMode ? 3 : 6;
         for (let i = 0; i < washCount; i += 1) {
           const frac = (i + 0.5) / washCount;
-          const by = waterlineY + 4 + frac * reflH * 0.85 + Math.sin(tSec * 0.55 + i * 1.8) * 1.5;
+          const by = waterlineY + 4 + frac * reflH * 0.85 + Math.sin(tSec * (0.55 + agitation * 1.6) + i * 1.8) * (1.5 + agitation * 1.6);
           const bw = wBase * (0.48 + (i % 3) * 0.14);
-          const bx = waterCx + Math.sin(tSec * 0.45 + i * 2.3) * 10;
+          const bx = waterCx + Math.sin(tSec * (0.45 + agitation * 1.4) + i * 2.3) * (10 + agitation * 6);
           const bh = 2.6 + frac * 3.8;
           backCtx.save();
           backCtx.translate(bx, by);
@@ -1173,56 +1337,120 @@ export default function Stage1KoiChest({
         backCtx.restore();
       }
 
-      // Subtle warm moonlit bounce ellipses below center chest
+      // Subtle warm moonlit bounce + radiant tier light shimmer dancing on lake surface when straining/opened
       backCtx.save();
       backCtx.globalCompositeOperation = 'screen';
       const moonCount = lowPerfMode ? 2 : 4;
       for (let i = 0; i < moonCount; i += 1) {
         const wy = waterlineY + 12 + i * (lowPerfMode ? 22 : 13);
-        const ww = wBase * (0.24 + i * 0.08) + Math.sin(tSec * 0.65 + i * 1.5) * 4;
-        const wx = waterCx + Math.sin(tSec * 0.5 + i * 1.9) * 4;
+        const ww = wBase * (0.24 + i * 0.08 + glowStrength * 0.12) + Math.sin(tSec * (0.65 + agitation * 2.6) + i * 1.5) * (4 + agitation * 4);
+        const wx = waterCx + Math.sin(tSec * (0.5 + agitation * 2.1) + i * 1.9) * (4 + agitation * 5);
         const a = 0.055 - i * 0.011;
-        if (a <= 0.008) continue;
-        backCtx.save();
-        backCtx.translate(wx, wy);
-        backCtx.scale(1, (3.2 + i * 0.9) / (ww * 0.5));
-        const g = backCtx.createRadialGradient(0, 0, 2, 0, 0, ww * 0.5);
-        g.addColorStop(0, `rgba(248, 232, 182, ${a})`);
-        g.addColorStop(0.55, `rgba(116, 206, 204, ${a * 0.45})`);
-        g.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        backCtx.fillStyle = g;
-        backCtx.beginPath();
-        backCtx.arc(0, 0, ww * 0.5, 0, Math.PI * 2);
-        backCtx.fill();
-        backCtx.restore();
+        if (a > 0.008) {
+          backCtx.save();
+          backCtx.translate(wx, wy);
+          backCtx.scale(1, (3.2 + i * 0.9) / (ww * 0.5));
+          const g = backCtx.createRadialGradient(0, 0, 2, 0, 0, ww * 0.5);
+          g.addColorStop(0, `rgba(248, 232, 182, ${a})`);
+          g.addColorStop(0.55, `rgba(116, 206, 204, ${a * 0.45})`);
+          g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          backCtx.fillStyle = g;
+          backCtx.beginPath();
+          backCtx.arc(0, 0, ww * 0.5, 0, Math.PI * 2);
+          backCtx.fill();
+          backCtx.restore();
+        }
+
+        // Dynamic tier-light reflection ribbons dancing on the water during shaking / opened
+        if (glowStrength > 0.04) {
+          const bandA = glowStrength * (0.28 - i * 0.052) * (0.86 + 0.14 * Math.sin(tSec * 4.8 + i * 2.1));
+          if (bandA > 0.006) {
+            const bandW = wBase * (0.34 + i * 0.14) + Math.sin(tSec * 3.4 + i * 1.7) * 8;
+            const bandY = waterlineY + 6 + i * (lowPerfMode ? 18 : 11);
+            const bandH = 3.4 + i * 1.3;
+            backCtx.save();
+            backCtx.translate(wx, bandY);
+            backCtx.scale(1, bandH / (bandW * 0.5));
+            const tg = backCtx.createRadialGradient(0, 0, 2, 0, 0, bandW * 0.5);
+            tg.addColorStop(0, `rgba(255, 255, 255, ${(bandA * 0.72).toFixed(3)})`);
+            tg.addColorStop(0.32, `rgba(${tierRgb}, ${bandA.toFixed(3)})`);
+            tg.addColorStop(0.75, `rgba(${tierRgb}, ${(bandA * 0.3).toFixed(3)})`);
+            tg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            backCtx.fillStyle = tg;
+            backCtx.beginPath();
+            backCtx.arc(0, 0, bandW * 0.5, 0, Math.PI * 2);
+            backCtx.fill();
+            backCtx.restore();
+          }
+        }
       }
       backCtx.restore();
 
-      // Rings of broken tapered painterly ripple arcs
-      const rippleSpeed = isActivePhase ? 0.22 : 0.14;
-      const hiRgb = isActivePhase ? tierRgb : '178, 232, 224';
-      const ringDefs = lowPerfMode ? WATER_RING_DEFS.slice(0, 2) : WATER_RING_DEFS;
-      backCtx.save();
-      ringDefs.forEach((def, idx) => {
-        const phase = (tSec * rippleSpeed + def.phaseOff) % 1;
-        const rx = wBase * (def.rx + phase * 0.36);
-        const ry = rx * 0.165;
-        const env = Math.pow(Math.sin(phase * Math.PI), 1.4);
-        if (env <= 0.03) return;
-        const drift = Math.sin(tSec * 0.6 + idx * 2.1) * 0.05;
-        def.segs.forEach(([s0, s1]) => {
-          const a0 = (s0 + drift) * Math.PI;
-          const a1 = (s1 + drift) * Math.PI;
-          if (!lowPerfMode) {
-            drawBrokenArc(backCtx, waterCx, waterlineY + 1.2, rx, ry, a0, a1, '6, 36, 44', env * 0.28, 1.45);
-          }
-          drawBrokenArc(backCtx, waterCx, waterlineY, rx, ry, a0 + 0.03, a1 - 0.03, hiRgb, env * (isActivePhase ? 0.28 : 0.17), 1.15);
+      // Seamless lifetime-based ambient & active water ripples (ZERO modulo wraparound / ZERO loop-end snap!)
+      const ambientInterval = isActivePhase ? 1.05 : 1.55;
+      sim.ambientRippleTimer += dt;
+      if (sim.ambientRippleTimer >= ambientInterval) {
+        sim.ambientRippleTimer = 0;
+        spawnWaterRipple({
+          x: waterCx,
+          y: waterlineY,
+          rxStart: wBase * (0.34 + Math.random() * 0.06),
+          rxEnd: wBase * (0.84 + Math.random() * 0.18),
+          aspect: 0.165,
+          maxLife: isActivePhase ? 3.8 : 5.2,
+          strength: isActivePhase ? 0.25 : 0.19,
+          colorRgb: isActivePhase ? tierRgb : '178, 232, 224',
+          lw: 1.18,
+          hasTrough: true,
         });
-      });
+      }
+
+      // Render & retire physical ripples with smooth 0 -> peak -> 0 envelope
+      backCtx.save();
+      for (let i = sim.waterRipples.length - 1; i >= 0; i -= 1) {
+        const r = sim.waterRipples[i];
+        r.life += dt;
+        if (r.life >= r.maxLife) {
+          sim.waterRipples.splice(i, 1);
+          continue;
+        }
+        const p = r.life / r.maxLife;
+        // Smooth ease-out expansion (real water wave deceleration)
+        const expand = 1 - Math.pow(1 - p, 1.85);
+        const rx = r.rxStart + (r.rxEnd - r.rxStart) * expand;
+        const ry = rx * r.aspect;
+        // Silky cubic fade-in + long exponential tail fade-out right down to 0.000
+        const fadeInT = Math.min(1, p / 0.16);
+        const fadeIn = fadeInT * fadeInT * (3 - 2 * fadeInT);
+        const fadeOut = Math.pow(1 - p, 1.85);
+        const env = fadeIn * fadeOut * 1.48;
+        const alpha = r.strength * env;
+        if (alpha <= 0.002) continue;
+
+        if (r.isFullRing) {
+          backCtx.strokeStyle = `rgba(${r.colorRgb}, ${alpha.toFixed(3)})`;
+          backCtx.lineWidth = Math.max(0.75, r.lw * (1 - p * 0.4));
+          backCtx.beginPath();
+          backCtx.ellipse(r.x, r.y, rx, ry, 0, 0, Math.PI * 2);
+          backCtx.stroke();
+        } else {
+          const drift = r.angleJitter + r.life * r.driftRate;
+          const lwNow = Math.max(0.75, r.lw * (1 - p * 0.35));
+          for (let s = 0; s < r.segs.length; s += 1) {
+            const [s0, s1] = r.segs[s];
+            const a0 = (s0 + drift) * Math.PI;
+            const a1 = (s1 + drift) * Math.PI;
+            if (r.hasTrough && !lowPerfMode) {
+              drawBrokenArc(backCtx, r.x, r.y + 1.25, rx, ry, a0, a1, '5, 32, 40', alpha * 0.92, lwNow + 0.35);
+            }
+            drawBrokenArc(backCtx, r.x, r.y, rx, ry, a0 + 0.025, a1 - 0.025, r.colorRgb, alpha, lwNow);
+          }
+        }
+      }
       backCtx.restore();
     };
 
-    const drawWaterFront = (tSec) => {
+    const drawWaterFront = (dt, tSec, agitation, tierRgb, glowStrength) => {
       frontHasContent = true;
       const waterCx = m.chestLeft + m.chestW * 0.5;
       const waterlineY = m.chestTop + m.chestH * 0.924;
@@ -1230,12 +1458,13 @@ export default function Stage1KoiChest({
 
       frontCtx.save();
       const wispCount = lowPerfMode ? 3 : 6;
+      const speedMul = 1 + agitation * 3.2;
       for (let i = 0; i < wispCount; i += 1) {
         const spread = wispCount > 1 ? i / (wispCount - 1) - 0.5 : 0;
-        const wx = waterCx + spread * wBase * 0.52 + Math.sin(tSec * 0.9 + i * 1.7) * 5;
-        const wy = waterlineY + 0.4 + Math.sin(tSec * 1.3 + i * 2.1) * 1.1 + Math.abs(spread) * -2.2;
-        const rx = wBase * (0.065 + (i % 3) * 0.025);
-        const ry = 1.7 + (i % 2) * 1.0;
+        const wx = waterCx + spread * wBase * 0.52 + Math.sin(tSec * 0.9 * speedMul + i * 1.7) * (5 + agitation * 4);
+        const wy = waterlineY + 0.4 + Math.sin(tSec * 1.3 * speedMul + i * 2.1) * (1.1 + agitation * 1.6) + Math.abs(spread) * -2.2;
+        const rx = wBase * (0.065 + (i % 3) * 0.025 + agitation * 0.02);
+        const ry = 1.7 + (i % 2) * 1.0 + agitation * 1.1;
         const a = 0.14 - Math.abs(spread) * 0.06;
         frontCtx.save();
         frontCtx.translate(wx, wy);
@@ -1251,7 +1480,33 @@ export default function Stage1KoiChest({
         frontCtx.restore();
       }
 
+      // Soft churning foam & glistening waterline crescents when chest strains / shakes / opens
       frontCtx.globalCompositeOperation = 'screen';
+      const foamBoost = Math.max(agitation, glowStrength * 0.7);
+      if (foamBoost > 0.05) {
+        const foamCount = lowPerfMode ? 3 : 5;
+        for (let i = 0; i < foamCount; i += 1) {
+          const frac = foamCount > 1 ? i / (foamCount - 1) - 0.5 : 0;
+          const fx = waterCx + frac * wBase * 0.62 + Math.sin(tSec * (2.6 + agitation * 5) + i * 2.3) * 5;
+          const fy = waterlineY + Math.cos(tSec * (3.1 + agitation * 5) + i * 1.9) * 1.6 - Math.abs(frac) * 2.4;
+          const frx = wBase * (0.07 + (1 - Math.abs(frac)) * 0.055) * (0.85 + foamBoost * 0.35);
+          const fry = 1.8 + foamBoost * 1.8;
+          const fa = foamBoost * (0.24 - Math.abs(frac) * 0.12) * (0.78 + 0.22 * Math.sin(tSec * 6.5 + i * 1.7));
+          frontCtx.save();
+          frontCtx.translate(fx, fy);
+          frontCtx.scale(1, fry / frx);
+          const fg = frontCtx.createRadialGradient(0, 0, 1, 0, 0, frx);
+          fg.addColorStop(0, `rgba(246, 254, 252, ${fa.toFixed(3)})`);
+          fg.addColorStop(0.45, `rgba(${tierRgb}, ${(fa * 0.58).toFixed(3)})`);
+          fg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          frontCtx.fillStyle = fg;
+          frontCtx.beginPath();
+          frontCtx.arc(0, 0, frx, 0, Math.PI * 2);
+          frontCtx.fill();
+          frontCtx.restore();
+        }
+      }
+
       [
         { ox: -0.05, oy: 0.2, rx: 0.082, a: 0.055 },
         { ox: 0.09, oy: 0.8, rx: 0.068, a: 0.045 },
@@ -1273,6 +1528,63 @@ export default function Stage1KoiChest({
         frontCtx.fill();
         frontCtx.restore();
       });
+
+      // Ballistic water droplets with gravity + pinpoint splash-down rings on lake surface
+      if (sim.waterDrops.length > 0) {
+        frontCtx.globalCompositeOperation = 'source-over';
+        for (let i = sim.waterDrops.length - 1; i >= 0; i -= 1) {
+          const d = sim.waterDrops[i];
+          d.life += dt;
+          d.vy += 640 * dt;
+          d.vx *= Math.pow(0.45, dt);
+          d.x += d.vx * dt;
+          d.y += d.vy * dt;
+
+          // Splash back down into lake -> emit tiny realistic landing ring!
+          if (d.vy > 0 && d.y >= d.landY) {
+            spawnWaterRipple({
+              x: d.x,
+              y: d.landY,
+              rxStart: 2.2,
+              rxEnd: 13 + d.r * 6.5,
+              aspect: 0.24,
+              maxLife: 0.72,
+              strength: 0.34,
+              colorRgb: d.tintRgb,
+              lw: 1.05,
+              isFullRing: true,
+              hasTrough: false,
+            });
+            sim.waterDrops.splice(i, 1);
+            continue;
+          }
+          if (d.life >= d.maxLife) {
+            sim.waterDrops.splice(i, 1);
+            continue;
+          }
+
+          const speed = Math.hypot(d.vx, d.vy);
+          const stretch = Math.min(2.3, 1 + speed / 260);
+          const ang = Math.atan2(d.vy, d.vx);
+          const fade = Math.min(1, d.life * 14) * Math.max(0, 1 - d.life / d.maxLife);
+
+          frontCtx.save();
+          frontCtx.translate(d.x, d.y);
+          frontCtx.rotate(ang);
+          frontCtx.globalAlpha = fade * 0.88;
+          // Translucent water bead body
+          frontCtx.fillStyle = `rgba(${d.tintRgb}, 0.78)`;
+          frontCtx.beginPath();
+          frontCtx.ellipse(0, 0, d.r * stretch, d.r * 0.78, 0, 0, Math.PI * 2);
+          frontCtx.fill();
+          // Crisp specular highlight pearl
+          frontCtx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+          frontCtx.beginPath();
+          frontCtx.arc(d.r * 0.28, -d.r * 0.2, Math.max(0.6, d.r * 0.36), 0, Math.PI * 2);
+          frontCtx.fill();
+          frontCtx.restore();
+        }
+      }
       frontCtx.restore();
     };
 
@@ -1285,6 +1597,7 @@ export default function Stage1KoiChest({
     getFlameSprite('255, 245, 212');
     warmBeamSpriteRef.current();
     resetToIdle();
+    seedAmbientWaterRipples();
 
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateMetrics) : null;
     if (ro) {
@@ -1378,14 +1691,57 @@ export default function Stage1KoiChest({
         sim.phase === 'opened' ||
         (sim.phase === 'charging' && sim.hasAscended);
       const waterTierRgb = isWaterActivePhase ? curPal.rgb : t.rgb;
-      const curLvl = sim.hasAscended ? sim.stepIdx + 1 : 0;
+      const curLvl =
+        sim.hasAscended ||
+        sim.phase === 'burst' ||
+        sim.phase === 'shaking' ||
+        sim.phase === 'upgrading' ||
+        sim.phase === 'opened'
+          ? sim.stepIdx + 1
+          : 0;
       const idleBobY =
         sim.phase === 'idle'
           ? Math.sin(sim.elapsed * 1.35) * 1.7
           : sim.phase === 'awaiting_next'
             ? Math.sin(sim.elapsed * (curLvl >= 3 ? 2.1 : 1.45)) * (curLvl >= 4 ? 4.2 : 2.4)
             : 0;
-      drawWaterBack(sim.elapsed, idleBobY, sim.phase === 'opened', waterTierRgb, isWaterActivePhase);
+      const targetWaterAgitation =
+        sim.phase === 'charging'
+          ? 0.24 + sim.charge * 0.76
+          : sim.phase === 'shaking'
+            ? 0.42 + Math.min(1, sim.stepTime / SEG_STEP_DURATION) * 0.58
+            : sim.phase === 'burst' || sim.phase === 'upgrading'
+              ? 0.85
+              : sim.phase === 'opened'
+                ? 0.44
+                : curLvl >= 3
+                  ? 0.16
+                  : 0;
+      const targetWaterGlow =
+        sim.phase === 'opened'
+          ? 1.0
+          : sim.phase === 'shaking'
+            ? 0.25 + Math.min(1, sim.stepTime / SEG_STEP_DURATION) * 0.65
+            : sim.phase === 'upgrading'
+              ? 0.85
+              : sim.phase === 'awaiting_next' && curLvl >= 2
+                ? curLvl >= 4 ? 0.52 : curLvl === 3 ? 0.34 : 0.2
+                : sim.phase === 'charging'
+                  ? 0.14 + sim.charge * 0.36
+                  : 0;
+      sim.waterAgitation += (targetWaterAgitation - sim.waterAgitation) * Math.min(1, dt * 6);
+      sim.waterGlowIntensity += (targetWaterGlow - sim.waterGlowIntensity) * Math.min(1, dt * 5);
+
+      drawWaterBack(
+        dt,
+        sim.elapsed,
+        idleBobY,
+        sim.phase === 'opened',
+        waterTierRgb,
+        isWaterActivePhase,
+        sim.waterAgitation,
+        sim.waterGlowIntensity
+      );
       let chiIntensity = 0;
 
       if (sim.phase === 'idle') {
@@ -1417,13 +1773,16 @@ export default function Stage1KoiChest({
 
           // Mẫu A (Customized): C2 Lam Ngọc motes · C3 Tử Tinh inward suction · C4 Kim Sắc inward suction + golden embers
           if (curLvl === 2) {
-            if (auraTierRef.current) auraTierRef.current.style.opacity = '0.44';
+            if (auraTierRef.current) {
+              auraTierRef.current.style.opacity = '0.54';
+              auraTierRef.current.style.transform = 'translate(-50%, -50%) scale(1.03)';
+            }
             if (seamSvgRef.current) {
-              seamSvgRef.current.style.opacity = (0.36 + Math.sin(sim.elapsed * 3) * 0.08).toFixed(3);
+              seamSvgRef.current.style.opacity = (0.48 + Math.sin(sim.elapsed * 3) * 0.08).toFixed(3);
             }
             if (lockFlareTierRef.current) {
-              lockFlareTierRef.current.style.opacity = '0.34';
-              lockFlareTierRef.current.style.transform = 'scale(0.92)';
+              lockFlareTierRef.current.style.opacity = '0.38';
+              lockFlareTierRef.current.style.transform = 'scale(0.94)';
             }
             if (sim.sparks.length < 28 && Math.random() < dt * (lowPerfMode ? 4 : 7)) {
               sim.sparks.push({
@@ -1440,24 +1799,29 @@ export default function Stage1KoiChest({
               });
             }
           } else if (curLvl === 3) {
-            if (auraTierRef.current) auraTierRef.current.style.opacity = '0.68';
+            if (auraTierRef.current) {
+              auraTierRef.current.style.opacity = '0.76';
+              auraTierRef.current.style.transform = 'translate(-50%, -50%) scale(1.1)';
+            }
             if (seamSvgRef.current) {
-              seamSvgRef.current.style.opacity = (0.62 + Math.sin(sim.elapsed * 4.2) * 0.1).toFixed(3);
+              seamSvgRef.current.style.opacity = (0.66 + Math.sin(sim.elapsed * 4.2) * 0.1).toFixed(3);
             }
             if (lockFlareTierRef.current) {
-              lockFlareTierRef.current.style.opacity = '0.52';
-              lockFlareTierRef.current.style.transform = 'scale(1.04)';
+              lockFlareTierRef.current.style.opacity = '0.56';
+              lockFlareTierRef.current.style.transform = 'scale(1.06)';
             }
             spawnInwardSuction(dt, 3, curPal, 1);
           } else if (curLvl >= 4) {
             if (auraTierRef.current) {
-              auraTierRef.current.style.opacity = (0.86 + Math.sin(sim.elapsed * 2.8) * 0.1).toFixed(3);
+              const pulse = Math.sin(sim.elapsed * 2.8);
+              auraTierRef.current.style.opacity = (0.9 + pulse * 0.08).toFixed(3);
+              auraTierRef.current.style.transform = `translate(-50%, -50%) scale(${(1.18 + pulse * 0.04).toFixed(3)})`;
             }
             if (seamSvgRef.current) {
-              seamSvgRef.current.style.opacity = (0.84 + Math.sin(sim.elapsed * 5.2) * 0.12).toFixed(3);
+              seamSvgRef.current.style.opacity = (0.84 + Math.sin(sim.elapsed * 5.2) * 0.1).toFixed(3);
             }
             if (lockFlareTierRef.current) {
-              lockFlareTierRef.current.style.opacity = '0.72';
+              lockFlareTierRef.current.style.opacity = '0.74';
               lockFlareTierRef.current.style.transform = 'scale(1.14)';
             }
             spawnInwardSuction(dt, 4, curPal, 1);
@@ -1507,6 +1871,39 @@ export default function Stage1KoiChest({
           spawnInwardSuction(dt, curLvl, curPal, 1.4 + sim.charge * 0.65);
         }
 
+        // Realistic trembling capillary ripples & micro water beads while charging ("rặn")
+        const chargeWaveInterval = Math.max(0.14, 0.42 - sim.charge * 0.26);
+        sim.agitateRippleTimer += dt;
+        if (sim.agitateRippleTimer >= chargeWaveInterval) {
+          sim.agitateRippleTimer = 0;
+          const wa = getWaterAnchor();
+          spawnWaterRipple({
+            x: wa.cx,
+            y: wa.y,
+            rxStart: wa.w * 0.32,
+            rxEnd: wa.w * (0.64 + sim.charge * 0.34),
+            aspect: 0.168,
+            maxLife: 1.55 + sim.charge * 0.4,
+            strength: 0.2 + sim.charge * 0.22,
+            colorRgb: sim.hasAscended ? curPal.rgb : '204, 242, 234',
+            lw: 1.2 + sim.charge * 0.55,
+            hasTrough: true,
+          });
+        }
+        if (sim.charge > 0.32) {
+          sim.sprayTimer += dt;
+          if (sim.sprayTimer >= Math.max(0.12, 0.34 - sim.charge * 0.2)) {
+            sim.sprayTimer = 0;
+            spawnWaterDrops(
+              Math.round(1 + sim.charge * 3),
+              52 + sim.charge * 55,
+              75 + sim.charge * 85,
+              135 + sim.charge * 115,
+              sim.hasAscended ? curPal.rgb : '212, 245, 238'
+            );
+          }
+        }
+
         if (chestBobRef.current) {
           const tx = Math.sin(sim.elapsed * 52) * sim.charge * 2.6;
           const ty = sim.charge * 6.5 + Math.cos(sim.elapsed * 46) * sim.charge * 1.4;
@@ -1545,12 +1942,55 @@ export default function Stage1KoiChest({
           const sy = 1 - Math.sin(bp * Math.PI) * 0.065;
           chestBobRef.current.style.transform = `translate3d(0px, ${(-Math.sin(bp * Math.PI) * 10).toFixed(2)}px, 0) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`;
         }
-        if (!sim.hasAscended) {
+        if (sim.hasAscended) {
+          if (auraNeutralRef.current) auraNeutralRef.current.style.opacity = '0';
+          if (auraTierRef.current) {
+            const burstAura = curLvl >= 4 ? 0.96 : curLvl === 3 ? 0.84 : 0.66;
+            const burstScale = curLvl >= 4 ? 1.18 : curLvl === 3 ? 1.1 : 1.04;
+            auraTierRef.current.style.opacity = burstAura.toFixed(3);
+            auraTierRef.current.style.transform = `translate(-50%, -50%) scale(${burstScale})`;
+          }
+          if (seamSvgRef.current) {
+            const burstSeam = curLvl >= 4 ? 0.96 : curLvl === 3 ? 0.86 : 0.74;
+            seamSvgRef.current.style.opacity = burstSeam.toFixed(3);
+          }
+          if (lockFlareTierRef.current) {
+            lockFlareTierRef.current.style.opacity = '0.78';
+            lockFlareTierRef.current.style.transform = 'scale(1.18)';
+          }
+          if (curLvl === 2 && sim.sparks.length < 38 && Math.random() < dt * (lowPerfMode ? 6 : 12)) {
+            sim.sparks.push({
+              x: m.cx + (Math.random() - 0.5) * m.cw * 0.85,
+              y: m.cy + m.ch * 0.3,
+              vx: (Math.random() - 0.5) * 24,
+              vy: -(48 + Math.random() * 54),
+              r: 1.6 + Math.random() * 1.9,
+              color: curPal.light,
+              life: 0,
+              maxLife: 1.0 + Math.random() * 0.5,
+              front: Math.random() < 0.6,
+              star: Math.random() < 0.35,
+            });
+          } else if (curLvl >= 3) {
+            spawnInwardSuction(dt, curLvl, curPal, 1.85);
+          }
+        } else {
           if (auraNeutralRef.current) {
-            auraNeutralRef.current.style.opacity = (0.85 - ease * 0.25).toFixed(3);
+            auraNeutralRef.current.style.opacity = (0.65 * (1 - ease * 0.85)).toFixed(3);
+          }
+          if (auraTierRef.current) {
+            auraTierRef.current.style.opacity = (0.42 + ease * 0.24).toFixed(3);
+            auraTierRef.current.style.transform = 'translate(-50%, -50%) scale(1.03)';
+          }
+          if (seamSvgRef.current) {
+            seamSvgRef.current.style.opacity = (0.46 + ease * 0.28).toFixed(3);
           }
           if (lockFlareNeutralRef.current) {
-            lockFlareNeutralRef.current.style.opacity = (0.72 * (1 - ease * 0.4)).toFixed(3);
+            lockFlareNeutralRef.current.style.opacity = (0.52 * (1 - ease * 0.7)).toFixed(3);
+          }
+          if (lockFlareTierRef.current) {
+            lockFlareTierRef.current.style.opacity = (0.36 + ease * 0.32).toFixed(3);
+            lockFlareTierRef.current.style.transform = `scale(${(0.95 + ease * 0.22).toFixed(3)})`;
           }
         }
         if (bp >= 1) {
@@ -1558,6 +1998,7 @@ export default function Stage1KoiChest({
           sim.stepTime = 0;
           sim.stepStartClock = clockNow;
           setDisplayTierKey(TIER_ORDER[sim.stepIdx] || 'tier1');
+          setVisualLevel(sim.stepIdx + 1);
           setPhase('shaking');
           audioCtrl.startShakingStep(sim.stepIdx);
         }
@@ -1594,10 +2035,52 @@ export default function Stage1KoiChest({
 
         if (auraNeutralRef.current) {
           auraNeutralRef.current.style.opacity =
-            sim.stepIdx === 0 ? Math.max(0, 0.38 * (1 - sp * 2.6)).toFixed(3) : '0';
+            sim.stepIdx === 0 ? Math.max(0, 0.25 * (1 - sp * 3.0)).toFixed(3) : '0';
         }
-        if (auraTierRef.current) auraTierRef.current.style.opacity = (leak * 0.94).toFixed(3);
-        if (seamSvgRef.current) seamSvgRef.current.style.opacity = leak.toFixed(3);
+        if (auraTierRef.current) {
+          const minAura = sim.stepIdx >= 3 ? 0.9 : sim.stepIdx === 2 ? 0.78 : sim.stepIdx === 1 ? 0.58 : 0.44;
+          const shakeScale = (sim.stepIdx >= 3 ? 1.18 : sim.stepIdx === 2 ? 1.1 : 1.04) + sp * 0.06;
+          auraTierRef.current.style.opacity = Math.min(1, minAura + (1 - minAura) * leak).toFixed(3);
+          auraTierRef.current.style.transform = `translate(-50%, -50%) scale(${shakeScale.toFixed(3)})`;
+        }
+        if (seamSvgRef.current) {
+          const minSeam = sim.stepIdx >= 3 ? 0.86 : sim.stepIdx === 2 ? 0.74 : sim.stepIdx === 1 ? 0.62 : 0.48;
+          seamSvgRef.current.style.opacity = Math.min(1, minSeam + (1 - minSeam) * leak).toFixed(3);
+        }
+
+        // Keep tier-specific ambient VFX alive during shaking (C2 motes · C3/C4 inward suction · C4 embers)
+        if (curLvl === 2 && sim.sparks.length < 44 && Math.random() < dt * (lowPerfMode ? 4 : 8)) {
+          sim.sparks.push({
+            x: m.cx + (Math.random() - 0.5) * m.cw * 0.85,
+            y: m.cy + m.ch * 0.3,
+            vx: (Math.random() - 0.5) * 22,
+            vy: -(44 + Math.random() * 52),
+            r: 1.6 + Math.random() * 1.9,
+            color: curPal.light,
+            life: 0,
+            maxLife: 1.0 + Math.random() * 0.5,
+            front: Math.random() < 0.6,
+            star: Math.random() < 0.35,
+          });
+        } else if (curLvl === 3) {
+          spawnInwardSuction(dt, 3, curPal, 1.55 + sp * 0.6);
+        } else if (curLvl >= 4) {
+          spawnInwardSuction(dt, 4, curPal, 1.7 + sp * 0.7);
+          if (sim.sparks.length < 64 && Math.random() < dt * (lowPerfMode ? 8 : 16)) {
+            sim.sparks.push({
+              x: m.cx + (Math.random() - 0.5) * m.cw * 0.92,
+              y: m.cy + m.ch * 0.32,
+              vx: (Math.random() - 0.5) * 32,
+              vy: -(68 + Math.random() * 96),
+              r: 1.6 + Math.random() * 2.5,
+              color: Math.random() < 0.4 ? '#ffffff' : curPal.light,
+              life: 0,
+              maxLife: 0.9 + Math.random() * 0.6,
+              front: Math.random() < 0.68,
+              star: Math.random() < 0.45,
+            });
+          }
+        }
         if (lockFlareNeutralRef.current) lockFlareNeutralRef.current.style.opacity = '0';
         if (lockFlareTierRef.current) {
           lockFlareTierRef.current.style.opacity = (leak * 0.82).toFixed(3);
@@ -1614,6 +2097,39 @@ export default function Stage1KoiChest({
         }
 
         drawLeakSheets(frontCtx, leak, tWave, curPal.rgb);
+
+        // Escalating trembling capillary ripples & splash spray while chest shakes violently
+        const shakeWaveInterval = Math.max(0.1, 0.32 - sp * 0.21);
+        sim.agitateRippleTimer += dt;
+        if (sim.agitateRippleTimer >= shakeWaveInterval) {
+          sim.agitateRippleTimer = 0;
+          const wa = getWaterAnchor();
+          spawnWaterRipple({
+            x: wa.cx + (Math.random() - 0.5) * 4,
+            y: wa.y,
+            rxStart: wa.w * 0.33,
+            rxEnd: wa.w * (0.76 + sp * 0.42),
+            aspect: 0.17,
+            maxLife: 1.45 + sp * 0.45,
+            strength: 0.26 + sp * 0.24,
+            colorRgb: curPal.rgb,
+            lw: 1.35 + sp * 0.65,
+            hasTrough: true,
+          });
+        }
+        if (sp > 0.18) {
+          sim.sprayTimer += dt;
+          if (sim.sprayTimer >= Math.max(0.085, 0.26 - sp * 0.16)) {
+            sim.sprayTimer = 0;
+            spawnWaterDrops(
+              Math.round(2 + sp * 4),
+              68 + sp * 85,
+              95 + sp * 110,
+              165 + sp * 150,
+              curPal.rgb
+            );
+          }
+        }
 
         if (sim.sparks.length < budgets.maxSparks && Math.random() < dt * ((lowPerfMode ? 11 : 18) + sp * (lowPerfMode ? 36 : 62))) {
           const pick = Math.random();
@@ -1659,6 +2175,7 @@ export default function Stage1KoiChest({
             addRing(m.cx, m.cy + m.ch * 0.45, 22, m.cw * 2.25, 0.48, nextPal.main, 0.3, true, 4.4);
             emitSparks(m.lx, m.ly, 38, nextPal.light, 95, 325, 0.78, true, 85);
             emitSparks(m.cx, m.cy, 18, '#ffffff', 75, 240, 0.65, false, 65);
+            emitWaterSurge(1.0, nextPal.rgb, 14);
             triggerFlash(
               `radial-gradient(circle, #ffffff 8%, ${nextPal.light} 38%, rgba(${nextPal.rgb}, 0.4) 72%, transparent 100%)`,
               0.72,
@@ -1677,7 +2194,17 @@ export default function Stage1KoiChest({
           chestBobRef.current.style.transform = `translate3d(0px, ${(-jump).toFixed(2)}px, 0) scale(${recoil.toFixed(3)})`;
         }
         if (auraNeutralRef.current) auraNeutralRef.current.style.opacity = '0';
-        if (auraTierRef.current) auraTierRef.current.style.opacity = (0.35 + up * 0.35).toFixed(3);
+        if (auraTierRef.current) {
+          const upAura = curLvl >= 4 ? 0.92 : curLvl === 3 ? 0.8 : 0.64;
+          auraTierRef.current.style.opacity = (upAura + Math.sin(up * Math.PI) * 0.08).toFixed(3);
+        }
+        if (seamSvgRef.current) {
+          const upSeam = curLvl >= 4 ? 0.9 : curLvl === 3 ? 0.76 : 0.6;
+          seamSvgRef.current.style.opacity = (upSeam + Math.sin(up * Math.PI) * 0.1).toFixed(3);
+        }
+        if (curLvl >= 3) {
+          spawnInwardSuction(dt, curLvl, curPal, 1.4);
+        }
         if (lockCrossHRef.current) lockCrossHRef.current.style.opacity = Math.max(0, 1 - up * 2.4).toFixed(3);
         if (lockCrossVRef.current) lockCrossVRef.current.style.opacity = Math.max(0, 1 - up * 2.4).toFixed(3);
         if (up >= 1) {
@@ -1686,8 +2213,40 @@ export default function Stage1KoiChest({
         }
       } else if (sim.phase === 'opened') {
         const openedElapsed = Math.max(0, clockNow - sim.phaseStartClock);
+        if (auraTierRef.current) {
+          const openTierIdx = propsRef.current.targetTierIdx;
+          const pulse = Math.sin(sim.elapsed * 3.1);
+          const baseScale = openTierIdx >= 3 ? 1.18 : openTierIdx >= 2 ? 1.1 : 1.04;
+          auraTierRef.current.style.opacity = (0.9 + pulse * 0.08).toFixed(3);
+          auraTierRef.current.style.transform = `translate(-50%, -50%) scale(${(baseScale + pulse * 0.035).toFixed(3)})`;
+        }
         if (openedElapsed < 0.38) {
           drawLeakSheets(frontCtx, 1 - openedElapsed / 0.38, sim.elapsed);
+        }
+        // Rhythmic radiant waves rippling outward across the lake while chest stays open
+        sim.openWaveTimer += dt;
+        if (sim.openWaveTimer >= 0.48) {
+          sim.openWaveTimer = 0;
+          const wa = getWaterAnchor();
+          spawnWaterRipple({
+            x: wa.cx,
+            y: wa.y,
+            rxStart: wa.w * 0.35,
+            rxEnd: wa.w * 1.12,
+            aspect: 0.168,
+            maxLife: 2.35,
+            strength: 0.32,
+            colorRgb: t.rgb,
+            lw: 1.45,
+            hasTrough: true,
+          });
+        }
+        if (openedElapsed < 0.75) {
+          sim.sprayTimer += dt;
+          if (sim.sprayTimer >= 0.16) {
+            sim.sprayTimer = 0;
+            spawnWaterDrops(3, 85, 110, 195, t.rgb);
+          }
         }
         if (sim.sparks.length < budgets.maxSparks && Math.random() < dt * (lowPerfMode ? 14 : 24)) {
           sim.sparks.push({
@@ -1810,8 +2369,8 @@ export default function Stage1KoiChest({
         }
       }
 
-      // Soft foreground water wisps over chest base (zero stroke lines)
-      drawWaterFront(sim.elapsed);
+      // Soft foreground water wisps, churning foam & ballistic splash droplets
+      drawWaterFront(dt, sim.elapsed, sim.waterAgitation, waterTierRgb, sim.waterGlowIntensity);
 
       // Shockwaves
       for (let i = sim.shockwaves.length - 1; i >= 0; i -= 1) {
@@ -1941,18 +2500,22 @@ export default function Stage1KoiChest({
   const isBurstOrShaking =
     uiPhase === 'burst' || uiPhase === 'shaking' || uiPhase === 'upgrading';
   const showTierColor =
-    visualLevel >= 2 || uiPhase === 'shaking' || uiPhase === 'upgrading' || isOpened;
+    visualLevel >= 1 || uiPhase === 'burst' || uiPhase === 'shaking' || uiPhase === 'upgrading' || isOpened;
   const activePalette = displayTierKey
     ? TIER_PALETTES[displayTierKey] || TIER_PALETTES.tier1
     : palette;
-  const showTierBadge =
-    visualLevel >= 2 &&
-    !isOpened &&
-    (uiPhase === 'upgrading' || uiPhase === 'awaiting_next' || uiPhase === 'charging' || uiPhase === 'shaking');
-  const applyRestingRim =
-    !isOpened &&
-    visualLevel >= 2 &&
-    (uiPhase === 'awaiting_next' || uiPhase === 'upgrading' || uiPhase === 'charging');
+  const showTierBadge = visualLevel >= 1;
+  const showContourLine = visualLevel >= 1;
+  const contourTierNum = Math.min(4, Math.max(1, visualLevel || 1));
+  const contourPx = contourTierNum >= 4 ? 2.3 : contourTierNum === 3 ? 2.05 : contourTierNum === 2 ? 1.85 : 1.65;
+  const contourBlur = contourTierNum >= 4 ? 11 : contourTierNum === 3 ? 8.5 : contourTierNum === 2 ? 6.5 : 5;
+  // GPU-native multi-directional crisp contour stroke (zero SVG filter dropout during burst/shake/scale!)
+  const contourCssFilter = showContourLine
+    ? `drop-shadow(${contourPx}px 0 0 ${activePalette.light}) drop-shadow(${-contourPx}px 0 0 ${activePalette.light}) drop-shadow(0 ${contourPx}px 0 ${activePalette.light}) drop-shadow(0 ${-contourPx}px 0 ${activePalette.light}) drop-shadow(0 0 2px ${activePalette.light}) drop-shadow(0 0 ${contourBlur}px rgba(${activePalette.rgb}, 0.92))`
+    : 'none';
+  const chestArtFilter =
+    visualLevel >= 4 ? 'brightness(1.09)' : visualLevel === 3 ? 'brightness(1.04)' : undefined;
+  const useWaterFeather = visualLevel < 3;
 
   return (
     <div
@@ -1978,9 +2541,14 @@ export default function Stage1KoiChest({
           55%, 100% { transform: translateX(96%) skewX(-12deg); }
         }
         @keyframes tyhbTierBadgePop {
-          0% { transform: translate(-50%, 10px) scale(0.76); opacity: 0; }
-          48% { transform: translate(-50%, -2px) scale(1.08); opacity: 1; }
-          100% { transform: translate(-50%, 0) scale(1); opacity: 1; }
+          0% { transform: translate(-50%, 16px) scale(0.58) skewX(-10deg); opacity: 0; }
+          48% { transform: translate(-50%, -4px) scale(1.14) skewX(-10deg); opacity: 1; }
+          74% { transform: translate(-50%, 1px) scale(0.97) skewX(-10deg); opacity: 1; }
+          100% { transform: translate(-50%, 0) scale(1) skewX(-10deg); opacity: 1; }
+        }
+        @keyframes tyhbTierFloat {
+          0%, 100% { transform: translate(-50%, 0px) skewX(-10deg); }
+          50% { transform: translate(-50%, -4px) skewX(-10deg); }
         }
         .tyhb-blast-flash-fade {
           animation: tyhbBlastFlashFade 0.34s ease-out forwards;
@@ -2009,9 +2577,6 @@ export default function Stage1KoiChest({
           position: absolute;
           inset: 0;
           pointer-events: none;
-          z-index: 8;
-          -webkit-mask-image: url('/landing/img/gacha/chest-tft-closed.png');
-          mask-image: url('/landing/img/gacha/chest-tft-closed.png');
           -webkit-mask-size: contain;
           mask-size: contain;
           -webkit-mask-repeat: no-repeat;
@@ -2021,21 +2586,13 @@ export default function Stage1KoiChest({
           opacity: 0;
           transition: opacity 0.42s ease;
         }
-        .tyhb-chest-wrap[data-state="opened"] .tyhb-chest-mask-layer {
-          opacity: 0 !important;
+        .tyhb-chest-mask-closed {
+          -webkit-mask-image: url('/landing/img/gacha/chest-tft-closed.png');
+          mask-image: url('/landing/img/gacha/chest-tft-closed.png');
         }
-        .tyhb-chest-glaze { mix-blend-mode: color; }
-        .tyhb-chest-wrap[data-level="2"] .tyhb-chest-glaze {
-          opacity: 0.72;
-          background: linear-gradient(160deg, rgba(125, 211, 252, 0.95) 0%, rgba(14, 165, 233, 0.85) 55%, rgba(2, 132, 199, 0.95) 100%);
-        }
-        .tyhb-chest-wrap[data-level="3"] .tyhb-chest-glaze {
-          opacity: 0.86;
-          background: linear-gradient(160deg, rgba(245, 208, 254, 0.96) 0%, rgba(192, 132, 252, 0.9) 48%, rgba(126, 34, 206, 0.98) 100%);
-        }
-        .tyhb-chest-wrap[data-level="4"] .tyhb-chest-glaze {
-          opacity: 0.92;
-          background: linear-gradient(165deg, rgba(255, 248, 214, 1) 0%, rgba(255, 214, 102, 0.96) 52%, rgba(217, 119, 6, 0.98) 100%);
+        .tyhb-chest-mask-open {
+          -webkit-mask-image: url('/landing/img/gacha/chest-tft-open.png');
+          mask-image: url('/landing/img/gacha/chest-tft-open.png');
         }
         .tyhb-chest-sheen {
           mix-blend-mode: screen;
@@ -2056,14 +2613,18 @@ export default function Stage1KoiChest({
           );
           transform: translateX(-92%) skewX(-12deg);
         }
-        .tyhb-chest-wrap[data-level="2"] .tyhb-chest-sheen { opacity: 0.42; }
-        .tyhb-chest-wrap[data-level="2"] .tyhb-chest-sheen::before { animation: tyhbSheenSweep 3.4s ease-in-out infinite; }
-        .tyhb-chest-wrap[data-level="3"] .tyhb-chest-sheen { opacity: 0.65; }
-        .tyhb-chest-wrap[data-level="3"] .tyhb-chest-sheen::before { animation: tyhbSheenSweep 2.6s ease-in-out infinite; }
+        .tyhb-chest-wrap[data-level="1"] .tyhb-chest-sheen { opacity: 0.34; }
+        .tyhb-chest-wrap[data-level="1"] .tyhb-chest-sheen::before { animation: tyhbSheenSweep 3.6s ease-in-out infinite; }
+        .tyhb-chest-wrap[data-level="2"] .tyhb-chest-sheen { opacity: 0.44; }
+        .tyhb-chest-wrap[data-level="2"] .tyhb-chest-sheen::before { animation: tyhbSheenSweep 3.2s ease-in-out infinite; }
+        .tyhb-chest-wrap[data-level="3"] .tyhb-chest-sheen { opacity: 0.66; }
+        .tyhb-chest-wrap[data-level="3"] .tyhb-chest-sheen::before { animation: tyhbSheenSweep 2.5s ease-in-out infinite; }
         .tyhb-chest-wrap[data-level="4"] .tyhb-chest-sheen { opacity: 0.92; }
         .tyhb-chest-wrap[data-level="4"] .tyhb-chest-sheen::before { animation: tyhbSheenSweep 1.85s ease-in-out infinite; }
         .tyhb-tier-badge-pop {
-          animation: tyhbTierBadgePop 0.52s cubic-bezier(0.18, 1.32, 0.28, 1) forwards;
+          animation:
+            tyhbTierBadgePop 0.54s cubic-bezier(0.18, 1.36, 0.28, 1) forwards,
+            tyhbTierFloat 2.6s ease-in-out 0.54s infinite;
         }
         .tyhb-chest-wet-dark,
         .tyhb-chest-wet-tint,
@@ -2136,24 +2697,90 @@ export default function Stage1KoiChest({
           style={{ '--tyhb-tier-rgb': activePalette.rgb }}
           {...(canInteract || canContinue ? holdProps : {})}
         >
-          {/* Floating Tier Ascension Badge nestled inside top transparent margin (0px layout shift) */}
+          {/* Oversized Stylized Tier Emblem (T1 / T2 / T3 / T4) — frameless avant-garde display */}
           {showTierBadge && (
             <div
               key={`tier-badge-${visualLevel}`}
               aria-live="polite"
-              className="tyhb-tier-badge-pop pointer-events-none absolute top-[12%] left-1/2 z-[20] inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1 text-[11px] font-bold tracking-[0.16em] whitespace-nowrap text-[#fffaf0] uppercase backdrop-blur-md sm:text-xs"
+              className={`tyhb-tier-badge-pop pointer-events-none absolute left-1/2 z-[20] transition-[top] duration-500 ease-out ${
+                isOpened ? '-top-[8%]' : 'top-[4%]'
+              }`}
               style={{
-                backgroundColor: 'rgba(4, 18, 17, 0.84)',
-                borderColor: `rgba(${activePalette.rgb}, 0.78)`,
-                boxShadow: `0 6px 22px rgba(0,0,0,0.58), 0 0 22px rgba(${activePalette.rgb}, 0.48), inset 0 0 10px rgba(${activePalette.rgb}, 0.18)`,
-                textShadow: `0 0 12px rgba(${activePalette.rgb}, 0.85)`,
+                filter:
+                  visualLevel >= 4
+                    ? `drop-shadow(0 6px 14px rgba(0,0,0,0.88)) drop-shadow(0 0 26px rgba(${activePalette.rgb}, 0.95)) drop-shadow(0 0 48px rgba(${activePalette.rgb}, 0.55))`
+                    : `drop-shadow(0 5px 12px rgba(0,0,0,0.85)) drop-shadow(0 0 20px rgba(${activePalette.rgb}, 0.82))`,
               }}
             >
-              <span>✦</span>
-              <span>
-                Cấp {visualLevel} · {activePalette.label}
-              </span>
-              <span>✦</span>
+              <svg
+                viewBox="0 0 220 92"
+                className={`overflow-visible ${
+                  visualLevel >= 4
+                    ? 'h-[66px] w-auto sm:h-[82px] xl:h-[94px]'
+                    : visualLevel === 3
+                      ? 'h-[60px] w-auto sm:h-[74px] xl:h-[86px]'
+                      : 'h-[54px] w-auto sm:h-[68px] xl:h-[78px]'
+                }`}
+                aria-label={`Tier ${visualLevel}`}
+              >
+                <defs>
+                  <linearGradient id={`${contourFilterId}-tgrad`} x1="15%" y1="0%" x2="85%" y2="100%">
+                    <stop offset="0%" stopColor="#ffffff" />
+                    <stop offset="34%" stopColor={activePalette.light} />
+                    <stop offset="72%" stopColor={activePalette.main} />
+                    <stop offset="100%" stopColor={activePalette.deep} />
+                  </linearGradient>
+                  <linearGradient id={`${contourFilterId}-slash`} x1="0%" y1="50%" x2="100%" y2="50%">
+                    <stop offset="0%" stopColor={activePalette.main} stopOpacity="0" />
+                    <stop offset="28%" stopColor={activePalette.light} stopOpacity="0.9" />
+                    <stop offset="50%" stopColor="#ffffff" stopOpacity="1" />
+                    <stop offset="72%" stopColor={activePalette.light} stopOpacity="0.9" />
+                    <stop offset="100%" stopColor={activePalette.main} stopOpacity="0" />
+                  </linearGradient>
+                </defs>
+                {/* Sharp kinetic light slash cutting behind the emblem */}
+                <polygon points="8,74 212,68 196,75 24,78" fill={`url(#${contourFilterId}-slash)`} opacity="0.88" />
+                {/* Side micro diamond sparks */}
+                <polygon points="24,42 30,36 36,42 30,48" fill={activePalette.light} opacity="0.9" />
+                <polygon points="184,30 190,24 196,30 190,36" fill="#ffffff" opacity="0.92" />
+                {/* Deep dark sculpted outline for razor contrast over bright lake/rays */}
+                <text
+                  x="110"
+                  y="66"
+                  textAnchor="middle"
+                  fill="none"
+                  stroke="#051312"
+                  strokeWidth="12"
+                  strokeLinejoin="round"
+                  paintOrder="stroke"
+                  style={{
+                    fontFamily: "'Unbounded', 'Chonburi', sans-serif",
+                    fontWeight: 900,
+                    fontSize: '66px',
+                    letterSpacing: '-0.04em',
+                  }}
+                >
+                  T{visualLevel}
+                </text>
+                {/* Metallic tier gradient fill + luminous rim */}
+                <text
+                  x="110"
+                  y="66"
+                  textAnchor="middle"
+                  fill={`url(#${contourFilterId}-tgrad)`}
+                  stroke={activePalette.light}
+                  strokeWidth="1.4"
+                  strokeLinejoin="round"
+                  style={{
+                    fontFamily: "'Unbounded', 'Chonburi', sans-serif",
+                    fontWeight: 900,
+                    fontSize: '66px',
+                    letterSpacing: '-0.04em',
+                  }}
+                >
+                  T{visualLevel}
+                </text>
+              </svg>
             </div>
           )}
 
@@ -2163,22 +2790,20 @@ export default function Stage1KoiChest({
             aria-hidden="true"
             className="pointer-events-none absolute top-[58%] left-1/2 h-[96%] w-[96%] -translate-x-1/2 -translate-y-1/2 rounded-full"
             style={{
-              opacity: 0.36,
               background:
                 'radial-gradient(circle, rgba(255, 232, 175, 0.24) 0%, rgba(233, 194, 122, 0.1) 36%, rgba(233, 194, 122, 0.03) 58%, transparent 74%)',
               willChange: 'opacity',
             }}
           />
 
-          {/* True rarity aura (hidden until shaking / upgraded / opened) */}
+          {/* True rarity aura (hidden until release / shaking / upgraded / opened) */}
           <div
             ref={auraTierRef}
             aria-hidden="true"
-            className="pointer-events-none absolute top-[58%] left-1/2 h-[126%] w-[138%] -translate-x-1/2 -translate-y-1/2 rounded-full"
+            className="pointer-events-none absolute top-[57%] left-1/2 h-[138%] w-[148%] -translate-x-1/2 -translate-y-1/2 rounded-full"
             style={{
-              opacity: 0,
-              background: `radial-gradient(circle, rgba(${activePalette.rgb}, 0.46) 0%, rgba(${activePalette.rgb}, 0.19) 40%, rgba(${activePalette.rgb}, 0.04) 62%, transparent 78%)`,
-              willChange: 'opacity',
+              background: `radial-gradient(circle, rgba(${activePalette.rgb}, 0.56) 0%, rgba(${activePalette.rgb}, 0.26) 38%, rgba(${activePalette.rgb}, 0.06) 62%, transparent 78%)`,
+              willChange: 'opacity, transform',
             }}
           />
 
@@ -2188,7 +2813,7 @@ export default function Stage1KoiChest({
             style={{ willChange: 'transform' }}
           >
             <div className="tyhb-ascend-shell">
-              {/* Open 3D chest back layer */}
+              {/* Open chest crisp contour outline (moves in 100% pixel lockstep with open chest) */}
               <img
                 src="/landing/img/gacha/chest-tft-open.png"
                 alt=""
@@ -2196,13 +2821,53 @@ export default function Stage1KoiChest({
                 loading="eager"
                 decoding="sync"
                 aria-hidden="true"
-                className="tyhb-chest-feather pointer-events-none absolute inset-0 z-[2] block h-full w-full object-contain transition-transform duration-500 ease-out"
+                className={`${useWaterFeather ? 'tyhb-chest-feather ' : ''}pointer-events-none absolute inset-0 z-[1] block h-full w-full object-contain transition-[opacity,transform] duration-500 ease-out`}
                 style={{
-                  opacity: isOpened ? 1 : 0,
+                  opacity: isOpened && showContourLine ? 1 : 0,
+                  filter: contourCssFilter,
                   transform: isOpened ? 'scale(1)' : 'scale(0.96)',
                   transformOrigin: '50% 82%',
                 }}
               />
+
+              {/* Closed chest crisp contour outline (GPU-native drop-shadow — NEVER drops during burst/shaking!) */}
+              <img
+                src="/landing/img/gacha/chest-tft-closed.png"
+                alt=""
+                draggable={false}
+                loading="eager"
+                decoding="sync"
+                aria-hidden="true"
+                className={`${useWaterFeather ? 'tyhb-chest-feather ' : ''}pointer-events-none absolute inset-0 z-[6] block h-full w-full object-contain transition-opacity duration-200 ease-out`}
+                style={{
+                  opacity: !isOpened && showContourLine ? 1 : 0,
+                  filter: contourCssFilter,
+                  transformOrigin: '50% 82%',
+                }}
+              />
+
+              {/* Open 3D chest back layer (isolated so sheen stays intact when opened; giữ nguyên màu gốc rương) */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 z-[2] transition-transform duration-500 ease-out"
+                style={{
+                  isolation: 'isolate',
+                  opacity: isOpened ? 1 : 0,
+                  transform: isOpened ? 'scale(1)' : 'scale(0.96)',
+                  transformOrigin: '50% 82%',
+                }}
+              >
+                <img
+                  src="/landing/img/gacha/chest-tft-open.png"
+                  alt=""
+                  draggable={false}
+                  loading="eager"
+                  decoding="sync"
+                  className={`${useWaterFeather ? 'tyhb-chest-feather ' : ''}block h-full w-full object-contain`}
+                  style={{ filter: chestArtFilter }}
+                />
+                <div className="tyhb-chest-mask-layer tyhb-chest-mask-open tyhb-chest-sheen" />
+              </div>
 
               {/* Interior tier glow */}
               <div
@@ -2228,47 +2893,50 @@ export default function Stage1KoiChest({
                 }}
               />
 
-              {/* Open 3D chest clipped front wall */}
-              <img
-                src="/landing/img/gacha/chest-tft-open.png"
-                alt=""
-                draggable={false}
-                loading="eager"
-                decoding="sync"
+              {/* Open 3D chest clipped front wall (isolated so front rim keeps sheen too) */}
+              <div
                 aria-hidden="true"
-                className="tyhb-chest-feather pointer-events-none absolute inset-0 z-[6] block h-full w-full object-contain transition-transform duration-500 ease-out"
+                className="pointer-events-none absolute inset-0 z-[6] transition-transform duration-500 ease-out"
                 style={{
+                  isolation: 'isolate',
                   opacity: isOpened ? 1 : 0,
                   transform: isOpened ? 'scale(1)' : 'scale(0.96)',
                   transformOrigin: '50% 82%',
                   clipPath:
                     'polygon(0% 60%, 24% 60%, 30% 68%, 38% 68%, 41% 65%, 50% 69%, 59% 65%, 62% 68%, 70% 68%, 76% 60%, 100% 60%, 100% 100%, 0% 100%)',
                 }}
-              />
+              >
+                <img
+                  src="/landing/img/gacha/chest-tft-open.png"
+                  alt=""
+                  draggable={false}
+                  loading="eager"
+                  decoding="sync"
+                  className={`${useWaterFeather ? 'tyhb-chest-feather ' : ''}block h-full w-full object-contain`}
+                  style={{ filter: chestArtFilter }}
+                />
+                <div className="tyhb-chest-mask-layer tyhb-chest-mask-open tyhb-chest-sheen" />
+              </div>
 
-              {/* Closed 3D chest (zero filter repaint during shake; soft tier rim glow when resting at C2-C4) */}
-              <img
-                src="/landing/img/gacha/chest-tft-closed.png"
-                alt="Rương báu Thịnh Yến"
-                draggable={false}
-                loading="eager"
-                decoding="sync"
-                className="tyhb-chest-feather pointer-events-none absolute inset-0 z-[7] block h-full w-full object-contain"
+              {/* Closed 3D chest + Animated Diagonal Sheen (giữ nguyên màu gốc của rương) */}
+              <div
+                className="pointer-events-none absolute inset-0 z-[7]"
                 style={{
+                  isolation: 'isolate',
                   opacity: isOpened ? 0 : 1,
-                  filter: applyRestingRim
-                    ? visualLevel === 2
-                      ? 'drop-shadow(0 12px 24px rgba(0, 0, 0, 0.58)) drop-shadow(0 0 18px rgba(56, 189, 248, 0.52))'
-                      : visualLevel === 3
-                        ? 'drop-shadow(0 14px 26px rgba(0, 0, 0, 0.6)) drop-shadow(0 0 24px rgba(192, 132, 252, 0.68)) brightness(1.06)'
-                        : 'drop-shadow(0 16px 30px rgba(0, 0, 0, 0.64)) drop-shadow(0 0 34px rgba(255, 226, 155, 0.88)) brightness(1.13)'
-                    : undefined,
                 }}
-              />
-
-              {/* Mẫu A: Masked Material Glaze & Animated Diagonal Sheen */}
-              <div aria-hidden="true" className="tyhb-chest-mask-layer tyhb-chest-glaze" />
-              <div aria-hidden="true" className="tyhb-chest-mask-layer tyhb-chest-sheen" />
+              >
+                <img
+                  src="/landing/img/gacha/chest-tft-closed.png"
+                  alt="Rương báu Thịnh Yến"
+                  draggable={false}
+                  loading="eager"
+                  decoding="sync"
+                  className={`${useWaterFeather ? 'tyhb-chest-feather ' : ''}block h-full w-full object-contain`}
+                  style={{ filter: chestArtFilter }}
+                />
+                <div aria-hidden="true" className="tyhb-chest-mask-layer tyhb-chest-mask-closed tyhb-chest-sheen" />
+              </div>
 
               {/* Painterly wet-absorption darkening, teal bounce tint & faint sheen masked to chest silhouette */}
               <div
@@ -2296,14 +2964,13 @@ export default function Stage1KoiChest({
                 }}
               />
 
-              {/* Glowing seam & upper-hole contours (hidden until shaking or upgraded) */}
+              {/* Glowing seam & upper-hole contours (kept alive across burst, shaking, upgrading, awaiting_next) */}
               <svg
                 ref={seamSvgRef}
                 viewBox="0 0 100 100"
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0 z-[9] h-full w-full overflow-visible mix-blend-screen"
                 style={{
-                  opacity: 0,
                   willChange: 'opacity',
                 }}
               >
@@ -2333,6 +3000,26 @@ export default function Stage1KoiChest({
                 </g>
               </svg>
 
+                {/* Open-chest glowing front rim accent (viền trước rương vẫn giữ sáng khi rương đã mở nắp) */}
+              <svg
+                viewBox="0 0 100 100"
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 z-[9] h-full w-full overflow-visible mix-blend-screen transition-opacity duration-300"
+                style={{
+                  opacity: isOpened && showContourLine ? 0.88 : 0,
+                }}
+              >
+                <g fill="none" stroke={activePalette.main} strokeWidth="4.2" strokeLinecap="round" strokeLinejoin="round" opacity="0.4">
+                  <path d="M 15.5 62.5 L 25 63.5 L 36.5 70 L 42 69.5 L 44.5 66.5 L 50 70.5 L 55.5 66.5 L 58 69.5 L 63.5 70 L 75 63.5 L 84.5 62.5" />
+                </g>
+                <g fill="none" stroke={activePalette.light} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" opacity="0.92">
+                  <path d="M 15.5 62.5 L 25 63.5 L 36.5 70 L 42 69.5 L 44.5 66.5 L 50 70.5 L 55.5 66.5 L 58 69.5 L 63.5 70 L 75 63.5 L 84.5 62.5" />
+                </g>
+                <g fill="none" stroke="#ffffff" strokeWidth="0.7" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M 15.5 62.5 L 25 63.5 L 36.5 70 L 42 69.5 L 44.5 66.5 L 50 70.5 L 55.5 66.5 L 58 69.5 L 63.5 70 L 75 63.5 L 84.5 62.5" />
+                </g>
+              </svg>
+
               {/* Keyhole anchor (no lotus emblem — neutral gold flare until shaking/upgraded) */}
               <div
                 aria-hidden="true"
@@ -2342,7 +3029,6 @@ export default function Stage1KoiChest({
                   ref={lockFlareNeutralRef}
                   className="absolute -inset-[95%] rounded-full mix-blend-screen"
                   style={{
-                    opacity: 0.08,
                     transform: 'scale(0.5)',
                     willChange: 'opacity, transform',
                     background:
@@ -2353,7 +3039,6 @@ export default function Stage1KoiChest({
                   ref={lockFlareTierRef}
                   className="absolute -inset-[95%] rounded-full mix-blend-screen"
                   style={{
-                    opacity: 0,
                     transform: 'scale(0.85)',
                     willChange: 'opacity, transform',
                     background: `radial-gradient(circle, rgba(255,255,255,0.9) 0%, rgba(${activePalette.rgb}, 0.65) 26%, rgba(${activePalette.rgb}, 0.22) 52%, transparent 74%)`,
@@ -2363,7 +3048,6 @@ export default function Stage1KoiChest({
                   ref={lockCrossHRef}
                   className="pointer-events-none absolute top-1/2 left-1/2 h-[3.5px] w-[240%]"
                   style={{
-                    opacity: 0,
                     transform: 'translate(-50%, -50%) scaleX(0)',
                     background: `linear-gradient(90deg, transparent, ${showTierColor ? activePalette.light : '#dff0ff'}, #ffffff, ${showTierColor ? activePalette.light : '#dff0ff'}, transparent)`,
                     willChange: 'opacity, transform',
@@ -2373,7 +3057,6 @@ export default function Stage1KoiChest({
                   ref={lockCrossVRef}
                   className="pointer-events-none absolute top-1/2 left-1/2 h-[210%] w-[3.5px]"
                   style={{
-                    opacity: 0,
                     transform: 'translate(-50%, -50%) scaleY(0)',
                     background: `linear-gradient(180deg, transparent, ${showTierColor ? activePalette.light : '#dff0ff'}, #ffffff, ${showTierColor ? activePalette.light : '#dff0ff'}, transparent)`,
                     willChange: 'opacity, transform',

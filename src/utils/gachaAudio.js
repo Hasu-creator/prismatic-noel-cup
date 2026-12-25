@@ -5,6 +5,63 @@
 // - Optional AudioBuffer sample hook for future studio sample drop-in
 
 const busCache = new WeakMap();
+let hextechPackPromise = null;
+
+function base64ToArrayBuffer(b64) {
+  const binary = atob(b64);
+  const len = binary.length;
+  const bytes = new Uint8Array(len);
+  for (let i = 0; i < len; i += 1) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes.buffer;
+}
+
+function loadHextechSfxPack() {
+  if (!hextechPackPromise) {
+    hextechPackPromise = import('./hextechSfxData.js')
+      .then((mod) => ({
+        ...(mod?.HEXTECH_CHEST_OPEN_B64 || {}),
+        ...(mod?.KABUKI_CHEST_SFX_B64 || {}),
+      }))
+      .catch(() => null);
+  }
+  return hextechPackPromise;
+}
+
+function prefetchHextechChestSamples() {
+  loadHextechSfxPack();
+}
+
+function hydrateHextechSamplesForBus(bus) {
+  if (!bus || bus.hextechHydrated) return;
+  bus.hextechHydrated = true;
+  loadHextechSfxPack()
+    .then((pack) => {
+      if (!pack) return;
+      Object.entries(pack).forEach(([key, b64]) => {
+        if (!b64 || bus.samples.has(key)) return;
+        try {
+          const arrayBuf = base64ToArrayBuffer(b64);
+          bus.ctx
+            .decodeAudioData(arrayBuf)
+            .then((decoded) => {
+              if (!decoded) return;
+              if (!bus.samples.has(key)) {
+                bus.samples.set(key, decoded);
+              }
+              if (key === 'lidOpen_tier1' && !bus.samples.has('lidOpen')) {
+                bus.samples.set('lidOpen', decoded);
+              }
+            })
+            .catch(() => {});
+        } catch {
+          // Ignore malformed sample payload
+        }
+      });
+    })
+    .catch(() => {});
+}
 
 // D Major Pentatonic scale frequencies (Cung - Thương - Giốc - Chủy - Vũ)
 const PENTATONIC = {
@@ -185,8 +242,10 @@ function getAudioBus(audioCtxRef, allowResume = true) {
       pinkNoise: buildPinkNoiseBuffer(ctx, 2.6),
       bassCurve: createSoftDriveCurve(1.8),
       samples: new Map(),
+      hextechHydrated: false,
     };
     busCache.set(ctx, bus);
+    hydrateHextechSamplesForBus(bus);
     return bus;
   } catch {
     return null;
@@ -615,6 +674,220 @@ function playCrystalSparkle(bus, freq, startTime, { volume = 0.065, duration = 0
 }
 
 /**
+ * Mechanical treasure chest unlatch + massive cinematic Bass Drop + modern AAA loot burst (non-Chinese).
+ */
+function playChestUnlatchAndBassDrop(bus, startTime, tier = 'tier1') {
+  const ctx = bus.ctx;
+  const isT4 = tier === 'tier4';
+  const isT3 = tier === 'tier3';
+  const isT2 = tier === 'tier2';
+  const power = isT4 ? 1.55 : isT3 ? 1.32 : isT2 ? 1.12 : 0.92;
+  const subDur = isT4 ? 1.65 : isT3 ? 1.32 : isT2 ? 1.05 : 0.85;
+
+  // 1. Metallic lock latch snap ("clack-CLINK!") at t=0.00s
+  [0, 0.016].forEach((offset, idx) => {
+    const t0 = startTime + offset;
+    const snap = ctx.createBufferSource();
+    snap.buffer = bus.whiteNoise;
+    const snapF = ctx.createBiquadFilter();
+    snapF.type = 'bandpass';
+    snapF.frequency.setValueAtTime(idx === 0 ? 2400 : 3950, t0);
+    snapF.Q.setValueAtTime(3.2, t0);
+    const snapG = ctx.createGain();
+    snapG.gain.setValueAtTime(0.0001, t0);
+    snapG.gain.linearRampToValueAtTime((idx === 0 ? 0.24 : 0.16) * Math.min(1.2, power), t0 + 0.002);
+    snapG.gain.exponentialRampToValueAtTime(0.0002, t0 + 0.036);
+    snap.connect(snapF);
+    snapF.connect(snapG);
+    routeToBus(bus, snapG, 0.95, 0.16, 0);
+    snap.start(t0);
+    snap.stop(t0 + 0.042);
+
+    // Metallic brass latch ring overtone
+    const latchOsc = ctx.createOscillator();
+    const latchG = ctx.createGain();
+    latchOsc.type = 'triangle';
+    latchOsc.frequency.setValueAtTime(idx === 0 ? 1760 : 2840, t0);
+    latchOsc.frequency.exponentialRampToValueAtTime(idx === 0 ? 1480 : 2520, t0 + 0.055);
+    latchG.gain.setValueAtTime(0.0001, t0);
+    latchG.gain.linearRampToValueAtTime(0.095, t0 + 0.002);
+    latchG.gain.exponentialRampToValueAtTime(0.0002, t0 + 0.065);
+    latchOsc.connect(latchG);
+    routeToBus(bus, latchG, 0.9, 0.2, idx === 0 ? -0.15 : 0.15);
+    latchOsc.start(t0);
+    latchOsc.stop(t0 + 0.075);
+  });
+
+  // 2. Heavy wooden chest lid fling & hollow box resonance (t=0.01s -> 0.16s)
+  const lidWood = ctx.createOscillator();
+  const lidWoodG = ctx.createGain();
+  lidWood.type = 'triangle';
+  lidWood.frequency.setValueAtTime(165, startTime + 0.01);
+  lidWood.frequency.exponentialRampToValueAtTime(64, startTime + 0.12);
+  lidWoodG.gain.setValueAtTime(0.0001, startTime + 0.01);
+  lidWoodG.gain.linearRampToValueAtTime(0.26 * Math.min(1.25, power), startTime + 0.018);
+  lidWoodG.gain.exponentialRampToValueAtTime(0.0003, startTime + 0.16);
+  lidWood.connect(lidWoodG);
+  routeToBus(bus, lidWoodG, 0.95, 0.2, 0);
+  lidWood.start(startTime + 0.01);
+  lidWood.stop(startTime + 0.17);
+
+  // Upward lid-swing air rush
+  playWhoosh(bus, startTime + 0.008, {
+    duration: isT4 ? 0.72 : isT3 ? 0.56 : 0.42,
+    startFreq: 260,
+    peakFreq: isT4 ? 3600 : isT3 ? 2800 : 2100,
+    endFreq: 680,
+    volume: 0.16 * Math.min(1.3, power),
+    q: 1.0,
+    wet: 0.36,
+  });
+
+  // 3. MASSIVE SEISMIC BASS DROP (t=0.022s) — tight punch + deep clean sub + warm harmonic growl + pressure blast
+  const dropAt = startTime + 0.022;
+  const dropEnd = dropAt + subDur;
+
+  // 3a. Chest-thumping kick transient (215Hz -> 48Hz in 44ms)
+  const kick = ctx.createOscillator();
+  const kickG = ctx.createGain();
+  kick.type = 'sine';
+  kick.frequency.setValueAtTime(215, dropAt);
+  kick.frequency.exponentialRampToValueAtTime(48, dropAt + 0.044);
+  kickG.gain.setValueAtTime(0.0001, dropAt);
+  kickG.gain.linearRampToValueAtTime(0.44 * Math.min(1.4, power), dropAt + 0.004);
+  kickG.gain.exponentialRampToValueAtTime(0.0003, dropAt + 0.11);
+  kick.connect(kickG);
+  routeToBus(bus, kickG, 1.0, 0.06, 0);
+  kick.start(dropAt);
+  kick.stop(dropAt + 0.12);
+
+  // 3b. Pure seismic sub-bass dive (122Hz -> 44Hz -> 24Hz) — clean & huge!
+  const sub = ctx.createOscillator();
+  const subG = ctx.createGain();
+  sub.type = 'sine';
+  sub.frequency.setValueAtTime(isT4 ? 128 : 118, dropAt);
+  sub.frequency.exponentialRampToValueAtTime(isT4 ? 41 : 45, dropAt + 0.13);
+  sub.frequency.exponentialRampToValueAtTime(isT4 ? 24 : isT3 ? 27 : 31, dropEnd);
+  subG.gain.setValueAtTime(0.0001, dropAt);
+  subG.gain.linearRampToValueAtTime(0.54 * Math.min(1.38, power), dropAt + 0.012);
+  subG.gain.exponentialRampToValueAtTime(0.28 * Math.min(1.35, power), dropAt + subDur * 0.42);
+  subG.gain.exponentialRampToValueAtTime(0.0003, dropEnd);
+  sub.connect(subG);
+  routeToBus(bus, subG, 1.0, 0.06, 0);
+  sub.start(dropAt);
+  sub.stop(dropEnd + 0.04);
+
+  // 3c. Saturated upper-bass growl (audible bass drop impact even on laptop/phone speakers)
+  const driveOsc = ctx.createOscillator();
+  driveOsc.type = 'triangle';
+  driveOsc.frequency.setValueAtTime(isT4 ? 128 : 118, dropAt);
+  driveOsc.frequency.exponentialRampToValueAtTime(isT4 ? 46 : 52, dropAt + 0.14);
+  driveOsc.frequency.exponentialRampToValueAtTime(isT4 ? 32 : 36, dropEnd);
+
+  const shaper = ctx.createWaveShaper();
+  shaper.curve = createSoftDriveCurve(2.6);
+  shaper.oversample = 'none';
+
+  const driveF = ctx.createBiquadFilter();
+  driveF.type = 'lowpass';
+  driveF.frequency.setValueAtTime(420, dropAt);
+  driveF.frequency.exponentialRampToValueAtTime(165, dropEnd);
+  driveF.Q.setValueAtTime(0.9, dropAt);
+
+  const driveG = ctx.createGain();
+  driveG.gain.setValueAtTime(0.0001, dropAt);
+  driveG.gain.linearRampToValueAtTime(0.28 * Math.min(1.35, power), dropAt + 0.012);
+  driveG.gain.exponentialRampToValueAtTime(0.11 * Math.min(1.35, power), dropAt + subDur * 0.44);
+  driveG.gain.exponentialRampToValueAtTime(0.0003, dropEnd);
+
+  driveOsc.connect(shaper);
+  shaper.connect(driveF);
+  driveF.connect(driveG);
+  routeToBus(bus, driveG, 0.96, 0.12, 0);
+  driveOsc.start(dropAt);
+  driveOsc.stop(dropEnd + 0.04);
+
+  // 3d. Sub air-pressure shockwave blast ("BWOOOM")
+  const blastDur = Math.min(0.68, subDur * 0.65);
+  const blast = ctx.createBufferSource();
+  blast.buffer = bus.pinkNoise;
+  const blastF = ctx.createBiquadFilter();
+  blastF.type = 'lowpass';
+  blastF.frequency.setValueAtTime(780, dropAt);
+  blastF.frequency.exponentialRampToValueAtTime(68, dropAt + blastDur);
+  blastF.Q.setValueAtTime(0.9, dropAt);
+  const blastG = ctx.createGain();
+  blastG.gain.setValueAtTime(0.0001, dropAt);
+  blastG.gain.linearRampToValueAtTime(0.28 * Math.min(1.35, power), dropAt + 0.01);
+  blastG.gain.exponentialRampToValueAtTime(0.0003, dropAt + blastDur);
+  blast.connect(blastF);
+  blastF.connect(blastG);
+  routeToBus(bus, blastG, 0.94, 0.24, 0);
+  blast.start(dropAt);
+  blast.stop(dropAt + blastDur + 0.03);
+
+  // 4. Modern cinematic treasure radiance chord (Western heroic Major/Sus2 — zero Chinese pentatonic/gong)
+  const chordFreqs = isT4
+    ? [65.41, 130.81, 196.0, 261.63, 329.63, 392.0, 523.25] // C2-C3-G3-C4-E4-G4-C5 heroic epic
+    : isT3
+      ? [130.81, 196.0, 261.63, 329.63, 392.0, 493.88] // C3-G3-C4-E4-G4-B4 majestic maj7
+      : isT2
+        ? [196.0, 261.63, 329.63, 392.0, 587.33] // G3-C4-E4-G4-D5 radiant add9
+        : [261.63, 392.0, 523.25]; // C4-G4-C5 crisp luminous fifth
+  const chordDur = isT4 ? 2.1 : isT3 ? 1.65 : isT2 ? 1.3 : 0.98;
+  const chordEnd = dropAt + chordDur;
+
+  const chordFilter = ctx.createBiquadFilter();
+  chordFilter.type = 'lowpass';
+  chordFilter.Q.setValueAtTime(0.85, dropAt);
+  chordFilter.frequency.setValueAtTime(340, dropAt);
+  chordFilter.frequency.exponentialRampToValueAtTime(isT4 ? 3200 : isT3 ? 2500 : 1900, dropAt + 0.16);
+  chordFilter.frequency.exponentialRampToValueAtTime(720, chordEnd);
+
+  const chordEnv = ctx.createGain();
+  const chordVol = isT4 ? 0.165 : isT3 ? 0.13 : isT2 ? 0.105 : 0.075;
+  chordEnv.gain.setValueAtTime(0.0001, dropAt);
+  chordEnv.gain.linearRampToValueAtTime(chordVol, dropAt + 0.045);
+  chordEnv.gain.exponentialRampToValueAtTime(chordVol * 0.62, dropAt + chordDur * 0.42);
+  chordEnv.gain.exponentialRampToValueAtTime(0.0003, chordEnd);
+  chordFilter.connect(chordEnv);
+  routeToBus(bus, chordEnv, 0.78, 0.52, 0);
+
+  const perVoice = 1 / chordFreqs.length;
+  chordFreqs.forEach((f, idx) => {
+    [-6, 0, 6].forEach((det, dIdx) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = dIdx === 1 ? 'sawtooth' : 'triangle';
+      osc.frequency.setValueAtTime(f, dropAt);
+      osc.detune.setValueAtTime(det + (idx % 2 ? 1.5 : -1.5), dropAt);
+      g.gain.setValueAtTime(perVoice * (dIdx === 1 ? 0.24 : 0.42), dropAt);
+      osc.connect(g);
+      g.connect(chordFilter);
+      osc.start(dropAt);
+      osc.stop(chordEnd + 0.04);
+    });
+  });
+
+  // 5. Shimmering treasure loot sparkles cascading out of the open chest
+  const sparkleNotes = isT4
+    ? [1046.5, 1318.51, 1567.98, 1975.53, 2093.0, 2637.02]
+    : isT3
+      ? [1046.5, 1318.51, 1567.98, 1975.53]
+      : isT2
+        ? [1046.5, 1318.51, 1567.98]
+        : [1046.5, 1567.98];
+  sparkleNotes.forEach((freq, idx) => {
+    const pan = sparkleNotes.length > 1 ? -0.5 + (idx / (sparkleNotes.length - 1)) * 1.0 : 0;
+    playCrystalSparkle(bus, freq, dropAt + 0.05 + idx * 0.048, {
+      volume: (isT4 ? 0.075 : isT3 ? 0.062 : 0.048),
+      duration: isT4 ? 0.95 : 0.68,
+      pan,
+    });
+  });
+}
+
+/**
  * Epic cinematic Bass Drop for chest burst, tier upgrade, and lid open impact.
  * Layered with punch transient + softly saturated sub-bass drop + low air shockwave.
  */
@@ -891,9 +1164,12 @@ const CHARGE_SHIMMER_NOTES = [
 ];
 
 export function createChestAudioController(audioCtxRef) {
+  prefetchHextechChestSamples();
   let enabled = true;
   let chargeNodes = null;
+  let releaseNodes = null;
   let shakeNodes = null;
+  let isChargingActive = false;
   let lastChargePluckTime = 0;
   let chargeNoteIdx = 0;
   let lastRattleSp = -1;
@@ -926,9 +1202,17 @@ export function createChestAudioController(audioCtxRef) {
   };
 
   const stopCharging = (fadeSec = 0.05) => {
+    isChargingActive = false;
     if (chargeNodes) {
       stopNodeGroup(chargeNodes, fadeSec);
       chargeNodes = null;
+    }
+  };
+
+  const stopRelease = (fadeSec = 0.035) => {
+    if (releaseNodes) {
+      stopNodeGroup(releaseNodes, fadeSec);
+      releaseNodes = null;
     }
   };
 
@@ -943,7 +1227,75 @@ export function createChestAudioController(audioCtxRef) {
 
   const stopAll = (fadeSec = 0.05) => {
     stopCharging(fadeSec);
+    stopRelease(fadeSec);
     stopShaking(fadeSec);
+  };
+
+  const startKabukiChargeBuffer = (bus) => {
+    const buf = bus?.samples?.get('kabuki_charge');
+    if (!buf) return false;
+    try {
+      const ctx = bus.ctx;
+      const now = ctx.currentTime;
+      const master = ctx.createGain();
+      master.gain.setValueAtTime(0.0001, now);
+      master.gain.linearRampToValueAtTime(0.8, now + 0.025);
+      routeToBus(bus, master, 1.0, 0.08, 0);
+
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+      src.loopStart = Math.min(1.65, buf.duration * 0.45);
+      src.loopEnd = Math.max(src.loopStart + 0.5, buf.duration - 0.16);
+      src.connect(master);
+      src.start(now);
+
+      chargeNodes = {
+        mode: 'kabuki',
+        ctx,
+        bus,
+        master,
+        sources: [src],
+      };
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  const startKabukiReleaseBuffer = (bus) => {
+    const buf = bus?.samples?.get('kabuki_release');
+    if (!buf) return false;
+    try {
+      stopRelease(0.02);
+      const ctx = bus.ctx;
+      const now = ctx.currentTime;
+      const master = ctx.createGain();
+      master.gain.setValueAtTime(0.0001, now);
+      master.gain.linearRampToValueAtTime(0.92, now + 0.02);
+      routeToBus(bus, master, 1.0, 0.08, 0);
+
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.connect(master);
+      const group = {
+        mode: 'kabuki',
+        ctx,
+        bus,
+        master,
+        sources: [src],
+      };
+      src.onended = () => {
+        if (releaseNodes === group) {
+          releaseNodes = null;
+        }
+      };
+      src.start(now);
+      releaseNodes = group;
+      return true;
+    } catch {
+      return false;
+    }
   };
 
   const getRunningBus = (allowResume = false) => {
@@ -971,11 +1323,14 @@ export function createChestAudioController(audioCtxRef) {
 
     /**
      * Phase 1: Hold to charge (user gesture — allows resume).
+     * Plays the first half of the Kabuki clappers sound (no drum, no "yoo").
      */
     startCharging() {
       stopAll(0.03);
+      isChargingActive = true;
       const bus = getRunningBus(true);
       if (!bus) return;
+      if (startKabukiChargeBuffer(bus)) return;
       try {
         const ctx = bus.ctx;
         const now = ctx.currentTime;
@@ -1067,6 +1422,26 @@ export function createChestAudioController(audioCtxRef) {
     updateCharging(charge, surge = 0) {
       if (!enabled) return;
       if (!chargeNodes) return;
+      if (chargeNodes.mode === 'kabuki') {
+        const { ctx, master } = chargeNodes;
+        if (ctx.state !== 'running') return;
+        try {
+          const c = Math.max(0, Math.min(1, charge));
+          const s = Math.max(0, Math.min(1, surge));
+          master.gain.setTargetAtTime(0.76 + c * 0.16 + s * 0.06, ctx.currentTime, 0.05);
+        } catch {
+          // Ignore transient Web Audio errors
+        }
+        return;
+      }
+      // Hot-swap into Kabuki charge clip as soon as first-load decode finishes
+      if (isChargingActive && chargeNodes.bus?.samples?.has('kabuki_charge')) {
+        const bus = chargeNodes.bus;
+        stopNodeGroup(chargeNodes, 0.03);
+        chargeNodes = null;
+        startKabukiChargeBuffer(bus);
+        return;
+      }
       const { ctx, bus, droneFilter, droneGain, oscWarm, oscFifth, windFilter, windGain } = chargeNodes;
       if (ctx.state !== 'running') return;
       try {
@@ -1108,12 +1483,14 @@ export function createChestAudioController(audioCtxRef) {
     },
 
     /**
-     * Phase 2: Release seal burst (0.28s).
+     * Phase 2: Release seal burst -> triggers the FULL Kabuki pre-open sound (clappers + 2 drums, "yoo" removed).
      */
     playBurst(chargePower = 0.6, fromUserGesture = false) {
-      stopCharging(0.04);
+      stopCharging(0.025);
+      stopShaking(0.025);
       const bus = getRunningBus(fromUserGesture);
       if (!bus) return;
+      if (startKabukiReleaseBuffer(bus)) return;
       try {
         const ctx = bus.ctx;
         const now = ctx.currentTime;
@@ -1153,15 +1530,22 @@ export function createChestAudioController(audioCtxRef) {
     },
 
     /**
-     * Phase 3: Start a shaking suspense segment (2.05s).
-     * Strictly NO-SPOILER: depends ONLY on current visible stepIdx (0..3), never targetTierIdx.
-     * Each higher tier layers richer harmonics, crystal sparkles, war drums & ascending arpeggios.
+     * Phase 3: Shaking suspense segment.
+     * Lets the full Kabuki release sound (started on release) play cleanly through both drum hits without clashing synth.
      */
     startShakingStep(stepIdx = 0) {
-      stopCharging(0.03);
+      stopCharging(0.025);
+      if (releaseNodes) {
+        lastStepIdx = Math.min(STEP_PROFILES.length - 1, Math.max(0, stepIdx));
+        return;
+      }
       stopShaking(0.025);
       const bus = getRunningBus(false);
       if (!bus) return;
+      if (startKabukiReleaseBuffer(bus)) {
+        lastStepIdx = Math.min(STEP_PROFILES.length - 1, Math.max(0, stepIdx));
+        return;
+      }
       try {
         const ctx = bus.ctx;
         const now = ctx.currentTime;
@@ -1304,6 +1688,7 @@ export function createChestAudioController(audioCtxRef) {
      */
     updateShaking(sp, stepIdx = 0) {
       if (!enabled) return;
+      if (releaseNodes) return;
       const clampedIdx = Math.min(STEP_PROFILES.length - 1, Math.max(0, stepIdx));
       if (!shakeNodes || lastStepIdx !== clampedIdx) {
         this.startShakingStep(clampedIdx);
@@ -1457,6 +1842,7 @@ export function createChestAudioController(audioCtxRef) {
      * Tier upgrade flash between shaking steps — each level up delivers a dramatically bigger dopamine hit.
      */
     playTierUpgrade(nextStepIdx) {
+      stopRelease(0.03);
       stopShaking(0.02);
       const bus = getRunningBus(false);
       if (!bus) return;
@@ -1564,129 +1950,24 @@ export function createChestAudioController(audioCtxRef) {
     },
 
     /**
-     * Phase 4: Exact frame the chest lid swings open — dramatically scaled from T1 to T4.
+     * Phase 4: Exact frame the chest lid swings open — official League of Legends Hextech chest opening SFX
+     * (tiered Classic / Masterwork Hextech samples in public/audio/, with synthesized fallback).
      */
     playLidOpen(rarity = 'tier1') {
       stopAll(0.02);
       const bus = getRunningBus(false);
       if (!bus) return;
       try {
-        const ctx = bus.ctx;
-        const now = ctx.currentTime;
+        const now = bus.ctx.currentTime;
         const tier = normalizeTierKey(rarity);
+        const volByTier = { tier1: 0.84, tier2: 0.88, tier3: 0.94, tier4: 1.0 };
+        const vol = volByTier[tier] || 0.88;
 
-        if (playRegisteredSample(bus, `lidOpen_${tier}`, now, 0.7, 0.35)) return;
-        if (playRegisteredSample(bus, 'lidOpen', now, 0.65, 0.35)) return;
+        // Riot Hextech studio SFX already include rich spatial tail -> keep synthetic wet send subtle (0.08)
+        if (playRegisteredSample(bus, `lidOpen_${tier}`, now, vol, 0.08)) return;
+        if (playRegisteredSample(bus, 'lidOpen', now, 0.86, 0.08)) return;
 
-        const power = tier === 'tier4' ? 1.38 : tier === 'tier3' ? 1.14 : tier === 'tier2' ? 0.96 : 0.75;
-
-        // Heavy cinematic Bass Drop on chest lid swing-open
-        const lidDrop =
-          tier === 'tier4'
-            ? { power: 1.48, duration: 1.15, subStart: 148, subEnd: 28 }
-            : tier === 'tier3'
-              ? { power: 1.24, duration: 0.88, subStart: 136, subEnd: 32 }
-              : tier === 'tier2'
-                ? { power: 1.02, duration: 0.72, subStart: 126, subEnd: 34 }
-                : { power: 0.78, duration: 0.58, subStart: 118, subEnd: 36 };
-        playEpicBassDrop(bus, now, lidDrop);
-
-        // Lid unlatch wood + light beam bloom
-        playWoodRattle(bus, now, { intensity: 0.72 * power, pitchMul: 1.08, pan: 0 });
-        playWhoosh(bus, now + 0.01, {
-          duration: tier === 'tier4' ? 0.88 : tier === 'tier3' ? 0.65 : 0.48,
-          startFreq: 420,
-          peakFreq: tier === 'tier4' ? 4200 : tier === 'tier3' ? 3100 : tier === 'tier2' ? 2400 : 1700,
-          endFreq: 950,
-          volume: 0.125 * power,
-          q: 1.1,
-          wet: 0.55,
-        });
-
-        if (tier === 'tier1') {
-          // Tier 1: Soft, warm, modest opening
-          playWarmPadChord(bus, [PENTATONIC.D4, PENTATONIC.A4], now, {
-            volume: 0.055,
-            attack: 0.06,
-            duration: 1.0,
-            filterStart: 560,
-            filterPeak: 1450,
-          });
-          playJadeBell(bus, PENTATONIC.D5, now + 0.04, { volume: 0.058, duration: 0.95, pan: -0.1 });
-        } else if (tier === 'tier2') {
-          // Tier 2 (Azure Blue): Bright crystalline burst + sparkling chimes
-          playWarmPadChord(bus, [PENTATONIC.D4, PENTATONIC.Fs4, PENTATONIC.A4], now, {
-            volume: 0.08,
-            attack: 0.05,
-            duration: 1.25,
-            filterStart: 700,
-            filterPeak: 2400,
-          });
-          [PENTATONIC.E5, PENTATONIC.A5, PENTATONIC.D6].forEach((f, i) => {
-            playJadeBell(bus, f, now + 0.02 + i * 0.06, {
-              volume: 0.082,
-              duration: 1.2,
-              pan: -0.32 + i * 0.32,
-            });
-            playCrystalSparkle(bus, f * 1.5, now + 0.08 + i * 0.075, {
-              volume: 0.058,
-              duration: 0.7,
-              pan: 0.32 - i * 0.32,
-            });
-          });
-        } else if (tier === 'tier3') {
-          // Tier 3 (Royal Purple): War Drum + Bronze Gong + rich mystical fanfare opening
-          playWarDrum(bus, now, { volume: 0.19, pitch: 66, punch: 1.15 });
-          playBronzeGong(bus, 146.83, now, { volume: 0.15, duration: 1.85, shimmer: true });
-          playWarmPadChord(bus, [PENTATONIC.D3, PENTATONIC.A3, PENTATONIC.Fs4, PENTATONIC.A4, PENTATONIC.B4], now, {
-            volume: 0.1,
-            attack: 0.06,
-            duration: 1.55,
-            filterStart: 760,
-            filterPeak: 2850,
-          });
-          [PENTATONIC.D5, PENTATONIC.Fs5, PENTATONIC.A5, PENTATONIC.D6].forEach((f, i) => {
-            playJadeBell(bus, f, now + 0.025 + i * 0.055, {
-              volume: 0.09,
-              duration: 1.4,
-              pan: -0.4 + i * 0.26,
-            });
-          });
-          [PENTATONIC.A5, PENTATONIC.B5, PENTATONIC.Fs6].forEach((f, i) => {
-            playCrystalSparkle(bus, f, now + 0.14 + i * 0.08, {
-              volume: 0.07,
-              duration: 0.85,
-              pan: -0.45 + i * 0.45,
-            });
-          });
-        } else {
-          // Tier 4 (IMPERIAL GOLD): Full ceremonial jackpot explosion!
-          playWarDrum(bus, now, { volume: 0.24, pitch: 56, punch: 1.4 });
-          playBronzeGong(bus, 73.42, now, { volume: 0.22, duration: 2.75, shimmer: true });
-          playGoldenBrassSwell(
-            bus,
-            [PENTATONIC.D3, PENTATONIC.A3, PENTATONIC.D4, PENTATONIC.Fs4, PENTATONIC.A4, PENTATONIC.D5],
-            now,
-            {
-              volume: 0.14,
-              duration: 2.0,
-            }
-          );
-          [PENTATONIC.A4, PENTATONIC.D5, PENTATONIC.E5, PENTATONIC.Fs5, PENTATONIC.A5, PENTATONIC.D6, PENTATONIC.Fs6].forEach(
-            (f, i) => {
-              playJadeBell(bus, f, now + 0.02 + i * 0.05, {
-                volume: 0.095,
-                duration: 1.75,
-                pan: -0.58 + (i / 6) * 1.16,
-              });
-              playCrystalSparkle(bus, f * 1.5, now + 0.12 + i * 0.065, {
-                volume: 0.068,
-                duration: 0.95,
-                pan: 0.58 - (i / 6) * 1.16,
-              });
-            }
-          );
-        }
+        playChestUnlatchAndBassDrop(bus, now, tier);
       } catch {
         // Ignore audio errors
       }

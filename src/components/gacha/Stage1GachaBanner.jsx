@@ -1438,9 +1438,9 @@ export default function Stage1GachaBanner({
                 {uiPhase === 'charging'
                   ? 'Thả Tay Phá Ấn'
                   : uiPhase === 'awaiting_next'
-                    ? `Cấp ${visualLevel} · Giữ / Chạm Mở Tiếp`
+                    ? `T${visualLevel} · Giữ / Chạm Mở Tiếp`
                     : uiPhase === 'upgrading'
-                      ? `Đột Phá Cấp ${visualLevel}!`
+                      ? `Đột Phá T${visualLevel}!`
                       : uiPhase === 'opened'
                         ? 'Bảo Vật Xuất Thế'
                         : isDrawing
