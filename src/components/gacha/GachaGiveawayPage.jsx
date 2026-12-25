@@ -72,6 +72,7 @@ export default function GachaGiveawayPage() {
   // Trạng thái hiệu ứng Giai đoạn 1
   const [isDrawingStage1, setIsDrawingStage1] = useState(false);
   const [drawingRarity, setDrawingRarity] = useState('tier1');
+  const [stage1LiveStep, setStage1LiveStep] = useState(0);
   const [stage1Reveal, setStage1Reveal] = useState(null);
   const [clipMap, setClipMap] = useState({ common: null, epic: null, legendary: null });
   const [activeCutscene, setActiveCutscene] = useState(null);
@@ -506,10 +507,24 @@ export default function GachaGiveawayPage() {
 
     if (liveDraw.phase === 'opening') {
       if (liveDraw.drawId === ignoredInitialOpeningIdRef.current) return;
-      if (
-        remoteStage1OpeningRef.current?.drawId === liveDraw.drawId ||
-        celebratedStage1DrawIdRef.current === liveDraw.drawId
-      ) {
+      if (celebratedStage1DrawIdRef.current === liveDraw.drawId) return;
+
+      const incomingStep = Number.isFinite(Number(liveDraw.step)) ? Number(liveDraw.step) : 0;
+      setStage1LiveStep(incomingStep);
+
+      if (remoteStage1OpeningRef.current?.drawId === liveDraw.drawId) {
+        // Reset safety timer whenever BTC advances a chest upgrade step
+        if (remoteStage1SafetyTimerRef.current) {
+          clearTimeout(remoteStage1SafetyTimerRef.current);
+        }
+        remoteStage1SafetyTimerRef.current = setTimeout(() => {
+          if (remoteStage1OpeningRef.current?.drawId !== liveDraw.drawId) return;
+          remoteStage1OpeningRef.current = null;
+          remoteStage1SafetyTimerRef.current = null;
+          setStage1Reveal(liveDraw.entry);
+          setIsDrawingStage1(false);
+          celebrateStage1Entry(liveDraw.entry);
+        }, 45000);
         return;
       }
 
@@ -528,13 +543,14 @@ export default function GachaGiveawayPage() {
         setStage1Reveal(liveDraw.entry);
         setIsDrawingStage1(false);
         celebrateStage1Entry(liveDraw.entry);
-      }, 16000);
+      }, 45000);
       return;
     }
 
     if (liveDraw.phase === 'revealed') {
       if (remoteStage1OpeningRef.current?.drawId === liveDraw.drawId) {
         remoteStage1OpeningRef.current = { drawId: liveDraw.drawId, entry: liveDraw.entry };
+        setStage1LiveStep(99);
         return;
       }
       if (remoteStage1SafetyTimerRef.current) {
@@ -654,6 +670,7 @@ export default function GachaGiveawayPage() {
     }
 
     localStage1DrawIdRef.current = drawResult.entry.id;
+    setStage1LiveStep(0);
     // Phát ngay tín hiệu mở rương cho các máy người xem (chưa trừ kho quà / chưa ghi lịch sử)
     persistGachaState({
       ...gachaState,
@@ -663,6 +680,7 @@ export default function GachaGiveawayPage() {
           drawId: drawResult.entry.id,
           phase: 'opening',
           rarity: normalizeRarity(drawResult.entry.rarity),
+          step: 0,
           entry: drawResult.entry,
           startedAt: Date.now(),
         },
@@ -679,6 +697,30 @@ export default function GachaGiveawayPage() {
 
     runBuiltInStage1Chest(drawResult);
   };
+
+  const handleStage1StepAdvance = useCallback(
+    (stepIdx) => {
+      if (!isAdmin || !gachaState || !pendingStage1DrawRef.current) return;
+      const drawResult = pendingStage1DrawRef.current;
+      const safeStep = Math.max(0, Number(stepIdx) || 0);
+      setStage1LiveStep(safeStep);
+      persistGachaState({
+        ...gachaState,
+        stage1: {
+          ...(gachaState.stage1 || {}),
+          liveDraw: {
+            drawId: drawResult.entry.id,
+            phase: 'opening',
+            rarity: normalizeRarity(drawResult.entry.rarity),
+            step: safeStep,
+            entry: drawResult.entry,
+            startedAt: Date.now(),
+          },
+        },
+      });
+    },
+    [isAdmin, gachaState, persistGachaState]
+  );
 
   const handleCutsceneComplete = useCallback(() => {
     if (!activeCutscene) return;
@@ -2077,10 +2119,12 @@ export default function GachaGiveawayPage() {
                     isAdmin={isAdmin}
                     isDrawing={isDrawingStage1}
                     drawingRarity={drawingRarity}
+                    remoteStep={isAdmin ? null : stage1LiveStep}
                     revealResult={stage1Reveal}
                     audioCtxRef={audioCtxRef}
                     soundEnabled={soundEnabled}
                     onDraw={handleStage1Draw}
+                    onStepAdvance={handleStage1StepAdvance}
                     onChestRevealReady={handleStage1ChestRevealReady}
                     onSelectPlayer={handleSelectStage1Player}
                     onOpenAdminUnlock={() => {

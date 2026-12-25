@@ -1274,10 +1274,12 @@ export default function Stage1GachaBanner({
   isAdmin,
   isDrawing,
   drawingRarity,
+  remoteStep = null,
   revealResult,
   audioCtxRef = null,
   soundEnabled = true,
   onDraw,
+  onStepAdvance,
   onChestRevealReady,
   onOpenAdminUnlock,
   onDismissReveal,
@@ -1390,14 +1392,17 @@ export default function Stage1GachaBanner({
           </div>
         </div>
       ) : (
-        /* Trạng thái chờ / đang mở — Rương 3D Song Ngư Hợp Bích (tối ưu 60fps, không lộ màu trước khi phá khe) */
+        /* Trạng thái chờ / đang mở — Rương 3D Song Ngư Hợp Bích (tối ưu 60fps, mở nâng cấp từng bậc) */
         <Stage1KoiChest
           rarity={drawingRarity}
           canInteract={canClickChest}
+          canContinue={isAdmin && isDrawing}
           isDrawing={isDrawing}
+          remoteStep={remoteStep}
           audioCtxRef={audioCtxRef}
           soundEnabled={soundEnabled}
           onTriggerDraw={onDraw}
+          onStepAdvance={onStepAdvance}
           onRevealReady={onChestRevealReady}
           headerSlot={
             nextPlayer ? (
@@ -1413,21 +1418,34 @@ export default function Stage1GachaBanner({
               </div>
             ) : null
           }
-          renderControls={({ uiPhase, isHolding, holdProps }) =>
+          renderControls={({ uiPhase, isHolding, holdProps, visualLevel }) =>
             isAdmin ? (
               <GufengActionButton
                 variant="crimson"
-                disabled={isDrawing || stage1Done}
+                disabled={
+                  stage1Done ||
+                  (isDrawing && uiPhase !== 'awaiting_next' && uiPhase !== 'charging')
+                }
                 {...holdProps}
-                className={isHolding ? 'translate-y-[1px] brightness-110' : ''}
+                className={
+                  isHolding
+                    ? 'translate-y-[1px] brightness-110'
+                    : uiPhase === 'awaiting_next'
+                      ? 'animate-pulse brightness-110'
+                      : ''
+                }
               >
                 {uiPhase === 'charging'
                   ? 'Thả Tay Phá Ấn'
-                  : uiPhase === 'opened'
-                    ? 'Bảo Vật Xuất Thế'
-                    : isDrawing
-                      ? 'Phá Phong Ấn...'
-                      : 'Giữ Để Tụ Khí'}
+                  : uiPhase === 'awaiting_next'
+                    ? `Cấp ${visualLevel} · Giữ / Chạm Mở Tiếp`
+                    : uiPhase === 'upgrading'
+                      ? `Đột Phá Cấp ${visualLevel}!`
+                      : uiPhase === 'opened'
+                        ? 'Bảo Vật Xuất Thế'
+                        : isDrawing
+                          ? 'Phá Phong Ấn...'
+                          : 'Giữ Hoặc Chạm Mở'}
               </GufengActionButton>
             ) : isDrawing ? null : (
               <button
