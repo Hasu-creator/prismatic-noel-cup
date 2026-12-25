@@ -588,6 +588,7 @@ function finalizeStage2Winner(
         inputUnlocked: false,
         excludedPlayerIds: nextExcludedIds,
         cycleCount: nextCycleCount,
+        liveRoll: null,
         lastRoll: {
           status: 'resolved',
           rolledNumber: Number(rolledNumber),
@@ -669,6 +670,7 @@ export function evaluateStage2Roll(gachaState, rolledNumber) {
       stage2: {
         ...stage2,
         inputUnlocked: false,
+        liveRoll: null,
         lastRoll: {
           status: 'tie',
           rolledNumber: targetNum,
@@ -718,6 +720,7 @@ export function cancelStage2TieForReroll(gachaState) {
     ...gachaState,
     stage2: {
       ...(gachaState?.stage2 || {}),
+      liveRoll: null,
       lastRoll: null,
     },
   };
@@ -747,6 +750,7 @@ export function prepareNextStage2Round(gachaState, preferredPrizeId = null) {
       selectedPrizeId: nextPrizeId,
       inputUnlocked: false,
       roundId: (Number(stage2.roundId) || 1) + 1,
+      liveRoll: null,
       lastRoll: null,
       guesses: keepNumbers ? { ...(stage2.guesses || {}) } : {},
       submittedMeta: keepNumbers ? { ...(stage2.submittedMeta || {}) } : {},
@@ -868,6 +872,7 @@ export function createResetGachaState(
       cycleCount: 1,
       guesses: {},
       submittedMeta: {},
+      liveRoll: null,
       lastRoll: null,
       history: [],
     },

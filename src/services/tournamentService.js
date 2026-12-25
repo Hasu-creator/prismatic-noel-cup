@@ -221,6 +221,28 @@ function normalizeGachaState(rawGacha, fallbackGacha) {
     prizes[0]?.id ||
     null;
 
+  const rawLiveRoll = rawS2.liveRoll;
+  const liveRoll =
+    rawLiveRoll &&
+    typeof rawLiveRoll === 'object' &&
+    rawLiveRoll.rollId &&
+    Number.isFinite(Number(rawLiveRoll.finalNumber))
+      ? {
+          rollId: String(rawLiveRoll.rollId),
+          finalNumber: Number(rawLiveRoll.finalNumber),
+          status: rawLiveRoll.status === 'tie' ? 'tie' : 'resolved',
+          targetPlayerIds: Array.isArray(rawLiveRoll.targetPlayerIds)
+            ? rawLiveRoll.targetPlayerIds.map(String)
+            : [],
+          eligiblePlayerIds: Array.isArray(rawLiveRoll.eligiblePlayerIds)
+            ? rawLiveRoll.eligiblePlayerIds.map(String)
+            : [],
+          startedAt: Number.isFinite(Number(rawLiveRoll.startedAt))
+            ? Number(rawLiveRoll.startedAt)
+            : 0,
+        }
+      : null;
+
   const stage2 = {
     selectedPrizeId:
       rawS2.selectedPrizeId && prizes.some((p) => p.id === rawS2.selectedPrizeId)
@@ -250,6 +272,7 @@ function normalizeGachaState(rawGacha, fallbackGacha) {
     guesses,
     submittedMeta,
     lastRoll,
+    liveRoll,
     history: Array.isArray(rawS2.history)
       ? rawS2.history.map((entry) => ({
           ...entry,

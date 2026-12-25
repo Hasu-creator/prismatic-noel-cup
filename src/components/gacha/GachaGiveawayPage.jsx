@@ -98,11 +98,20 @@ export default function GachaGiveawayPage() {
   const rafRef = useRef(null);
   const timersRef = useRef([]);
   const pendingStage1DrawRef = useRef(null);
+  const hasHydratedStage1Ref = useRef(false);
+  const ignoredInitialOpeningIdRef = useRef(null);
   const localStage1DrawIdRef = useRef(null);
   const remoteStage1OpeningRef = useRef(null);
   const celebratedStage1DrawIdRef = useRef(null);
   const remoteStage1SafetyTimerRef = useRef(null);
   const pendingStage2RollRef = useRef(null);
+  const hasHydratedStage2Ref = useRef(false);
+  const localStage2RollIdRef = useRef(null);
+  const remoteStage2RollIdRef = useRef(null);
+  const seenStage2RollIdRef = useRef(null);
+  const celebratedStage2KeyRef = useRef(null);
+  const remoteStage2TimersRef = useRef([]);
+  const latestStage2LastRollRef = useRef(null);
   const stage2SeekerSeqRef = useRef(0);
 
   const registerTimer = useCallback((id) => {
@@ -113,6 +122,35 @@ export default function GachaGiveawayPage() {
   const clearAllTimers = useCallback(() => {
     timersRef.current.forEach((id) => clearTimeout(id));
     timersRef.current = [];
+  }, []);
+
+  const clearRemoteStage2Timers = useCallback(() => {
+    remoteStage2TimersRef.current.forEach((id) => clearTimeout(id));
+    remoteStage2TimersRef.current = [];
+  }, []);
+
+  // Mở khóa AudioContext sau chạm đầu tiên để iOS/macOS Safari cho phép phát âm thanh đồng bộ
+  useEffect(() => {
+    const unlockAudio = () => {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!audioCtxRef.current) {
+          audioCtxRef.current = new AudioCtx();
+        }
+        if (audioCtxRef.current.state === 'suspended') {
+          audioCtxRef.current.resume().catch(() => {});
+        }
+      } catch {
+        // Bỏ qua nếu trình duyệt chặn audio
+      }
+    };
+    window.addEventListener('pointerdown', unlockAudio, { once: true, passive: true });
+    window.addEventListener('touchstart', unlockAudio, { once: true, passive: true });
+    return () => {
+      window.removeEventListener('pointerdown', unlockAudio);
+      window.removeEventListener('touchstart', unlockAudio);
+    };
   }, []);
 
   useEffect(() => {
@@ -131,13 +169,14 @@ export default function GachaGiveawayPage() {
       unsubData();
       unsubAuth();
       clearAllTimers();
+      clearRemoteStage2Timers();
       if (remoteStage1SafetyTimerRef.current) {
         clearTimeout(remoteStage1SafetyTimerRef.current);
         remoteStage1SafetyTimerRef.current = null;
       }
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
     };
-  }, [clearAllTimers]);
+  }, [clearAllTimers, clearRemoteStage2Timers]);
 
   // Hiệu ứng pháo giấy / pháo hoa trên Canvas theo bảng màu độ hiếm
   const launchConfetti = useCallback((burstCount = 3, palette = null) => {
@@ -356,6 +395,9 @@ export default function GachaGiveawayPage() {
       remoteStage1SafetyTimerRef.current = null;
     }
     pendingStage2RollRef.current = null;
+    localStage2RollIdRef.current = null;
+    remoteStage2RollIdRef.current = null;
+    clearRemoteStage2Timers();
     setStage2Seeker(null);
     let nextPrizeId = gachaState.stage2?.selectedPrizeId;
     const stillHas = gachaState.prizes?.some(
@@ -374,6 +416,7 @@ export default function GachaGiveawayPage() {
       stage2: {
         ...(gachaState.stage2 || {}),
         selectedPrizeId: nextPrizeId,
+        liveRoll: null,
       },
     });
   };
@@ -421,9 +464,24 @@ export default function GachaGiveawayPage() {
     [soundEnabled, launchConfetti, registerTimer]
   );
 
-  // Đồng bộ hiệu ứng mở rương & kết quả Giai đoạn 1 trực tiếp cho máy người xem
+  // Đồng bộ hiệu ứng mở rương & kết quả Giai đoạn 1 (miễn nhiễm lệch đồng hồ giữa PC & điện thoại)
   useEffect(() => {
-    const liveDraw = gachaState?.stage1?.liveDraw || null;
+    if (!gachaState) return;
+    const liveDraw = gachaState.stage1?.liveDraw || null;
+
+    if (!hasHydratedStage1Ref.current) {
+      hasHydratedStage1Ref.current = true;
+      if (liveDraw && activeStage === 'stage1') {
+        if (liveDraw.phase === 'revealed') {
+          celebratedStage1DrawIdRef.current = liveDraw.drawId;
+          setStage1Reveal(liveDraw.entry);
+        } else {
+          ignoredInitialOpeningIdRef.current = liveDraw.drawId;
+        }
+      }
+      return;
+    }
+
     if (liveDraw && localStage1DrawIdRef.current === liveDraw.drawId) {
       return;
     }
@@ -442,7 +500,7 @@ export default function GachaGiveawayPage() {
     }
 
     if (liveDraw.phase === 'opening') {
-      if (Date.now() - (Number(liveDraw.startedAt) || 0) > 25000) return;
+      if (liveDraw.drawId === ignoredInitialOpeningIdRef.current) return;
       if (
         remoteStage1OpeningRef.current?.drawId === liveDraw.drawId ||
         celebratedStage1DrawIdRef.current === liveDraw.drawId
@@ -481,11 +539,9 @@ export default function GachaGiveawayPage() {
       remoteStage1OpeningRef.current = null;
       setIsDrawingStage1(false);
       setStage1Reveal(liveDraw.entry);
-      if (Date.now() - (Number(liveDraw.startedAt) || 0) < 20000) {
-        celebrateStage1Entry(liveDraw.entry);
-      }
+      celebrateStage1Entry(liveDraw.entry);
     }
-  }, [gachaState?.stage1?.liveDraw, activeStage, celebrateStage1Entry]);
+  }, [gachaState, activeStage, celebrateStage1Entry]);
 
   const completeStage1Reveal = useCallback(
     async (drawResult) => {
@@ -778,29 +834,166 @@ export default function GachaGiveawayPage() {
     });
   };
 
+  latestStage2LastRollRef.current = gachaState?.stage2?.lastRoll || null;
+
+  const celebrateStage2Outcome = useCallback(
+    (status, isExact, key) => {
+      if (key && celebratedStage2KeyRef.current === key) return;
+      if (key) celebratedStage2KeyRef.current = key;
+      if (status === 'resolved') {
+        if (soundEnabled) {
+          playGiveawayWin(audioCtxRef, Boolean(isExact));
+        }
+        launchConfetti(isExact ? 7 : 4, [
+          '#ffffff',
+          '#fff3b0',
+          '#ffd24d',
+          '#f59e0b',
+          '#d9452b',
+        ]);
+      } else if (soundEnabled) {
+        playTick(audioCtxRef, 300, 0.25, 0.08, 'sawtooth');
+      }
+    },
+    [soundEnabled, launchConfetti]
+  );
+
+  const scheduleStage2NumberRoll = useCallback(
+    (finalNumber, onLand, addTimer) => {
+      const scheduleOffsets = [];
+      let t = 0;
+      let delay = 45;
+      while (t < 3100) {
+        scheduleOffsets.push(t);
+        t += delay;
+        if (t > 1200) delay += 18;
+        if (t > 2100) delay += 36;
+        if (t > 2650) delay += 55;
+      }
+
+      scheduleOffsets.forEach((offsetMs, idx) => {
+        addTimer(
+          setTimeout(() => {
+            const fakeNum = Math.floor(Math.random() * 99) + 1;
+            setRollingDisplayNumber(fakeNum);
+            if (soundEnabled) {
+              playTick(audioCtxRef, 520 + (idx % 6) * 40, 0.04, 0.042);
+            }
+          }, offsetMs)
+        );
+      });
+
+      addTimer(
+        setTimeout(() => {
+          setRollingDisplayNumber(finalNumber);
+          setIsRollingNumber(false);
+          if (soundEnabled) {
+            playTick(audioCtxRef, 880, 0.14, 0.065, 'sine');
+          }
+          onLand();
+        }, t + 140)
+      );
+    },
+    [soundEnabled]
+  );
+
+  // Đồng bộ hiệu ứng quay số + Linh Quang uốn lượn Giai đoạn 2 cho tất cả máy người xem
+  useEffect(() => {
+    if (!gachaState) return;
+    const liveRoll = gachaState.stage2?.liveRoll || null;
+    const lastRoll = gachaState.stage2?.lastRoll || null;
+
+    if (!hasHydratedStage2Ref.current) {
+      hasHydratedStage2Ref.current = true;
+      if (lastRoll?.timestamp) {
+        celebratedStage2KeyRef.current = lastRoll.timestamp;
+      }
+      if (liveRoll?.rollId) {
+        seenStage2RollIdRef.current = liveRoll.rollId;
+      }
+      return;
+    }
+
+    if (activeStage !== 'stage2') {
+      if (!localStage2RollIdRef.current) {
+        clearRemoteStage2Timers();
+        remoteStage2RollIdRef.current = null;
+        setIsRollingNumber(false);
+        setStage2Seeker(null);
+      }
+      return;
+    }
+
+    if (
+      liveRoll &&
+      liveRoll.rollId !== localStage2RollIdRef.current &&
+      liveRoll.rollId !== seenStage2RollIdRef.current
+    ) {
+      seenStage2RollIdRef.current = liveRoll.rollId;
+      remoteStage2RollIdRef.current = liveRoll.rollId;
+      clearRemoteStage2Timers();
+      setStage2Seeker(null);
+      setIsRollingNumber(true);
+
+      scheduleStage2NumberRoll(
+        liveRoll.finalNumber,
+        () => {
+          stage2SeekerSeqRef.current += 1;
+          setStage2Seeker({
+            seq: stage2SeekerSeqRef.current,
+            finalNumber: liveRoll.finalNumber,
+            targetPlayerIds: liveRoll.targetPlayerIds,
+            eligiblePlayerIds: liveRoll.eligiblePlayerIds,
+            status: liveRoll.status,
+          });
+        },
+        (id) => {
+          remoteStage2TimersRef.current.push(id);
+        }
+      );
+      return;
+    }
+
+    if (
+      !liveRoll &&
+      lastRoll?.timestamp &&
+      !localStage2RollIdRef.current &&
+      !remoteStage2RollIdRef.current
+    ) {
+      celebrateStage2Outcome(lastRoll.status, lastRoll.isExact, lastRoll.timestamp);
+    }
+  }, [gachaState, activeStage, clearRemoteStage2Timers, scheduleStage2NumberRoll, celebrateStage2Outcome]);
+
   const handleStage2SeekerComplete = useCallback(async () => {
     const pending = pendingStage2RollRef.current;
-    pendingStage2RollRef.current = null;
-    setStage2Seeker(null);
-    if (!pending) return;
-
-    await persistGachaState(pending.nextGachaState);
-
-    if (pending.status === 'resolved') {
-      if (soundEnabled) {
-        playGiveawayWin(audioCtxRef, pending.winner?.isExact);
-      }
-      launchConfetti(pending.winner?.isExact ? 7 : 4, [
-        '#ffffff',
-        '#fff3b0',
-        '#ffd24d',
-        '#f59e0b',
-        '#d9452b',
-      ]);
-    } else if (soundEnabled) {
-      playTick(audioCtxRef, 300, 0.25, 0.08, 'sawtooth');
+    if (pending) {
+      pendingStage2RollRef.current = null;
+      localStage2RollIdRef.current = null;
+      setStage2Seeker(null);
+      await persistGachaState({
+        ...pending.nextGachaState,
+        stage2: {
+          ...(pending.nextGachaState?.stage2 || {}),
+          liveRoll: null,
+        },
+      });
+      celebrateStage2Outcome(
+        pending.status,
+        pending.winner?.isExact,
+        pending.nextGachaState?.stage2?.lastRoll?.timestamp || `local_${Date.now()}`
+      );
+      return;
     }
-  }, [persistGachaState, soundEnabled, launchConfetti]);
+
+    if (remoteStage2RollIdRef.current) {
+      remoteStage2RollIdRef.current = null;
+      setStage2Seeker(null);
+      const lr = latestStage2LastRollRef.current;
+      if (lr?.timestamp) {
+        celebrateStage2Outcome(lr.status, lr.isExact, lr.timestamp);
+      }
+    }
+  }, [persistGachaState, celebrateStage2Outcome]);
 
   const handleStage2Roll = () => {
     if (!isAdmin || !gachaState || isRollingNumber || isSeekingWinner || isSpotlightRunning) return;
@@ -815,46 +1008,39 @@ export default function GachaGiveawayPage() {
       return;
     }
 
+    const rollId = `s2r_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+    const lastRollNext = testEval.nextGachaState?.stage2?.lastRoll || {};
+    const targetPlayerIds =
+      testEval.status === 'resolved'
+        ? [String(lastRollNext.winnerId)]
+        : (lastRollNext.tiedPlayerIds || []).map(String);
+    const eligiblePlayerIds = (lastRollNext.diffs || []).map((d) => String(d.playerId));
+
+    localStage2RollIdRef.current = rollId;
+    seenStage2RollIdRef.current = rollId;
     setIsRollingNumber(true);
 
-    // Chạy hiệu ứng nhảy số hồi hộp từ nhanh đến chậm dần
-    const scheduleOffsets = [];
-    let t = 0;
-    let delay = 45;
-    while (t < 3100) {
-      scheduleOffsets.push(t);
-      t += delay;
-      if (t > 1200) delay += 18;
-      if (t > 2100) delay += 36;
-      if (t > 2650) delay += 55;
-    }
-
-    scheduleOffsets.forEach((offsetMs, idx) => {
-      registerTimer(
-        setTimeout(() => {
-          const fakeNum = Math.floor(Math.random() * 99) + 1;
-          setRollingDisplayNumber(fakeNum);
-          if (soundEnabled) {
-            playTick(audioCtxRef, 520 + (idx % 6) * 40, 0.04, 0.042);
-          }
-        }, offsetMs)
-      );
+    // Phát tín hiệu quay số trực tiếp cho các máy người xem ngay khi bắt đầu
+    persistGachaState({
+      ...gachaState,
+      stage2: {
+        ...(gachaState.stage2 || {}),
+        inputUnlocked: false,
+        liveRoll: {
+          rollId,
+          finalNumber,
+          status: testEval.status,
+          targetPlayerIds,
+          eligiblePlayerIds,
+          startedAt: Date.now(),
+        },
+      },
     });
 
-    registerTimer(
-      setTimeout(() => {
-        setRollingDisplayNumber(finalNumber);
-        setIsRollingNumber(false);
-        if (soundEnabled) {
-          playTick(audioCtxRef, 880, 0.14, 0.065, 'sine');
-        }
+    scheduleStage2NumberRoll(
+      finalNumber,
+      () => {
         pendingStage2RollRef.current = testEval;
-        const lastRollNext = testEval.nextGachaState?.stage2?.lastRoll || {};
-        const targetPlayerIds =
-          testEval.status === 'resolved'
-            ? [String(lastRollNext.winnerId)]
-            : (lastRollNext.tiedPlayerIds || []).map(String);
-        const eligiblePlayerIds = (lastRollNext.diffs || []).map((d) => String(d.playerId));
         stage2SeekerSeqRef.current += 1;
         setStage2Seeker({
           seq: stage2SeekerSeqRef.current,
@@ -863,7 +1049,8 @@ export default function GachaGiveawayPage() {
           eligiblePlayerIds,
           status: testEval.status,
         });
-      }, t + 140)
+      },
+      registerTimer
     );
   };
 
@@ -1021,6 +1208,9 @@ export default function GachaGiveawayPage() {
       remoteStage1SafetyTimerRef.current = null;
     }
     pendingStage2RollRef.current = null;
+    localStage2RollIdRef.current = null;
+    remoteStage2RollIdRef.current = null;
+    clearRemoteStage2Timers();
     setStage2Seeker(null);
     setIsDrawingStage1(false);
     setIsRollingNumber(false);
@@ -1337,7 +1527,7 @@ export default function GachaGiveawayPage() {
   );
 
   return (
-    <section className="relative flex min-h-dvh flex-col overflow-x-hidden bg-[#061f22] px-3 py-2 sm:px-6 sm:py-2.5 lg:h-dvh lg:overflow-hidden">
+    <section className="relative flex min-h-dvh flex-col overflow-x-hidden bg-[#061f22] px-3 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 sm:pt-2.5 lg:h-dvh lg:overflow-hidden">
       {/* Nền hồ sen đêm trăng sạch (đã bỏ đài sen giữa hồ, cây đèn lồng cạnh Morgana, rương và cá koi tĩnh) */}
       <div
         aria-hidden="true"

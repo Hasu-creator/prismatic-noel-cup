@@ -205,9 +205,8 @@ function Stage2SeekerCanvas({ arenaRef, centerSealRef, slotRefs, seeker, onCompl
       };
     }
 
-    const arenaRect = arenaEl.getBoundingClientRect();
-    const width = Math.max(1, arenaRect.width);
-    const height = Math.max(1, arenaRect.height);
+    const width = Math.max(1, window.innerWidth);
+    const height = Math.max(1, window.innerHeight);
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
@@ -224,8 +223,8 @@ function Stage2SeekerCanvas({ arenaRef, centerSealRef, slotRefs, seeker, onCompl
     const toLocalCenter = (el) => {
       const r = el.getBoundingClientRect();
       return {
-        x: r.left - arenaRect.left + r.width / 2,
-        y: r.top - arenaRect.top + r.height / 2,
+        x: r.left + r.width / 2,
+        y: r.top + r.height / 2,
       };
     };
 
@@ -590,7 +589,7 @@ function Stage2SeekerCanvas({ arenaRef, centerSealRef, slotRefs, seeker, onCompl
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 z-30 h-full w-full"
+      className="pointer-events-none fixed inset-0 z-[55] h-full w-full"
     />
   );
 }
@@ -643,15 +642,19 @@ export default function Stage2GiveawayStage({
   const validation = validateStage2Guesses(eligiblePlayers, guesses);
   const duplicateIdSet = new Set((validation.duplicatePlayerIds || []).map(String));
 
+  const isSeeking = Boolean(stage2Seeker);
+  const isAnimatingRoll = isRollingNumber || isSeeking;
+  const activeLastRoll = isAnimatingRoll ? null : lastRoll;
+
   const diffByPlayerId = new Map();
-  if (lastRoll && Array.isArray(lastRoll.diffs)) {
-    lastRoll.diffs.forEach((d) => {
+  if (activeLastRoll && Array.isArray(activeLastRoll.diffs)) {
+    activeLastRoll.diffs.forEach((d) => {
       diffByPlayerId.set(String(d.playerId), d);
     });
   }
 
   const tiedIdSet = new Set(
-    lastRoll?.status === 'tie' ? (lastRoll.tiedPlayerIds || []).map(String) : []
+    activeLastRoll?.status === 'tie' ? (activeLastRoll.tiedPlayerIds || []).map(String) : []
   );
 
   const submittedCount = eligiblePlayers.filter(
@@ -725,14 +728,13 @@ export default function Stage2GiveawayStage({
     setShowGuestMenu(false);
   };
 
-  const isSeeking = Boolean(stage2Seeker);
-  const isTieState = lastRoll?.status === 'tie';
-  const isResolvedState = lastRoll?.status === 'resolved';
+  const isTieState = activeLastRoll?.status === 'tie';
+  const isResolvedState = activeLastRoll?.status === 'resolved';
   const displayBigNumber = isRollingNumber
     ? rollingDisplayNumber
     : isSeeking
       ? stage2Seeker.finalNumber
-      : lastRoll?.rolledNumber ?? null;
+      : activeLastRoll?.rolledNumber ?? null;
 
   const canRoll =
     isAdmin &&
@@ -1035,13 +1037,11 @@ export default function Stage2GiveawayStage({
           to { transform: translate(-50%, -50%) rotate(360deg); }
         }
         .tyhb-s2-compass-slow {
-          transform-box: fill-box;
-          transform-origin: center;
+          transform-origin: 300px 300px;
           animation: tyhbS2CompassSlow 90s linear infinite;
         }
         .tyhb-s2-compass-roll {
-          transform-box: fill-box;
-          transform-origin: center;
+          transform-origin: 110px 110px;
           animation: tyhbS2CompassRoll 3.2s linear infinite;
         }
         .tyhb-s2-dial-breath {
@@ -1170,7 +1170,7 @@ export default function Stage2GiveawayStage({
               </button>
 
               {showGuestMenu && (
-                <div className="absolute top-full right-0 z-50 mt-2 w-[300px] rounded-2xl border border-[#7ef0d6]/40 bg-[#041a1d]/96 p-3.5 shadow-[0_20px_50px_rgba(0,0,0,0.72)] backdrop-blur-xl">
+                <div className="absolute top-full left-0 z-50 mt-2 w-[min(300px,calc(100vw-2rem))] rounded-2xl border border-[#7ef0d6]/40 bg-[#041a1d]/96 p-3.5 shadow-[0_20px_50px_rgba(0,0,0,0.72)] backdrop-blur-xl sm:right-0 sm:left-auto">
                   <div className="flex items-center justify-between gap-2 border-b border-[#7ef0d6]/18 pb-2">
                     <span className="font-['Maitree',serif] text-sm font-bold text-[#e6fffa]">
                       Khách mời GA ({draftGuests.length}/{MAX_STAGE2_EXTRA_PLAYERS})
@@ -1283,7 +1283,7 @@ export default function Stage2GiveawayStage({
       {/* Đấu trường trung tâm: NGUYỆT LUÂN BÁT PHƯƠNG · 8 NGỌC BÀI XUNG QUANH */}
       <div
         ref={arenaRef}
-        className="tyhb-hide-scrollbar relative flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-1 py-2.5 sm:py-3 xl:py-4"
+        className="tyhb-hide-scrollbar relative flex min-h-0 flex-1 items-start justify-center overflow-y-auto px-1 py-2.5 sm:py-3 xl:items-center xl:py-4"
       >
         {/* La bàn thiên văn cổ phong phía sau */}
         <svg
@@ -1403,7 +1403,11 @@ export default function Stage2GiveawayStage({
               {/* Ấn Ngọc tròn */}
               <div
                 ref={centerSealRef}
-                className="relative flex h-[164px] w-[164px] flex-col items-center justify-center rounded-full backdrop-blur-md sm:h-[184px] sm:w-[184px] xl:h-[204px] xl:w-[204px] 2xl:h-[232px] 2xl:w-[232px]"
+                className={`relative flex flex-col items-center justify-center rounded-full backdrop-blur-md ${
+                  isExtended
+                    ? 'h-[156px] w-[156px] sm:h-[172px] sm:w-[172px] xl:h-[186px] xl:w-[186px] 2xl:h-[224px] 2xl:w-[224px]'
+                    : 'h-[164px] w-[164px] sm:h-[184px] sm:w-[184px] xl:h-[204px] xl:w-[204px] 2xl:h-[232px] 2xl:w-[232px]'
+                }`}
                 style={{
                   background: isTieState
                     ? 'radial-gradient(circle, rgba(46,16,101,0.92) 0%, rgba(29,11,64,0.82) 66%, rgba(16,6,36,0.46) 90%, transparent 100%)'
@@ -1561,7 +1565,7 @@ export default function Stage2GiveawayStage({
 
           if (!isExtended) {
             return (
-              <div className="relative z-10 grid w-full max-w-[1080px] grid-cols-2 items-center justify-items-center gap-2.5 sm:grid-cols-4 sm:gap-3 lg:grid-cols-2 xl:h-full xl:grid-cols-[minmax(0,1fr)_minmax(240px,1.15fr)_minmax(0,1fr)] xl:grid-rows-[minmax(0,1fr)_minmax(0,1.4fr)_minmax(0,1fr)] xl:gap-4">
+              <div className="relative z-10 my-auto grid w-full max-w-[1080px] grid-cols-2 items-center justify-items-center gap-2.5 sm:grid-cols-4 sm:gap-3 lg:grid-cols-4 xl:h-full xl:grid-cols-[minmax(0,1fr)_minmax(240px,1.15fr)_minmax(0,1fr)] xl:grid-rows-[minmax(0,1fr)_minmax(0,1.4fr)_minmax(0,1fr)] xl:gap-4">
                 {centerEl}
                 {allPlayers.map((player, index) => renderPlayerSlot(player, index))}
               </div>
@@ -1596,7 +1600,7 @@ export default function Stage2GiveawayStage({
                 };
 
           return (
-            <div className="relative z-10 grid w-full max-w-[1140px] grid-cols-2 items-center justify-items-center gap-2.5 sm:grid-cols-4 sm:gap-3 lg:grid-cols-2 xl:h-full xl:grid-cols-[minmax(0,1fr)_minmax(236px,1.05fr)_minmax(0,1fr)] xl:grid-rows-4 xl:gap-x-3 xl:gap-y-2">
+            <div className="relative z-10 my-auto grid w-full max-w-[1140px] grid-cols-2 items-center justify-items-center gap-2.5 sm:grid-cols-4 sm:gap-3 lg:grid-cols-4 xl:h-full xl:grid-cols-[minmax(0,1fr)_minmax(236px,1.05fr)_minmax(0,1fr)] xl:grid-rows-4 xl:gap-x-3 xl:gap-y-2">
               {centerEl}
               {allPlayers.map((player, index) =>
                 renderPlayerSlot(player, index, {

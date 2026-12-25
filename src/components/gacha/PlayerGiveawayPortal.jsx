@@ -263,7 +263,7 @@ export default function PlayerGiveawayPortal({ gachaState, onWinnerCelebrate }) 
       {/* Modal nhập Tên & Số GA */}
       {showForm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#020a09]/85 p-4 backdrop-blur-xl">
-          <div className="relative w-full max-w-md rounded-2xl border border-[#e9c27a]/35 bg-[#071b18] p-6">
+          <div className="relative max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-[#e9c27a]/35 bg-[#071b18] p-5 sm:p-6">
             <button
               type="button"
               onClick={() => setShowForm(false)}
@@ -306,7 +306,7 @@ export default function PlayerGiveawayPortal({ gachaState, onWinnerCelebrate }) 
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
                 placeholder="Tên"
-                className="w-full rounded-xl border border-[#e9c27a]/25 bg-[#04110f] px-3.5 py-2.5 text-sm text-[#fffdf7] outline-none focus:border-[#6ee7b7]"
+                className="w-full rounded-xl border border-[#e9c27a]/25 bg-[#04110f] px-3.5 py-2.5 text-base text-[#fffdf7] outline-none focus:border-[#6ee7b7] sm:text-sm"
               />
 
               <input
