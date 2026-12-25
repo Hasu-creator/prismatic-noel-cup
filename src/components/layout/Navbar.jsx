@@ -28,7 +28,7 @@ export default function Navbar({ onOpenRegister }) {
           <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#e9c27a]/55 bg-gradient-to-br from-[#d9452b]/35 to-[#e9c27a]/20 text-[#fbefd2] shadow-[0_0_15px_rgba(233,194,122,0.25)] transition group-hover:shadow-[0_0_20px_rgba(233,194,122,0.45)]">
             <Sparkles className="h-5 w-5 text-[#e9c27a]" />
           </span>
-          <span className="bg-gradient-to-r from-[#fffdf7] via-[#fbefd2] to-[#e9c27a] bg-clip-text font-['Display',serif] text-transparent">
+          <span className="bg-gradient-to-r from-[#fffdf7] via-[#fbefd2] to-[#e9c27a] bg-clip-text font-['Chonburi','Maitree',serif] font-normal text-transparent">
             THỊNH YẾN HỢP BÍCH
           </span>
         </Link>

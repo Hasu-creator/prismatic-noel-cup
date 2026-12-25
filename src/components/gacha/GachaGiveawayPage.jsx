@@ -1023,7 +1023,7 @@ export default function GachaGiveawayPage() {
                     </span>
 
                     <p
-                      className={`tyhb-prize-stroke relative z-10 min-w-0 flex-1 truncate text-[11px] font-medium leading-tight xl:text-[11.5px] 2xl:line-clamp-2 2xl:whitespace-normal 2xl:text-[13.5px] 2xl:leading-snug [@media(min-height:840px)]:line-clamp-2 [@media(min-height:840px)]:whitespace-normal ${
+                      className={`tyhb-prize-stroke relative z-10 min-w-0 flex-1 truncate text-[11px] font-semibold leading-tight xl:text-[11.5px] 2xl:line-clamp-2 2xl:whitespace-normal 2xl:text-[13.5px] 2xl:leading-snug [@media(min-height:840px)]:line-clamp-2 [@media(min-height:840px)]:whitespace-normal ${
                         isHit
                           ? 'text-white'
                           : outOfStock
@@ -1194,8 +1194,8 @@ export default function GachaGiveawayPage() {
         .gacha-flash-fade { animation: gachaFlashFade 0.55s ease-out forwards; }
         .tyhb-prize-stroke {
           paint-order: stroke fill;
-          -webkit-text-stroke: 1.8px rgba(2, 16, 19, 0.82);
-          text-shadow: 0 2px 7px rgba(0, 0, 0, 0.9), 0 0 12px rgba(2, 16, 19, 0.72);
+          -webkit-text-stroke: 2.2px rgba(2, 16, 19, 0.88);
+          text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95), 0 0 14px rgba(2, 16, 19, 0.82);
         }
         @keyframes tyhbPrizeRowSweep {
           0% { transform: translateX(-115%) skewX(-18deg); opacity: 0; }
@@ -1278,7 +1278,7 @@ export default function GachaGiveawayPage() {
               aria-hidden="true"
               className="hidden h-4 w-px shrink-0 bg-[#e9c27a]/45 sm:inline-block"
             />
-            <h1 className="hidden truncate font-['Playfair_Display',serif] text-sm font-bold tracking-[0.16em] text-[#fff1c9] uppercase [text-shadow:0_2px_12px_rgba(0,0,0,0.75),0_0_18px_rgba(233,194,122,0.3)] sm:block sm:text-base xl:text-lg">
+            <h1 className="hidden truncate font-['Chonburi','Maitree',serif] text-sm font-normal tracking-[0.14em] text-[#fff1c9] uppercase [text-shadow:0_2px_12px_rgba(0,0,0,0.82),0_0_18px_rgba(233,194,122,0.34)] sm:block sm:text-base xl:text-lg">
               Thịnh Yến Hợp Bích
             </h1>
             <span
@@ -1298,7 +1298,7 @@ export default function GachaGiveawayPage() {
                 title="Mở Kho quà"
               >
                 <Gift className="h-3.5 w-3.5 text-[#ffe69a]" />
-                <span className="font-['Playfair_Display',serif] tracking-[0.06em]">Kho quà</span>
+                <span className="font-['Maitree',serif] font-bold tracking-[0.06em]">Kho quà</span>
                 <span className="font-sans text-[11px] font-bold text-[#ffe69a] tabular-nums">
                   {totalRemaining}
                 </span>
@@ -1321,7 +1321,7 @@ export default function GachaGiveawayPage() {
               onClick={() => setShowHistoryDrawer(true)}
               className="inline-flex h-8 cursor-pointer items-center gap-2 rounded-full border border-[#e9c27a]/48 bg-[#082b29]/82 px-3 text-xs font-semibold text-[#fff4d6] transition hover:border-[#ffe49e] hover:text-white"
             >
-              <span className="font-['Playfair_Display',serif] tracking-[0.06em]">Lịch sử</span>
+              <span className="font-['Maitree',serif] font-bold tracking-[0.06em]">Lịch sử</span>
               <span className="font-sans text-[11px] font-bold text-[#ffe69a] tabular-nums">
                 {combinedHistory.length}
               </span>
@@ -1485,7 +1485,7 @@ export default function GachaGiveawayPage() {
                   <div className="mb-2 pr-2 xl:mb-2.5 2xl:mb-3.5">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-baseline gap-2">
-                        <h2 className="tyhb-prize-stroke font-['Playfair_Display',serif] text-[13px] font-semibold tracking-[0.08em] text-[#fff2cc] uppercase xl:text-[15px] 2xl:text-[18.5px]">
+                        <h2 className="tyhb-prize-stroke font-['Maitree',serif] text-[13px] font-bold tracking-[0.08em] text-[#fff2cc] uppercase xl:text-[15px] 2xl:text-[18.5px]">
                           Kho quà
                         </h2>
                         <span
@@ -1569,7 +1569,7 @@ export default function GachaGiveawayPage() {
           >
             <div className="flex items-center justify-between border-b border-[#e9c27a]/20 px-5 py-4">
               <div className="flex items-baseline gap-2.5">
-                <h2 className="font-['Playfair_Display',serif] text-base font-bold tracking-[0.12em] text-[#f3d48c] uppercase">
+                <h2 className="font-['Maitree',serif] text-base font-bold tracking-[0.12em] text-[#f3d48c] uppercase">
                   Kho quà
                 </h2>
                 <span className="text-xs font-bold text-[#fbefd2]/60 tabular-nums">
@@ -1602,7 +1602,7 @@ export default function GachaGiveawayPage() {
           >
             <div className="flex items-center justify-between border-b border-[#e9c27a]/20 px-5 py-4">
               <div className="flex items-baseline gap-2.5">
-                <h2 className="font-['Playfair_Display',serif] text-base font-bold tracking-[0.12em] text-[#f3d48c] uppercase">
+                <h2 className="font-['Maitree',serif] text-base font-bold tracking-[0.12em] text-[#f3d48c] uppercase">
                   Lịch sử trúng
                 </h2>
                 <span className="text-xs font-bold text-[#fbefd2]/60 tabular-nums">
@@ -1675,7 +1675,7 @@ export default function GachaGiveawayPage() {
         <div className="fixed inset-0 z-[75] flex items-center justify-center bg-black/80 p-4 backdrop-blur-md">
           <div className="w-full max-w-xs rounded-2xl border border-[#e9c27a]/30 bg-[#081c19] p-6">
             <div className="mb-4 flex items-center justify-between">
-              <h3 className="font-['Playfair_Display',serif] text-base font-bold tracking-wide text-[#fffdf7]">
+              <h3 className="font-['Maitree',serif] text-base font-bold tracking-wide text-[#fffdf7]">
                 PIN BTC
               </h3>
               <button
@@ -1758,7 +1758,7 @@ export default function GachaGiveawayPage() {
       {showResetModal && (
         <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/82 p-4 backdrop-blur-md">
           <div className="w-full max-w-sm rounded-2xl border border-[#ff6b57]/35 bg-[#120d0c] p-6">
-            <h3 className="font-['Playfair_Display',serif] text-lg font-bold tracking-wide text-[#fffdf7]">
+            <h3 className="font-['Maitree',serif] text-lg font-bold tracking-wide text-[#fffdf7]">
               Đặt lại phiên quay?
             </h3>
             <div className="mt-5 flex flex-col gap-2">

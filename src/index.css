@@ -93,7 +93,7 @@ html.tyhb-hide-scrollbar::-webkit-scrollbar,
 
 @layer base {
   body {
-    font-family: 'Sans', system-ui, sans-serif;
+    font-family: 'Sans', 'Be Vietnam Pro', system-ui, sans-serif;
   }
 }
 

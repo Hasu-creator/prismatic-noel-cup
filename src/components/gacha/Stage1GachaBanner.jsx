@@ -58,7 +58,7 @@ export function GufengActionButton({
       disabled={disabled}
       onClick={onClick}
       {...rest}
-      className={`group relative inline-flex cursor-pointer items-center justify-center border-0 bg-transparent font-['Playfair_Display',serif] font-bold uppercase transition duration-150 hover:brightness-110 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:brightness-100 ${sizeClass} ${textClass} ${className}`}
+      className={`group relative inline-flex cursor-pointer items-center justify-center border-0 bg-transparent font-['Maitree',serif] font-bold uppercase transition duration-150 hover:brightness-110 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:brightness-100 ${sizeClass} ${textClass} ${className}`}
       style={{
         filter: isGold
           ? 'drop-shadow(0 10px 24px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 18px rgba(233, 194, 122, 0.35))'
@@ -473,13 +473,13 @@ export function Stage1PlayerDock({
           .tyhb-pill-shimmer { animation: tyhbPillShimmer 0.72s ease-out 0.05s both; }
           .tyhb-dial-stroke {
             paint-order: stroke fill;
-            -webkit-text-stroke: 1.9px rgba(2, 16, 19, 0.86);
-            text-shadow: 0 2px 7px rgba(0, 0, 0, 0.92), 0 0 12px rgba(2, 16, 19, 0.78);
+            -webkit-text-stroke: 2.2px rgba(2, 16, 19, 0.9);
+            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95), 0 0 14px rgba(2, 16, 19, 0.84);
           }
           .tyhb-dial-stroke-gold {
             paint-order: stroke fill;
-            -webkit-text-stroke: 2px rgba(14, 9, 2, 0.88);
-            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95), 0 0 16px rgba(255, 214, 108, 0.55);
+            -webkit-text-stroke: 2.2px rgba(14, 9, 2, 0.92);
+            text-shadow: 0 2px 9px rgba(0, 0, 0, 0.96), 0 0 18px rgba(255, 214, 108, 0.58);
           }
         `}</style>
 
@@ -678,7 +678,7 @@ export function Stage1PlayerDock({
         {showAllMenu && (
           <div className="tyhb-hide-scrollbar absolute top-7 right-0 z-40 max-h-[340px] w-[244px] overflow-y-auto rounded-2xl border border-[#e9c27a]/35 bg-[#041a1d]/94 p-2 shadow-[0_18px_48px_rgba(0,0,0,0.72)] backdrop-blur-xl 2xl:top-10 2xl:max-h-[420px] 2xl:w-[280px] 2xl:p-2.5">
             <div className="mb-1.5 flex items-center justify-between border-b border-[#e9c27a]/18 px-2 pb-1.5">
-              <span className="font-['Playfair_Display',serif] text-[12px] font-semibold tracking-[0.06em] text-[#ffe69a] 2xl:text-[13.5px]">
+              <span className="font-['Maitree',serif] text-[12px] font-bold tracking-[0.06em] text-[#ffe69a] 2xl:text-[13.5px]">
                 Danh sách lượt mở
               </span>
               <span className="text-[10px] font-semibold text-[#fbefd2]/60 tabular-nums">
@@ -846,7 +846,7 @@ export function Stage1PlayerDock({
               <div className="tyhb-dial-stroke text-[9px] font-bold tracking-[0.16em] text-[#ffe69a] uppercase leading-none 2xl:text-[10.5px]">
                 {displayIsAllDone ? 'Hoàn tất' : 'Đang mở'}
               </div>
-              <div className="tyhb-dial-stroke-gold mt-0.5 max-w-[144px] truncate font-['Playfair_Display',serif] text-[15px] font-bold leading-tight text-[#fff7de] xl:text-[16.5px] 2xl:max-w-[190px] 2xl:text-[20px]">
+              <div className="tyhb-dial-stroke-gold mt-0.5 max-w-[144px] truncate font-['Chonburi','Maitree',serif] text-[15px] font-normal leading-tight text-[#fff7de] xl:text-[16.5px] 2xl:max-w-[190px] 2xl:text-[20px]">
                 {displayCurrPlayer.name}
               </div>
             </div>
@@ -1190,7 +1190,7 @@ export function Stage1PlayerDock({
                   <span
                     className={`relative z-20 max-w-full truncate leading-tight transition-all duration-300 ${
                       isCurrent
-                        ? "mt-1.5 rounded-full border border-[#ffeaad] bg-gradient-to-b from-[#5d330a]/95 to-[#2c1604]/95 px-2.5 py-[2.5px] font-['Playfair_Display',serif] text-[11px] font-bold tracking-[0.04em] text-[#fff6d6] shadow-[0_6px_16px_rgba(0,0,0,0.65),0_0_14px_rgba(255,212,102,0.4)]"
+                        ? "mt-1.5 rounded-full border border-[#ffeaad] bg-gradient-to-b from-[#5d330a]/95 to-[#2c1604]/95 px-2.5 py-[2.5px] font-['Maitree',serif] text-[11px] font-bold tracking-[0.04em] text-[#fff6d6] shadow-[0_6px_16px_rgba(0,0,0,0.65),0_0_14px_rgba(255,212,102,0.4)]"
                         : isUpNext
                           ? 'mt-1.5 rounded-full border border-[#7ef0d6]/65 bg-[#062e27]/92 px-2 py-[2px] text-[10px] font-semibold text-[#e6fff8]'
                           : done
@@ -1278,7 +1278,7 @@ export default function Stage1GachaBanner({
           <p className="text-[11px] font-bold tracking-[0.28em] text-[#e9c27a] uppercase tabular-nums">
             {totalRollsUsed} / {totalRollsGranted}
           </p>
-          <h2 className="mt-2 font-['Playfair_Display',serif] text-2xl leading-[1.2] font-bold tracking-wide text-[#f7e3b2] [text-shadow:0_2px_12px_rgba(0,0,0,0.75)] sm:text-4xl xl:text-5xl">
+          <h2 className="mt-2 font-['Chonburi','Maitree',serif] text-2xl leading-[1.2] font-normal tracking-wide text-[#f7e3b2] [text-shadow:0_2px_12px_rgba(0,0,0,0.82)] sm:text-4xl xl:text-5xl">
             Đã dùng hết lượt quay
           </h2>
           {totalRemaining > 0 && (
@@ -1328,7 +1328,7 @@ export default function Stage1GachaBanner({
           />
 
           <h3
-            className={`max-w-2xl px-2 font-['Playfair_Display',serif] text-2xl leading-[1.2] font-extrabold tracking-wide [text-shadow:0_3px_16px_rgba(0,0,0,0.88)] sm:text-3xl xl:text-5xl ${activeRarityMeta.textClass}`}
+            className={`max-w-2xl px-2 font-['Chonburi','Maitree',serif] text-2xl leading-[1.2] font-normal tracking-wide [text-shadow:0_3px_16px_rgba(0,0,0,0.92)] sm:text-3xl xl:text-5xl ${activeRarityMeta.textClass}`}
           >
             {revealResult.prizeName}
           </h3>
@@ -1362,7 +1362,7 @@ export default function Stage1GachaBanner({
                   LƯỢT {currentTurnLabel}/{totalRollsGranted}
                   {nextPlayerRemRolls > 1 ? ` · CÒN ${nextPlayerRemRolls} LƯỢT` : ''}
                 </p>
-                <p className="mt-0.5 break-words px-2 font-['Playfair_Display',serif] text-2xl leading-[1.12] font-bold tracking-wide text-[#f7e3b2] [text-shadow:0_4px_18px_rgba(0,0,0,0.88),0_0_24px_rgba(233,194,122,0.28)] sm:text-4xl xl:text-[48px]">
+                <p className="mt-0.5 break-words px-2 font-['Chonburi','Maitree',serif] text-2xl leading-[1.12] font-normal tracking-wide text-[#f7e3b2] [text-shadow:0_4px_18px_rgba(0,0,0,0.92),0_0_24px_rgba(233,194,122,0.3)] sm:text-4xl xl:text-[48px]">
                   {nextPlayer.name}
                 </p>
                 <LotusDivider className="mt-1 sm:mt-1.5" />

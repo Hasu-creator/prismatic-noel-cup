@@ -180,7 +180,7 @@ html.tyhb-beam-dragging * {
 }
 
 .tyhb-landing .logo span {
-  font-family: 'Display', serif;
+  font-family: 'Maitree', Georgia, serif;
   font-weight: 700;
   font-size: 12.5px;
   line-height: 1.2;
@@ -271,7 +271,7 @@ html.tyhb-beam-dragging * {
 
 .tyhb-landing .card b {
   display: block;
-  font-family: 'Display', serif;
+  font-family: 'Maitree', Georgia, serif;
   font-weight: 700;
   font-size: 24px;
   line-height: 1.15;
@@ -853,8 +853,8 @@ html.tyhb-beam-dragging * {
 }
 
 .tyhb-preloader-title {
-  font-family: 'Display', 'Playfair Display', Georgia, serif;
-  font-weight: 700;
+  font-family: 'Chonburi', 'Maitree', Georgia, serif;
+  font-weight: 400;
   font-size: clamp(12px, 3vw, 15px);
   letter-spacing: 0.24em;
   margin-right: -0.24em;
@@ -1006,8 +1006,8 @@ html.tyhb-beam-dragging * {
   position: relative;
   z-index: 2;
   margin-top: 10px;
-  font-family: 'Display', serif;
-  font-weight: 700;
+  font-family: 'Chonburi', 'Maitree', Georgia, serif;
+  font-weight: 400;
   line-height: 1;
   white-space: nowrap;
   font-size: 64px;
@@ -2113,7 +2113,7 @@ html.tyhb-beam-dragging * {
   border-radius: 50%;
   display: grid;
   place-items: center;
-  font-family: 'Display', serif;
+  font-family: 'Maitree', Georgia, serif;
   font-weight: 700;
   font-size: 15px;
   color: #f4d488;
@@ -2182,7 +2182,7 @@ html.tyhb-beam-dragging * {
 }
 
 .tyhb-landing .stg .no {
-  font-family: 'Display', serif;
+  font-family: 'Maitree', Georgia, serif;
   font-weight: 700;
   font-size: 34px;
   line-height: 1;
@@ -2343,7 +2343,7 @@ html.tyhb-beam-dragging * {
 
 .tyhb-landing .fmt-tier em {
   font-style: normal;
-  font-family: 'Display', serif;
+  font-family: 'Maitree', Georgia, serif;
   font-size: 11.5px;
   font-weight: 700;
   letter-spacing: 0.04em;

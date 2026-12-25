@@ -32,9 +32,9 @@ body.lb-no-scroll {
   --on-tertiary: #fff9eb;
   --on-surface: #fff9eb;
   --font-ios: 'Plus Jakarta Sans', 'Sans', -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif;
-  --font-lb-display: 'Source Serif 4', 'Playfair Display', Georgia, serif;
-  --font-lb-rank: 'Cinzel Decorative', 'Cinzel', 'Playfair Display', Georgia, serif;
-  --font-lb-cell-num: 'Source Serif 4', 'Plus Jakarta Sans', serif;
+  --font-lb-display: 'Maitree', Georgia, serif;
+  --font-lb-rank: 'Chonburi', 'Maitree', Georgia, serif;
+  --font-lb-cell-num: 'Maitree', 'Plus Jakarta Sans', serif;
 
   position: relative;
   isolation: isolate;
@@ -458,10 +458,10 @@ body.lb-no-scroll {
 .lb-headline {
   margin: -0.16em 0 -0.08em;
   padding: 0.16em 0.04em 0.08em;
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-lb-rank);
   font-size: clamp(24px, 3.6vh, 40px);
   line-height: 1.32;
-  font-weight: 800;
+  font-weight: 400;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   background: linear-gradient(180deg, #fffdf4 14%, #fce096 54%, #d99b38 92%);
@@ -1295,10 +1295,10 @@ body.lb-no-scroll {
 }
 
 .lb-head-col {
-  font-family: 'Playfair Display', var(--font-lb-display);
+  font-family: var(--font-lb-display);
   font-size: clamp(13px, 1.55vh, 15.5px);
   line-height: 1.2;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.09em;
   text-transform: uppercase;
   color: #ffe296;
@@ -1331,10 +1331,10 @@ body.lb-no-scroll {
 
 .lb-col-lbl {
   text-align: center;
-  font-family: 'Playfair Display', var(--font-lb-display);
+  font-family: var(--font-lb-display);
   font-size: clamp(13px, 1.55vh, 15.5px);
   line-height: 1.2;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.09em;
   text-transform: uppercase;
   color: #e6fff9;
@@ -1737,7 +1737,7 @@ body.lb-no-scroll {
   font-family: var(--font-lb-rank);
   font-size: clamp(28px, 3.8vh, 42px);
   line-height: 1;
-  font-weight: 900;
+  font-weight: 400;
   letter-spacing: -0.02em;
   display: inline-flex;
   align-items: center;
@@ -1784,9 +1784,9 @@ body.lb-no-scroll {
 }
 
 .lb-rank-ord {
-  font-family: 'Cinzel', var(--font-lb-rank);
+  font-family: var(--font-lb-rank);
   font-size: 0.38em;
-  font-weight: 800;
+  font-weight: 400;
   letter-spacing: 0.04em;
   line-height: 1;
   margin-top: 0.14em;
@@ -2648,10 +2648,10 @@ body.lb-no-scroll {
 
 .lb-champ-card h2 {
   margin: 0;
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-lb-rank);
   font-size: clamp(24px, 6.5vw, 34px);
   line-height: 1.2;
-  font-weight: 700;
+  font-weight: 400;
   color: var(--gold-ivory);
 }
 
@@ -4282,8 +4282,8 @@ body.lb-no-scroll {
 }
 
 .lb-pre-title {
-  font-family: 'Playfair Display', var(--font-lb-display);
-  font-weight: 800;
+  font-family: var(--font-lb-rank);
+  font-weight: 400;
   font-size: clamp(13px, 3vw, 17px);
   letter-spacing: 0.22em;
   margin-right: -0.22em;

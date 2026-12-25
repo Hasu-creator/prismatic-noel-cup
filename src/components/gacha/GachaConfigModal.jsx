@@ -175,7 +175,7 @@ export default function GachaConfigModal({
             <p className="text-[10.5px] font-bold tracking-[0.22em] text-[#e9c27a] uppercase">
               Quản trị nhanh phút chót · Ban Tổ Chức
             </p>
-            <h2 className="mt-0.5 font-['Playfair_Display',serif] text-xl font-bold tracking-wide text-[#fffdf7]">
+            <h2 className="mt-0.5 font-['Maitree',serif] text-xl font-bold tracking-wide text-[#fffdf7]">
               Cấu hình Người chơi · Kho quà · Tỉ lệ rơi
             </h2>
           </div>

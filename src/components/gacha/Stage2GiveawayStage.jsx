@@ -178,7 +178,7 @@ export default function Stage2GiveawayStage({
             value={hasValue ? rawVal : ''}
             onChange={(e) => onUpdateGuess(player.id, e.target.value)}
             placeholder="—"
-            className={`mt-1 w-full bg-transparent text-center font-['Playfair_Display',serif] text-3xl leading-none font-extrabold lining-nums tabular-nums outline-none transition [appearance:textfield] placeholder:text-white/18 sm:text-4xl xl:text-[50px] [&::-webkit-inner-spin-button]:m-0 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:m-0 [&::-webkit-outer-spin-button]:appearance-none ${
+            className={`mt-1 w-full bg-transparent text-center font-['Chonburi','Maitree',serif] text-3xl leading-none font-normal lining-nums tabular-nums outline-none transition [appearance:textfield] placeholder:text-white/18 sm:text-4xl xl:text-[50px] [&::-webkit-inner-spin-button]:m-0 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:m-0 [&::-webkit-outer-spin-button]:appearance-none ${
               isDuplicate
                 ? 'text-[#ff8b7a]'
                 : 'text-[#fffdf7] focus:text-[#f3cb72]'
@@ -186,7 +186,7 @@ export default function Stage2GiveawayStage({
           />
         ) : (
           <div
-            className={`mt-1 font-['Playfair_Display',serif] text-3xl leading-none font-extrabold lining-nums tabular-nums sm:text-4xl xl:text-[50px] ${
+            className={`mt-1 font-['Chonburi','Maitree',serif] text-3xl leading-none font-normal lining-nums tabular-nums sm:text-4xl xl:text-[50px] ${
               isWinner
                 ? 'text-white [text-shadow:0_0_24px_rgba(255,235,150,0.95)]'
                 : isSpotlightActive
@@ -244,7 +244,7 @@ export default function Stage2GiveawayStage({
                   </span>
                   <RarityBadge rarity={selectedPrize.rarity} />
                 </div>
-                <p className="mt-0.5 truncate font-['Playfair_Display',serif] text-lg leading-[1.25] font-extrabold tracking-wide text-[#fffdf7] sm:text-xl xl:text-2xl">
+                <p className="mt-0.5 truncate font-['Maitree',serif] text-lg leading-[1.25] font-bold tracking-wide text-[#fffdf7] sm:text-xl xl:text-2xl">
                   {selectedPrize.name}
                 </p>
               </div>
@@ -366,7 +366,7 @@ export default function Stage2GiveawayStage({
               )}
 
               <div
-                className={`relative font-['Playfair_Display',serif] leading-none font-extrabold lining-nums tabular-nums select-none transition-all duration-300 ${
+                className={`relative font-['Chonburi','Maitree',serif] leading-none font-normal lining-nums tabular-nums select-none transition-all duration-300 ${
                   isResolvedState
                     ? 'gacha-number-supernova text-white'
                     : isTieState

@@ -66,7 +66,6 @@ export default function Stage1KoiChest({
   const frontCanvasRef = useRef(null);
   const auraNeutralRef = useRef(null);
   const auraTierRef = useRef(null);
-  const rippleRefs = useRef([]);
   const seamSvgRef = useRef(null);
   const lockFlareNeutralRef = useRef(null);
   const lockFlareTierRef = useRef(null);
@@ -208,12 +207,14 @@ export default function Stage1KoiChest({
       sim.shockwaves.push({ x, y, r, maxR, life: 0, maxLife, color, aspect, front, width });
     };
 
-    const spawnSwirlPetal = (extraBoost = 0) => {
+    const spawnSwirlPetal = (extraBoost = 0, spreadY = false) => {
       const rBase = m.cw * (0.62 + Math.random() * 0.56 + extraBoost * 0.14);
       const theta = Math.random() * Math.PI * 2;
-      const yOff = m.ch * (0.42 + Math.random() * 0.3);
-      const laneOffset = (Math.random() - 0.5) * 0.09;
-      const tilt = -0.26 + laneOffset;
+      const yOff = spreadY
+        ? m.ch * (-0.55 + Math.random() * 1.45)
+        : m.ch * (0.58 + Math.random() * 0.42);
+      const laneOffset = (Math.random() - 0.5) * 0.16;
+      const tilt = -0.24 + laneOffset;
       return {
         mode: 'swirl',
         type: pickPetalType(),
@@ -221,7 +222,7 @@ export default function Stage1KoiChest({
         radius: rBase,
         targetRadius: rBase * (0.86 + Math.random() * 0.18),
         yOff,
-        vyUp: 42 + Math.random() * 44,
+        vyUp: 62 + Math.random() * 62,
         omega: 1.55 + Math.random() * 0.55,
         tilt,
         x: m.cx + Math.cos(theta) * rBase,
@@ -348,7 +349,7 @@ export default function Stage1KoiChest({
         const ang = Math.random() * Math.PI * 2;
         const dist = 24 + Math.random() * m.cw * 0.52;
         p.x = m.cx + Math.cos(ang) * dist;
-        p.y = m.cy + Math.sin(ang) * dist * 0.72;
+        p.y = m.cy + Math.sin(ang) * dist * 0.98;
         p.z = (Math.random() - 0.3) * 1.4;
         p.alpha = 1;
         sim.petals.push(p);
@@ -364,7 +365,7 @@ export default function Stage1KoiChest({
         const spd = (420 + Math.random() * 520) * power;
         const tangSpd = (140 + Math.random() * 120) * power;
         p.vx = Math.cos(ang) * spd - Math.sin(ang) * tangSpd;
-        p.vy = Math.sin(ang) * spd + Math.cos(ang) * tangSpd - (35 + Math.random() * 110);
+        p.vy = (Math.sin(ang) * spd + Math.cos(ang) * tangSpd) * 1.32 - (65 + Math.random() * 150);
         p.zVel = p.z > 0.28 ? 0.65 + Math.random() * 1.1 : (Math.random() - 0.45) * 0.4;
         p.vTumble = 2.2 + Math.random() * 1.4;
         p.alpha = 1;
@@ -394,7 +395,7 @@ export default function Stage1KoiChest({
       sim.spawnAccum = 0;
       sim.surgePhase = 0;
       setDisplayTierKey(null);
-      for (let i = 0; i < 6; i += 1) sim.petals.push(spawnSwirlPetal());
+      for (let i = 0; i < 8; i += 1) sim.petals.push(spawnSwirlPetal(0, true));
       for (let i = 0; i < 5; i += 1) sim.flames.push(spawnChiFlame());
       setIsHolding(true);
       setPhase('charging');
@@ -753,6 +754,273 @@ export default function Stage1KoiChest({
       ctx.restore();
     };
 
+    // Preload chest sprites & build painterly inverted water reflection buffer (Option 1A)
+    const closedChestImg = new Image();
+    const openChestImg = new Image();
+    let lastInvOpen = null;
+    closedChestImg.onload = () => {
+      lastInvOpen = null;
+    };
+    openChestImg.onload = () => {
+      lastInvOpen = null;
+    };
+    closedChestImg.src = '/landing/img/gacha/chest-tft-closed.png';
+    openChestImg.src = '/landing/img/gacha/chest-tft-open.png';
+
+    const invBuf = document.createElement('canvas');
+    invBuf.width = 256;
+    invBuf.height = 200;
+    const iCtx = invBuf.getContext('2d');
+    const tmpBuf = document.createElement('canvas');
+    tmpBuf.width = 128;
+    tmpBuf.height = 100;
+    const tCtx = tmpBuf.getContext('2d');
+
+    const ensureInvBuffer = (wantOpen) => {
+      if (lastInvOpen === wantOpen) return true;
+      const img = wantOpen ? openChestImg : closedChestImg;
+      if (!img.complete || img.naturalWidth === 0 || !iCtx || !tCtx) return false;
+      const srcW = img.naturalWidth;
+      const srcH = img.naturalHeight;
+      const syBottom = srcH * 0.9297;
+      const syTop = srcH * 0.35;
+      const cropH = syBottom - syTop;
+
+      iCtx.clearRect(0, 0, 256, 200);
+      tCtx.clearRect(0, 0, 128, 100);
+      tCtx.save();
+      tCtx.translate(0, 100);
+      tCtx.scale(1, -1);
+      tCtx.drawImage(img, 0, syTop, srcW, cropH, 0, 0, 128, 100);
+      tCtx.restore();
+
+      iCtx.save();
+      if ('filter' in iCtx) iCtx.filter = 'blur(1.6px)';
+      iCtx.drawImage(tmpBuf, 0, 0, 128, 100, 0, 0, 256, 200);
+      if ('filter' in iCtx) iCtx.filter = 'none';
+      iCtx.restore();
+
+      iCtx.save();
+      iCtx.globalCompositeOperation = 'source-atop';
+      const tint = iCtx.createLinearGradient(0, 0, 0, 185);
+      tint.addColorStop(0, 'rgba(14, 64, 70, 0.38)');
+      tint.addColorStop(0.45, 'rgba(12, 54, 64, 0.58)');
+      tint.addColorStop(1, 'rgba(6, 32, 40, 0.84)');
+      iCtx.fillStyle = tint;
+      iCtx.fillRect(0, 0, 256, 200);
+      iCtx.restore();
+
+      lastInvOpen = wantOpen;
+      return true;
+    };
+
+    const drawBrokenArc = (ctx, cx, cy, rx, ry, aStart, aEnd, colorRgb, alpha, lw) => {
+      const x1 = cx + Math.cos(aStart) * rx;
+      const y1 = cy + Math.sin(aStart) * ry;
+      const x2 = cx + Math.cos(aEnd) * rx;
+      const y2 = cy + Math.sin(aEnd) * ry;
+      const g = ctx.createLinearGradient(x1, y1, x2, y2);
+      g.addColorStop(0, `rgba(${colorRgb}, 0)`);
+      g.addColorStop(0.28, `rgba(${colorRgb}, ${alpha})`);
+      g.addColorStop(0.5, `rgba(${colorRgb}, ${Math.min(1, alpha * 1.15)})`);
+      g.addColorStop(0.72, `rgba(${colorRgb}, ${alpha})`);
+      g.addColorStop(1, `rgba(${colorRgb}, 0)`);
+      ctx.strokeStyle = g;
+      ctx.lineWidth = lw;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, rx, ry, 0, aStart, aEnd);
+      ctx.stroke();
+    };
+
+    const WATER_RING_DEFS = [
+      { rx: 0.38, phaseOff: 0.0, segs: [[0.14, 0.42], [0.56, 0.88], [1.12, 1.4], [1.62, 1.88]] },
+      { rx: 0.5, phaseOff: 0.34, segs: [[0.06, 0.3], [0.46, 0.72], [0.82, 0.96], [1.26, 1.56]] },
+      { rx: 0.62, phaseOff: 0.68, segs: [[0.2, 0.48], [0.62, 0.88], [1.16, 1.48], [1.7, 1.92]] },
+    ];
+
+    const drawWaterBack = (tSec, bobY, wantOpen, tierRgb, isActivePhase) => {
+      backHasContent = true;
+      const waterCx = m.chestLeft + m.chestW * 0.5;
+      const waterlineY = m.chestTop + m.chestH * 0.924;
+      const reflAnchorY = waterlineY - bobY * 0.82;
+      const wBase = m.chestW;
+
+      // Soft dark-teal Ambient Occlusion pocket along the chest footprint
+      const aoLayers = [
+        { rx: wBase * 0.38, ry: wBase * 0.052, yOff: 2, a: 0.58 },
+        { rx: wBase * 0.29, ry: wBase * 0.028, yOff: 1, a: 0.7 },
+        { rx: wBase * 0.48, ry: wBase * 0.072, yOff: 6, a: 0.26 },
+      ];
+      aoLayers.forEach((l) => {
+        backCtx.save();
+        backCtx.translate(waterCx, waterlineY + l.yOff);
+        backCtx.scale(1, l.ry / l.rx);
+        const g = backCtx.createRadialGradient(0, 0, l.rx * 0.14, 0, 0, l.rx);
+        g.addColorStop(0, `rgba(3, 20, 26, ${l.a})`);
+        g.addColorStop(0.55, `rgba(5, 32, 38, ${l.a * 0.5})`);
+        g.addColorStop(1, 'rgba(5, 32, 38, 0)');
+        backCtx.fillStyle = g;
+        backCtx.beginPath();
+        backCtx.arc(0, 0, l.rx, 0, Math.PI * 2);
+        backCtx.fill();
+        backCtx.restore();
+      });
+
+      // Softened inverted reflection clipped strictly below waterlineY
+      if (ensureInvBuffer(wantOpen)) {
+        const reflH = wBase * 0.38;
+        const reflAlpha = 0.52;
+        const stripPx = 2;
+        const waveAmp = 2.6;
+
+        backCtx.save();
+        backCtx.beginPath();
+        backCtx.rect(0, waterlineY - 1, m.stageW, Math.max(0, m.stageH - waterlineY + 1));
+        backCtx.clip();
+
+        for (let y = 0; y < reflH; y += stripPx) {
+          const p = y / reflH;
+          const srcY = p * 200;
+          const srcH = Math.max(1, (stripPx / reflH) * 200);
+          const disp =
+            Math.sin(tSec * 1.9 - p * 14.5) * waveAmp * (0.14 + p * 0.92) +
+            Math.cos(tSec * 1.25 - p * 8.2) * (waveAmp * 0.42) * p;
+          const alpha = reflAlpha * Math.pow(1 - p, 1.5) * (0.88 + 0.12 * Math.sin(tSec * 2.4 - p * 11));
+          if (alpha <= 0.008) continue;
+          backCtx.globalAlpha = alpha;
+          const spreadW = wBase * (1 + p * 0.05);
+          backCtx.drawImage(
+            invBuf,
+            0, srcY, 256, srcH,
+            waterCx - spreadW * 0.5 + disp,
+            reflAnchorY + y,
+            spreadW,
+            stripPx + 0.7
+          );
+        }
+
+        // 6 feathered horizontal lake-water wash bands slicing across the reflection
+        for (let i = 0; i < 6; i += 1) {
+          const frac = (i + 0.5) / 6;
+          const by = waterlineY + 4 + frac * reflH * 0.85 + Math.sin(tSec * 0.9 + i * 1.8) * 2;
+          const bw = wBase * (0.48 + (i % 3) * 0.14);
+          const bx = waterCx + Math.sin(tSec * 0.7 + i * 2.3) * 16;
+          const bh = 2.6 + frac * 3.8;
+          backCtx.save();
+          backCtx.translate(bx, by);
+          backCtx.scale(1, bh / (bw * 0.5));
+          const wg = backCtx.createRadialGradient(0, 0, bw * 0.08, 0, 0, bw * 0.5);
+          wg.addColorStop(0, `rgba(22, 86, 92, ${0.2 - frac * 0.08})`);
+          wg.addColorStop(0.65, `rgba(18, 76, 84, ${0.12 - frac * 0.05})`);
+          wg.addColorStop(1, 'rgba(18, 76, 84, 0)');
+          backCtx.fillStyle = wg;
+          backCtx.beginPath();
+          backCtx.arc(0, 0, bw * 0.5, 0, Math.PI * 2);
+          backCtx.fill();
+          backCtx.restore();
+        }
+        backCtx.restore();
+      }
+
+      // 4 subtle warm moonlit bounce ellipses below center chest
+      backCtx.save();
+      backCtx.globalCompositeOperation = 'screen';
+      for (let i = 0; i < 4; i += 1) {
+        const wy = waterlineY + 12 + i * 13;
+        const ww = wBase * (0.24 + i * 0.08) + Math.sin(tSec * 1.4 + i * 1.5) * 9;
+        const wx = waterCx + Math.sin(tSec * 1.0 + i * 1.9) * 8;
+        const a = 0.13 - i * 0.022;
+        if (a <= 0.008) continue;
+        backCtx.save();
+        backCtx.translate(wx, wy);
+        backCtx.scale(1, (3.2 + i * 0.9) / (ww * 0.5));
+        const g = backCtx.createRadialGradient(0, 0, 2, 0, 0, ww * 0.5);
+        g.addColorStop(0, `rgba(248, 232, 182, ${a})`);
+        g.addColorStop(0.55, `rgba(116, 206, 204, ${a * 0.45})`);
+        g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        backCtx.fillStyle = g;
+        backCtx.beginPath();
+        backCtx.arc(0, 0, ww * 0.5, 0, Math.PI * 2);
+        backCtx.fill();
+        backCtx.restore();
+      }
+      backCtx.restore();
+
+      // 3 rings of broken tapered painterly ripple arcs
+      const rippleSpeed = isActivePhase ? 0.22 : 0.14;
+      const hiRgb = isActivePhase ? tierRgb : '178, 232, 224';
+      backCtx.save();
+      WATER_RING_DEFS.forEach((def, idx) => {
+        const phase = (tSec * rippleSpeed + def.phaseOff) % 1;
+        const rx = wBase * (def.rx + phase * 0.36);
+        const ry = rx * 0.165;
+        const env = Math.sin(phase * Math.PI);
+        if (env <= 0.03) return;
+        const drift = Math.sin(tSec * 0.6 + idx * 2.1) * 0.05;
+        def.segs.forEach(([s0, s1]) => {
+          const a0 = (s0 + drift) * Math.PI;
+          const a1 = (s1 + drift) * Math.PI;
+          drawBrokenArc(backCtx, waterCx, waterlineY + 1.2, rx, ry, a0, a1, '6, 36, 44', env * 0.32, 1.35);
+          drawBrokenArc(backCtx, waterCx, waterlineY, rx, ry, a0 + 0.03, a1 - 0.03, hiRgb, env * (isActivePhase ? 0.36 : 0.24), 0.85);
+        });
+      });
+      backCtx.restore();
+    };
+
+    const drawWaterFront = (tSec) => {
+      frontHasContent = true;
+      const waterCx = m.chestLeft + m.chestW * 0.5;
+      const waterlineY = m.chestTop + m.chestH * 0.924;
+      const wBase = m.chestW;
+
+      frontCtx.save();
+      for (let i = 0; i < 6; i += 1) {
+        const spread = i / 5 - 0.5;
+        const wx = waterCx + spread * wBase * 0.52 + Math.sin(tSec * 0.9 + i * 1.7) * 5;
+        const wy = waterlineY + 0.4 + Math.sin(tSec * 1.3 + i * 2.1) * 1.1 + Math.abs(spread) * -2.2;
+        const rx = wBase * (0.065 + (i % 3) * 0.025);
+        const ry = 1.7 + (i % 2) * 1.0;
+        const a = 0.14 - Math.abs(spread) * 0.06;
+        frontCtx.save();
+        frontCtx.translate(wx, wy);
+        frontCtx.scale(1, ry / rx);
+        const wg = frontCtx.createRadialGradient(0, 0, rx * 0.08, 0, 0, rx);
+        wg.addColorStop(0, `rgba(20, 82, 88, ${a})`);
+        wg.addColorStop(0.55, `rgba(14, 64, 72, ${a * 0.45})`);
+        wg.addColorStop(1, 'rgba(14, 64, 72, 0)');
+        frontCtx.fillStyle = wg;
+        frontCtx.beginPath();
+        frontCtx.arc(0, 0, rx, 0, Math.PI * 2);
+        frontCtx.fill();
+        frontCtx.restore();
+      }
+
+      frontCtx.globalCompositeOperation = 'screen';
+      [
+        { ox: -0.05, oy: 0.2, rx: 0.082, a: 0.14 },
+        { ox: 0.09, oy: 0.8, rx: 0.068, a: 0.12 },
+      ].forEach((gl, idx) => {
+        const gx = waterCx + gl.ox * wBase + Math.sin(tSec * 1.15 + idx * 2.4) * 5;
+        const gy = waterlineY + gl.oy + Math.cos(tSec * 0.9 + idx * 1.8) * 0.7;
+        const grx = wBase * gl.rx;
+        const pulse = 0.72 + 0.28 * Math.sin(tSec * 1.9 + idx * 1.6);
+        frontCtx.save();
+        frontCtx.translate(gx, gy);
+        frontCtx.scale(1, 1.8 / grx);
+        const gg = frontCtx.createRadialGradient(0, 0, 1, 0, 0, grx);
+        gg.addColorStop(0, `rgba(246, 232, 188, ${gl.a * pulse})`);
+        gg.addColorStop(0.5, `rgba(142, 224, 218, ${gl.a * 0.45 * pulse})`);
+        gg.addColorStop(1, 'rgba(142, 224, 218, 0)');
+        frontCtx.fillStyle = gg;
+        frontCtx.beginPath();
+        frontCtx.arc(0, 0, grx, 0, Math.PI * 2);
+        frontCtx.fill();
+        frontCtx.restore();
+      });
+      frontCtx.restore();
+    };
+
     updateMetrics();
     TIER_ORDER.forEach((key) => getBeamSprite(TIER_PALETTES[key].rgb));
     getFlameSprite('255, 212, 108');
@@ -796,10 +1064,17 @@ export default function Stage1KoiChest({
       }
 
       const t = propsRef.current.palette;
+      const isWaterActivePhase = sim.phase === 'shaking' || sim.phase === 'opened';
+      const waterTierRgb = isWaterActivePhase ? (TIER_PALETTES[TIER_ORDER[sim.stepIdx]]?.rgb || t.rgb) : t.rgb;
+      const idleBobY = sim.phase === 'idle' ? Math.sin(sim.elapsed * 1.35) * 1.7 : 0;
+      drawWaterBack(sim.elapsed, idleBobY, sim.phase === 'opened', waterTierRgb, isWaterActivePhase);
       let chiIntensity = 0;
 
       if (sim.phase === 'idle') {
         sim.charge = 0;
+        if (chestBobRef.current) {
+          chestBobRef.current.style.transform = `translate3d(0, ${idleBobY.toFixed(2)}px, 0)`;
+        }
         if (auraNeutralRef.current) auraNeutralRef.current.style.opacity = '0.36';
         if (lockFlareNeutralRef.current) {
           lockFlareNeutralRef.current.style.opacity = '0.06';
@@ -1070,8 +1345,8 @@ export default function Stage1KoiChest({
           p.radius += (p.targetRadius - p.radius) * Math.min(1, dt * 1.8);
           p.tumble += p.vTumble * dt;
 
-          if (p.yOff < -m.ch * 1.38) {
-            p.yOff = m.ch * (0.44 + Math.random() * 0.24);
+          if (p.yOff < -m.ch * 2.15) {
+            p.yOff = m.ch * (0.58 + Math.random() * 0.36);
             p.radius = m.cw * (0.62 + Math.random() * 0.52);
           }
           const ct = Math.cos(p.tilt);
@@ -1079,8 +1354,8 @@ export default function Stage1KoiChest({
           const x0 = Math.cos(p.theta) * p.radius;
           const z0 = Math.sin(p.theta);
           p.z = z0;
-          p.x = m.cx + x0 * ct - z0 * m.ch * 0.26 * st;
-          p.y = m.cy + p.yOff + x0 * st + z0 * m.ch * 0.26 * ct;
+          p.x = m.cx + x0 * ct - z0 * m.ch * 0.36 * st;
+          p.y = m.cy + p.yOff + x0 * st + z0 * m.ch * 0.36 * ct;
 
           // Smooth cylindrical turn around left/right orbit edges (never flips upside down!)
           p.scaleX = -Math.sin(p.theta);
@@ -1119,6 +1394,9 @@ export default function Stage1KoiChest({
           drawPetal(frontCtx, p);
         }
       }
+
+      // Soft foreground water wisps over chest base (zero stroke lines)
+      drawWaterFront(sim.elapsed);
 
       // Shockwaves
       for (let i = sim.shockwaves.length - 1; i >= 0; i -= 1) {
@@ -1244,19 +1522,10 @@ export default function Stage1KoiChest({
       className="relative flex h-full min-h-0 w-full flex-1 flex-col items-center justify-center overflow-visible px-3 py-1 text-center select-none sm:px-5"
     >
       <style>{`
-        @keyframes tyhbChestFloat {
-          0%, 100% { transform: translate3d(0, 0, 0); }
-          50% { transform: translate3d(0, -6px, 0); }
-        }
         @keyframes tyhbChestOpenRecoil {
           0% { transform: translate3d(0, 10px, 0) scale(1.06, 0.94); }
           45% { transform: translate3d(0, -6px, 0) scale(0.99, 1.03); }
           100% { transform: translate3d(0, 0, 0) scale(1); }
-        }
-        @keyframes tyhbWaterRipple {
-          0% { transform: scale(0.56); opacity: 0; }
-          22% { opacity: 0.7; }
-          100% { transform: scale(1.26); opacity: 0; }
         }
         @keyframes tyhbBlastFlashFade {
           0% { opacity: 0.6; }
@@ -1272,17 +1541,41 @@ export default function Stage1KoiChest({
         .tyhb-upgrade-flash-fade {
           animation: tyhbUpgradeFlashFade 0.28s ease-out forwards;
         }
-        .tyhb-chest-wrap[data-state="idle"] .tyhb-chest-bob {
-          animation: tyhbChestFloat 3.6s ease-in-out infinite;
-        }
         .tyhb-chest-wrap[data-state="opened"] .tyhb-chest-bob {
           animation: tyhbChestOpenRecoil 0.56s cubic-bezier(0.2, 1.15, 0.32, 1) forwards;
         }
-        .tyhb-ripple-ring {
-          animation: tyhbWaterRipple 3.6s ease-out infinite;
+        .tyhb-chest-feather {
+          -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 90.8%, rgba(0, 0, 0, 0.8) 91.9%, rgba(0, 0, 0, 0.25) 92.8%, transparent 93.15%);
+          mask-image: linear-gradient(180deg, #000 0%, #000 90.8%, rgba(0, 0, 0, 0.8) 91.9%, rgba(0, 0, 0, 0.25) 92.8%, transparent 93.15%);
         }
-        .tyhb-chest-wrap[data-state="shaking"] .tyhb-ripple-ring {
-          animation-duration: 1.2s;
+        .tyhb-chest-wet-dark,
+        .tyhb-chest-wet-tint,
+        .tyhb-chest-wet-sheen {
+          position: absolute;
+          inset: 0;
+          pointer-events: none;
+          z-index: 8;
+          -webkit-mask-size: contain;
+          -webkit-mask-repeat: no-repeat;
+          -webkit-mask-position: center;
+          mask-size: contain;
+          mask-repeat: no-repeat;
+          mask-position: center;
+        }
+        .tyhb-chest-wet-dark {
+          mix-blend-mode: multiply;
+          opacity: 0.9;
+          background: linear-gradient(180deg, transparent 0%, transparent 82.5%, rgba(8, 34, 40, 0.28) 87.8%, rgba(4, 24, 30, 0.62) 91.2%, rgba(2, 16, 22, 0.85) 93.4%, rgba(2, 14, 18, 0.9) 100%);
+        }
+        .tyhb-chest-wet-tint {
+          mix-blend-mode: color;
+          opacity: 0.5;
+          background: linear-gradient(180deg, transparent 0%, transparent 78%, rgba(42, 152, 152, 0.45) 89%, rgba(26, 114, 122, 0.82) 93.5%, rgba(18, 86, 98, 0.9) 100%);
+        }
+        .tyhb-chest-wet-sheen {
+          mix-blend-mode: screen;
+          opacity: 0.55;
+          background: linear-gradient(180deg, transparent 0%, transparent 85%, rgba(132, 224, 218, 0.12) 90.2%, rgba(238, 222, 174, 0.18) 92.2%, transparent 93.5%);
         }
       `}</style>
 
@@ -1334,39 +1627,6 @@ export default function Stage1KoiChest({
             }}
           />
 
-          {/* Water ripples beneath chest feet */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -bottom-[2%] left-1/2 h-[24%] w-[94%] -translate-x-1/2"
-          >
-            {[0, 1, 2].map((idx) => (
-              <div
-                key={idx}
-                ref={(el) => {
-                  rippleRefs.current[idx] = el;
-                }}
-                className="tyhb-ripple-ring absolute inset-0 rounded-[50%] border opacity-0"
-                style={{
-                  animationDelay: `${idx * 1.2}s`,
-                  borderColor:
-                    showTierColor
-                      ? `rgba(${activePalette.rgb}, 0.62)`
-                      : 'rgba(244, 214, 138, 0.42)',
-                }}
-              />
-            ))}
-          </div>
-
-          {/* Contact shadow */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute bottom-[4.5%] left-1/2 h-[9%] w-[70%] -translate-x-1/2 rounded-[50%]"
-            style={{
-              background:
-                'radial-gradient(ellipse, rgba(2, 10, 12, 0.92) 0%, rgba(2, 10, 12, 0.42) 56%, transparent 80%)',
-            }}
-          />
-
           <div
             ref={chestBobRef}
             className="tyhb-chest-bob relative h-full w-full origin-[50%_82%]"
@@ -1377,8 +1637,10 @@ export default function Stage1KoiChest({
               src="/landing/img/gacha/chest-tft-open.png"
               alt=""
               draggable={false}
+              loading="eager"
+              decoding="sync"
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 z-[2] block h-full w-full object-contain transition-transform duration-500 ease-out"
+              className="tyhb-chest-feather pointer-events-none absolute inset-0 z-[2] block h-full w-full object-contain transition-transform duration-500 ease-out"
               style={{
                 opacity: isOpened ? 1 : 0,
                 transform: isOpened ? 'scale(1)' : 'scale(0.96)',
@@ -1415,8 +1677,10 @@ export default function Stage1KoiChest({
               src="/landing/img/gacha/chest-tft-open.png"
               alt=""
               draggable={false}
+              loading="eager"
+              decoding="sync"
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 z-[6] block h-full w-full object-contain transition-transform duration-500 ease-out"
+              className="tyhb-chest-feather pointer-events-none absolute inset-0 z-[6] block h-full w-full object-contain transition-transform duration-500 ease-out"
               style={{
                 opacity: isOpened ? 1 : 0,
                 transform: isOpened ? 'scale(1)' : 'scale(0.96)',
@@ -1431,9 +1695,37 @@ export default function Stage1KoiChest({
               src="/landing/img/gacha/chest-tft-closed.png"
               alt="Rương báu Thịnh Yến"
               draggable={false}
-              className="pointer-events-none absolute inset-0 z-[7] block h-full w-full object-contain"
+              loading="eager"
+              decoding="sync"
+              className="tyhb-chest-feather pointer-events-none absolute inset-0 z-[7] block h-full w-full object-contain"
               style={{
                 opacity: isOpened ? 0 : 1,
+              }}
+            />
+
+            {/* Painterly wet-absorption darkening, teal bounce tint & faint sheen masked to chest silhouette */}
+            <div
+              aria-hidden="true"
+              className="tyhb-chest-wet-dark"
+              style={{
+                WebkitMaskImage: `url(${isOpened ? '/landing/img/gacha/chest-tft-open.png' : '/landing/img/gacha/chest-tft-closed.png'})`,
+                maskImage: `url(${isOpened ? '/landing/img/gacha/chest-tft-open.png' : '/landing/img/gacha/chest-tft-closed.png'})`,
+              }}
+            />
+            <div
+              aria-hidden="true"
+              className="tyhb-chest-wet-tint"
+              style={{
+                WebkitMaskImage: `url(${isOpened ? '/landing/img/gacha/chest-tft-open.png' : '/landing/img/gacha/chest-tft-closed.png'})`,
+                maskImage: `url(${isOpened ? '/landing/img/gacha/chest-tft-open.png' : '/landing/img/gacha/chest-tft-closed.png'})`,
+              }}
+            />
+            <div
+              aria-hidden="true"
+              className="tyhb-chest-wet-sheen"
+              style={{
+                WebkitMaskImage: `url(${isOpened ? '/landing/img/gacha/chest-tft-open.png' : '/landing/img/gacha/chest-tft-closed.png'})`,
+                maskImage: `url(${isOpened ? '/landing/img/gacha/chest-tft-open.png' : '/landing/img/gacha/chest-tft-closed.png'})`,
               }}
             />
 
@@ -1442,7 +1734,7 @@ export default function Stage1KoiChest({
               ref={seamSvgRef}
               viewBox="0 0 100 100"
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 z-[8] h-full w-full overflow-visible mix-blend-screen"
+              className="pointer-events-none absolute inset-0 z-[9] h-full w-full overflow-visible mix-blend-screen"
               style={{
                 opacity: 0,
                 willChange: 'opacity',
@@ -1477,7 +1769,7 @@ export default function Stage1KoiChest({
             {/* Keyhole anchor (no lotus emblem — neutral gold flare until shaking) */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute top-[63.2%] left-1/2 z-[9] grid aspect-square w-[15%] -translate-x-1/2 -translate-y-1/2 place-items-center"
+              className="pointer-events-none absolute top-[63.2%] left-1/2 z-[10] grid aspect-square w-[15%] -translate-x-1/2 -translate-y-1/2 place-items-center"
             >
               <div
                 ref={lockFlareNeutralRef}

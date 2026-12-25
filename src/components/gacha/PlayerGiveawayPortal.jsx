@@ -273,7 +273,7 @@ export default function PlayerGiveawayPortal({ gachaState, onWinnerCelebrate }) 
               <X className="h-4 w-4" />
             </button>
 
-            <h3 className="font-['Playfair_Display',serif] text-xl font-bold tracking-wide text-[#fffdf7]">
+            <h3 className="font-['Maitree',serif] text-xl font-bold tracking-wide text-[#fffdf7]">
               Chọn số 1–100
             </h3>
 
@@ -323,7 +323,7 @@ export default function PlayerGiveawayPortal({ gachaState, onWinnerCelebrate }) 
                   setFormError('');
                 }}
                 placeholder="1–100"
-                className="w-full rounded-2xl border border-[#6ee7b7]/45 bg-[#04110f] px-4 py-3 text-center font-['Playfair_Display',serif] text-5xl font-extrabold text-[#fffdf7] lining-nums tabular-nums outline-none [appearance:textfield] focus:border-[#e9c27a] [&::-webkit-inner-spin-button]:m-0 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:m-0 [&::-webkit-outer-spin-button]:appearance-none"
+                className="w-full rounded-2xl border border-[#6ee7b7]/45 bg-[#04110f] px-4 py-3 text-center font-['Chonburi','Maitree',serif] text-5xl font-normal text-[#fffdf7] lining-nums tabular-nums outline-none [appearance:textfield] focus:border-[#e9c27a] [&::-webkit-inner-spin-button]:m-0 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:m-0 [&::-webkit-outer-spin-button]:appearance-none"
               />
 
               {formError && (
@@ -401,7 +401,7 @@ export default function PlayerGiveawayPortal({ gachaState, onWinnerCelebrate }) 
             ) : null}
 
             <div
-              className={`font-['Playfair_Display',serif] leading-none font-extrabold lining-nums tabular-nums select-none transition-all duration-500 ${
+              className={`font-['Chonburi','Maitree',serif] leading-none font-normal lining-nums tabular-nums select-none transition-all duration-500 ${
                 myResult?.isMeWinner
                   ? 'gacha-number-supernova text-white'
                   : myResult?.isMeTied
