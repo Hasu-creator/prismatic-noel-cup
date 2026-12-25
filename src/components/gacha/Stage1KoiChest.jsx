@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { normalizeRarity } from '../../utils/gachaGiveaway';
 
+const TIER_ORDER = ['tier1', 'tier2', 'tier3', 'tier4'];
+
 const TIER_PALETTES = {
   tier1: { main: '#6ee7b7', deep: '#34d399', light: '#d1fae5', rgb: '110, 231, 183' },
   tier2: { main: '#7dd3fc', deep: '#38bdf8', light: '#e0f2fe', rgb: '125, 211, 252' },
@@ -8,18 +10,18 @@ const TIER_PALETTES = {
   tier4: { main: '#ffe29b', deep: '#ffd24d', light: '#fff6cc', rgb: '255, 226, 155' },
 };
 
-const ORBIT_TILT = -0.44;
-const MAX_KOI = 12;
-const CONVERGE_DURATION = 0.72;
-const SHAKE_DURATION = 1.65;
-const OPENED_HOLD_DURATION = 0.85;
+const MAX_PETALS = 80;
+const MIN_BLAST_PETALS = 40;
+const FLAME_COUNT = 20;
+const FLAME_HEIGHT_MUL = 1.18;
+const BLAST_POWER = 1.18;
+const BURST_DURATION = 0.28;
+const SEG_STEP_DURATION = 2.05;
+const SEG_PAUSE_DURATION = 0.5;
+const OPENED_HOLD_DURATION = 1.05;
 const DEG2RAD = Math.PI / 180;
-const KOI_SPRITE_FRAMES = 12;
-const SPRITE_W = 144;
-const SPRITE_H = 84;
-const SPRITE_CX = 80;
-const SPRITE_CY = 42;
-const SPRITE_BASE_S = 16.5;
+const PETAL_TYPES = ['lotusCurvedPink', 'lotusCuppedRose', 'lotusIvoryGold'];
+const PETAL_WEIGHTS = [0.44, 0.3, 0.26];
 
 // 6 physical apertures aligned strictly to real gaps on chest-tft-closed.png (768x768)
 const LIGHT_APERTURES = [
@@ -31,36 +33,13 @@ const LIGHT_APERTURES = [
   { p1: [0.41, 0.445], p2: [0.59, 0.445], ang1: -106, ang2: -74, lenMul: 0.82, delay: 0.24, str: 0.82 },
 ];
 
-const BACK_SPAWN_OFFSETS = [-0.95, 0.05, -0.52, 0.48, -0.74, 0.26, -0.32, 0.68, -0.14, 0.85];
-
-function createKoi(index, isInitial) {
-  const isWarm = index % 2 === 0;
-  const backAngle = -Math.PI * 0.5 + (BACK_SPAWN_OFFSETS[(index - 2) % BACK_SPAWN_OFFSETS.length] || 0);
-  const theta = isInitial ? (index === 0 ? -0.35 : Math.PI - 0.35) : backAngle;
-  return {
-    id: index,
-    isWarm,
-    theta,
-    tiltOffset: isInitial ? 0 : (Math.random() - 0.5) * 0.18,
-    rxFactor: isInitial ? 1.06 : 0.9 + Math.random() * 0.3,
-    ryFactor: isInitial ? 0.42 : 0.33 + Math.random() * 0.2,
-    speedMult: isInitial ? 1.0 : 0.86 + Math.random() * 0.3,
-    size: isInitial ? 1.02 : 0.72 + Math.random() * 0.32,
-    swimPhase: Math.random() * Math.PI * 2,
-    radiusMult: isInitial ? 1.0 : 1.48,
-    spawnAlpha: isInitial ? 1.0 : 0.0,
-    active: isInitial,
-    startAngle: 0,
-    startDist: 0,
-    absorbed: false,
-    trail: [],
-    x: 0,
-    y: 0,
-    z: -1,
-    scale: 1,
-    heading: 0,
-    alpha: 1,
-  };
+function pickPetalType() {
+  let r = Math.random();
+  for (let i = 0; i < PETAL_TYPES.length; i += 1) {
+    r -= PETAL_WEIGHTS[i];
+    if (r <= 0) return PETAL_TYPES[i];
+  }
+  return PETAL_TYPES[0];
 }
 
 export default function Stage1KoiChest({
@@ -74,9 +53,11 @@ export default function Stage1KoiChest({
 }) {
   const normalizedRarity = normalizeRarity(rarity);
   const palette = TIER_PALETTES[normalizedRarity] || TIER_PALETTES.tier1;
+  const targetTierIdx = Math.max(0, TIER_ORDER.indexOf(normalizedRarity));
 
   const [uiPhase, setUiPhase] = useState('idle');
   const [isHolding, setIsHolding] = useState(false);
+  const [displayTierKey, setDisplayTierKey] = useState(null);
 
   const stageRef = useRef(null);
   const chestWrapRef = useRef(null);
@@ -96,6 +77,7 @@ export default function Stage1KoiChest({
   // Live props mirrored into refs for zero-rebind rAF loop
   const propsRef = useRef({
     palette,
+    targetTierIdx,
     canInteract,
     isDrawing,
     onTriggerDraw,
@@ -103,6 +85,7 @@ export default function Stage1KoiChest({
   });
   propsRef.current = {
     palette,
+    targetTierIdx,
     canInteract,
     isDrawing,
     onTriggerDraw,
@@ -111,18 +94,23 @@ export default function Stage1KoiChest({
 
   // Simulation state in ref (zero per-frame React state updates)
   const simRef = useRef({
-    phase: 'idle', // 'idle' | 'charging' | 'converging' | 'shaking' | 'opened'
+    phase: 'idle', // 'idle' | 'charging' | 'burst' | 'shaking' | 'opened'
     charge: 0,
     phaseTime: 0,
     elapsed: 0,
-    lastSpawnedCount: 2,
+    spawnAccum: 0,
+    surgePhase: 0,
     revealNotified: false,
+    stepIdx: 0,
+    stepTime: 0,
+    inSegPause: false,
+    segPauseTime: 0,
     holdingPointerId: null,
     holdingSource: null, // 'pointer' | 'key'
-    koiList: Array.from({ length: MAX_KOI }, (_, i) => createKoi(i, i < 2)),
+    petals: [],
+    flames: [],
     sparks: [],
     shockwaves: [],
-    seeded: false,
     prevIsDrawing: false,
   });
 
@@ -167,19 +155,6 @@ export default function Stage1KoiChest({
     const m = metricsRef.current;
     let backHasContent = true;
     let frontHasContent = true;
-    const backKoi = [];
-    const frontKoi = [];
-    const trailPool = [];
-
-    const pushTrailPoint = (trail, x, y, maxLen) => {
-      let pt = trailPool.length > 0 ? trailPool.pop() : { x: 0, y: 0 };
-      pt.x = x;
-      pt.y = y;
-      trail.unshift(pt);
-      while (trail.length > maxLen) {
-        trailPool.push(trail.pop());
-      }
-    };
 
     const setPhase = (nextPhase) => {
       if (sim.phase === nextPhase) return;
@@ -220,7 +195,7 @@ export default function Stage1KoiChest({
       m.chestW = Math.max(140, cRect.width);
       m.chestH = Math.max(140, cRect.height);
       m.cx = m.chestLeft + m.chestW * 0.5;
-      m.cy = m.chestTop + m.chestH * 0.64;
+      m.cy = m.chestTop + m.chestH * 0.6;
       m.cw = Math.max(140, m.chestW * 0.78);
       m.ch = Math.max(115, m.chestH * 0.58);
       m.lx = m.chestLeft + m.chestW * 0.5;
@@ -228,21 +203,62 @@ export default function Stage1KoiChest({
     };
     measureRef.current = updateMetrics;
 
-    const computeOrbitPoint = (k, thetaOverride, radiusMultOverride) => {
-      const theta = thetaOverride !== undefined ? thetaOverride : k.theta;
-      const rMult = radiusMultOverride !== undefined ? radiusMultOverride : k.radiusMult;
-      const rx = m.cw * k.rxFactor * rMult;
-      const ry = m.ch * k.ryFactor * rMult;
-      const z = Math.sin(theta);
-      const x0 = Math.cos(theta) * rx;
-      const y0 = z * ry;
-      const tilt = ORBIT_TILT + k.tiltOffset;
-      const ct = Math.cos(tilt);
-      const st = Math.sin(tilt);
+    const addRing = (x, y, r, maxR, maxLife, color, aspect = 0.42, front = true, width = 3.5) => {
+      if (sim.shockwaves.length > 36) return;
+      sim.shockwaves.push({ x, y, r, maxR, life: 0, maxLife, color, aspect, front, width });
+    };
+
+    const spawnSwirlPetal = (extraBoost = 0) => {
+      const rBase = m.cw * (0.62 + Math.random() * 0.56 + extraBoost * 0.14);
+      const theta = Math.random() * Math.PI * 2;
+      const yOff = m.ch * (0.42 + Math.random() * 0.3);
+      const laneOffset = (Math.random() - 0.5) * 0.09;
+      const tilt = -0.26 + laneOffset;
       return {
-        x: m.cx + x0 * ct - y0 * st,
-        y: m.cy + x0 * st + y0 * ct,
-        z,
+        mode: 'swirl',
+        type: pickPetalType(),
+        theta,
+        radius: rBase,
+        targetRadius: rBase * (0.86 + Math.random() * 0.18),
+        yOff,
+        vyUp: 42 + Math.random() * 44,
+        omega: 1.55 + Math.random() * 0.55,
+        tilt,
+        x: m.cx + Math.cos(theta) * rBase,
+        y: m.cy + yOff,
+        z: Math.sin(theta),
+        vx: 0,
+        vy: 0,
+        zVel: 0,
+        scaleX: -Math.sin(theta),
+        rot: tilt - Math.cos(theta) * 0.22,
+        tumble: Math.random() * Math.PI * 2,
+        vTumble: 1.1 + Math.random() * 1.0,
+        size: 0.36 + Math.random() * 0.26,
+        alpha: 0,
+        life: 0,
+        maxLife: 2.2 + Math.random() * 1.2,
+      };
+    };
+
+    const spawnChiFlame = () => {
+      const xNorm = (Math.random() - 0.5) * 2;
+      const shaped = Math.sign(xNorm) * Math.pow(Math.abs(xNorm), 0.85);
+      // Tightened teardrop silhouette strictly inside chest lower flanks
+      const bell = Math.pow(Math.max(0, Math.cos(shaped * Math.PI * 0.5)), 1.6);
+      return {
+        x: m.cx + shaped * m.cw * 0.28,
+        y: m.cy + m.ch * (0.28 - bell * 0.08 + Math.random() * 0.08),
+        w: 22 + bell * 44 + Math.random() * 12,
+        h: (110 + bell * 185 + Math.random() * 50) * FLAME_HEIGHT_MUL,
+        tilt: -shaped * 0.34,
+        riseSpeed: 64 + Math.random() * 88,
+        swayPhase: Math.random() * Math.PI * 2,
+        swayAmp: 2.5 + bell * 5,
+        life: 0,
+        maxLife: 0.44 + Math.random() * 0.32,
+        isFront: Math.random() < 0.16,
+        isBright: Math.random() < 0.38,
       };
     };
 
@@ -268,12 +284,12 @@ export default function Stage1KoiChest({
 
     const resetChestVisuals = () => {
       if (chestBobRef.current) chestBobRef.current.style.transform = '';
-      if (auraNeutralRef.current) auraNeutralRef.current.style.opacity = '0.42';
+      if (auraNeutralRef.current) auraNeutralRef.current.style.opacity = '0.36';
       if (auraTierRef.current) auraTierRef.current.style.opacity = '0';
       if (seamSvgRef.current) seamSvgRef.current.style.opacity = '0';
       if (lockFlareNeutralRef.current) {
-        lockFlareNeutralRef.current.style.opacity = '0.08';
-        lockFlareNeutralRef.current.style.transform = 'scale(0.5)';
+        lockFlareNeutralRef.current.style.opacity = '0.06';
+        lockFlareNeutralRef.current.style.transform = 'scale(0.45)';
       }
       if (lockFlareTierRef.current) {
         lockFlareTierRef.current.style.opacity = '0';
@@ -287,54 +303,99 @@ export default function Stage1KoiChest({
         lockCrossVRef.current.style.opacity = '0';
         lockCrossVRef.current.style.transform = 'translate(-50%, -50%) scaleY(0)';
       }
+      if (flashRef.current) {
+        flashRef.current.classList.remove('gacha-flash-fade', 'tyhb-blast-flash-fade', 'tyhb-upgrade-flash-fade');
+      }
     };
 
     const resetToIdle = () => {
       sim.charge = 0;
-      sim.lastSpawnedCount = 2;
+      sim.spawnAccum = 0;
+      sim.surgePhase = 0;
       sim.revealNotified = false;
+      sim.stepIdx = 0;
+      sim.stepTime = 0;
+      sim.inSegPause = false;
+      sim.segPauseTime = 0;
       sim.holdingPointerId = null;
       sim.holdingSource = null;
+      sim.petals.length = 0;
+      sim.flames.length = 0;
       sim.sparks.length = 0;
       sim.shockwaves.length = 0;
       setIsHolding(false);
+      setDisplayTierKey(null);
       setPhase('idle');
       resetChestVisuals();
-      for (let i = 0; i < MAX_KOI; i += 1) {
-        const k = createKoi(i, i < 2);
-        if (k.active) {
-          for (let s = 10; s >= 0; s -= 1) {
-            const pt = computeOrbitPoint(k, k.theta - s * 0.06);
-            k.trail.unshift({ x: pt.x, y: pt.y });
-          }
-          const pt = computeOrbitPoint(k);
-          k.x = pt.x;
-          k.y = pt.y;
-          k.z = pt.z;
-          const look = computeOrbitPoint(k, k.theta + 0.05);
-          k.heading = Math.atan2(look.y - k.y, look.x - k.x);
-        }
-        sim.koiList[i] = k;
-      }
     };
 
-    const startConverging = () => {
+    const startReleaseBlast = () => {
       updateMetrics();
+      const power = (0.72 + sim.charge * 0.65) * BLAST_POWER;
+      sim.stepIdx = 0;
+      sim.stepTime = 0;
+      sim.inSegPause = false;
+      sim.segPauseTime = 0;
+      setDisplayTierKey('tier1');
       setIsHolding(false);
-      setPhase('converging');
+      sim.holdingPointerId = null;
+      sim.holdingSource = null;
       if (chestBobRef.current) chestBobRef.current.style.transform = '';
-      sim.koiList.forEach((k) => {
-        if (!k.active) return;
-        const dx = k.x - m.lx;
-        const dy = k.y - m.ly;
-        k.startAngle = Math.atan2(dy, dx);
-        k.startDist = Math.hypot(dx, dy);
-        k.absorbed = false;
+
+      // Guarantee a rich blast even on a very quick tap-release
+      while (sim.petals.length < MIN_BLAST_PETALS) {
+        const p = spawnSwirlPetal();
+        const ang = Math.random() * Math.PI * 2;
+        const dist = 24 + Math.random() * m.cw * 0.52;
+        p.x = m.cx + Math.cos(ang) * dist;
+        p.y = m.cy + Math.sin(ang) * dist * 0.72;
+        p.z = (Math.random() - 0.3) * 1.4;
+        p.alpha = 1;
+        sim.petals.push(p);
+      }
+
+      // Blast every swirling lotus petal in a graceful 360° blooming spiral wave
+      sim.petals.forEach((p) => {
+        p.mode = 'blasted';
+        const dx = p.x - m.cx;
+        const dy = p.y - m.cy;
+        const dist = Math.hypot(dx, dy);
+        const ang = dist > 6 ? Math.atan2(dy, dx) + (Math.random() - 0.5) * 0.24 : Math.random() * Math.PI * 2;
+        const spd = (420 + Math.random() * 520) * power;
+        const tangSpd = (140 + Math.random() * 120) * power;
+        p.vx = Math.cos(ang) * spd - Math.sin(ang) * tangSpd;
+        p.vy = Math.sin(ang) * spd + Math.cos(ang) * tangSpd - (35 + Math.random() * 110);
+        p.zVel = p.z > 0.28 ? 0.65 + Math.random() * 1.1 : (Math.random() - 0.45) * 0.4;
+        p.vTumble = 2.2 + Math.random() * 1.4;
+        p.alpha = 1;
+        p.life = 0;
+        p.maxLife = 1.9 + Math.random() * 1.05;
       });
+
+      const maxR = Math.max(m.stageW, m.stageH) * 0.58;
+      addRing(m.cx, m.cy + m.ch * 0.52, 22, maxR, 0.56, '#fff0b8', 0.32, true, 6.2);
+      addRing(m.cx, m.cy, 18, maxR * 0.72, 0.46, '#ffffff', 0.68, true, 5.2);
+      addRing(m.cx, m.cy, 14, m.cw * 2.1, 0.38, '#ffe394', 0.95, true, 4.0);
+      emitSparks(m.cx, m.cy, 34, '#fff4cf', 140, 420 * power, 0.72, true, 40);
+
+      if (flashRef.current) {
+        flashRef.current.style.background =
+          'radial-gradient(circle, rgba(255,255,255,0.85) 0%, rgba(255,232,162,0.45) 45%, transparent 78%)';
+        flashRef.current.classList.remove('gacha-flash-fade', 'tyhb-blast-flash-fade', 'tyhb-upgrade-flash-fade');
+        void flashRef.current.offsetWidth;
+        flashRef.current.classList.add('tyhb-blast-flash-fade');
+      }
+
+      setPhase('burst');
     };
 
     const enterCharging = () => {
       if (!propsRef.current.canInteract || sim.phase !== 'idle') return;
+      sim.spawnAccum = 0;
+      sim.surgePhase = 0;
+      setDisplayTierKey(null);
+      for (let i = 0; i < 6; i += 1) sim.petals.push(spawnSwirlPetal());
+      for (let i = 0; i < 5; i += 1) sim.flames.push(spawnChiFlame());
       setIsHolding(true);
       setPhase('charging');
       if (chestBobRef.current) chestBobRef.current.style.transform = '';
@@ -349,18 +410,14 @@ export default function Stage1KoiChest({
       if (typeof propsRef.current.onTriggerDraw === 'function') {
         propsRef.current.onTriggerDraw();
       }
-      startConverging();
+      startReleaseBlast();
     };
     releaseRef.current = releaseToOpen;
 
-    const enterShaking = () => {
-      updateMetrics();
-      setPhase('shaking');
-      emitSparks(m.lx, m.ly, 22, '#fff3d6', 45, 210, 0.56, true, 90);
-    };
-
     const enterOpened = () => {
-      const t = propsRef.current.palette;
+      const finalKey = TIER_ORDER[propsRef.current.targetTierIdx] || 'tier1';
+      const t = TIER_PALETTES[finalKey] || propsRef.current.palette;
+      setDisplayTierKey(finalKey);
       setPhase('opened');
       sim.revealNotified = false;
       if (chestBobRef.current) chestBobRef.current.style.transform = '';
@@ -374,30 +431,30 @@ export default function Stage1KoiChest({
 
       if (flashRef.current) {
         flashRef.current.style.background = `radial-gradient(circle, #ffffff 10%, ${t.light} 42%, rgba(${t.rgb}, 0.42) 72%, transparent 100%)`;
-        flashRef.current.classList.remove('gacha-flash-fade');
+        flashRef.current.classList.remove('gacha-flash-fade', 'tyhb-blast-flash-fade', 'tyhb-upgrade-flash-fade');
         // Force reflow once on discrete burst transition
         void flashRef.current.offsetWidth;
         flashRef.current.classList.add('gacha-flash-fade');
       }
 
       const maxR = Math.max(m.stageW, m.stageH) * 0.55;
-      sim.shockwaves.push({ x: m.cx, y: m.cy - m.ch * 0.05, r: 20, maxR, life: 0, maxLife: 0.72, color: t.light });
-      sim.shockwaves.push({ x: m.cx, y: m.cy - m.ch * 0.05, r: 12, maxR: maxR * 0.78, life: 0, maxLife: 0.58, color: t.main });
+      addRing(m.cx, m.cy - m.ch * 0.05, 20, maxR, 0.72, t.light, 0.56, true, 5.5);
+      addRing(m.cx, m.cy - m.ch * 0.05, 12, maxR * 0.78, 0.58, t.main, 0.56, true, 4.2);
       emitSparks(m.cx, m.cy - m.ch * 0.08, 48, t.light, 85, 360, 1.1, true, 110);
       emitSparks(m.cx, m.cy - m.ch * 0.08, 28, t.main, 65, 270, 1.15, false, 90);
       emitSparks(m.cx, m.cy - m.ch * 0.08, 20, '#ffffff', 55, 310, 0.85, true, 130);
     };
 
-    // Pre-baked soft Gaussian volumetric sheet sprite (built ONCE per tier color — ZERO ctx.filter inside rAF!)
-    const beamSpriteCache = { rgb: null, canvas: null };
+    // Pre-baked soft Gaussian volumetric sheet sprite cache (mystery white + tier RGB)
+    const beamSpriteCache = new Map();
 
     const getBeamSprite = (rgb) => {
-      if (beamSpriteCache.rgb === rgb && beamSpriteCache.canvas) {
-        return beamSpriteCache.canvas;
+      if (beamSpriteCache.has(rgb)) {
+        return beamSpriteCache.get(rgb);
       }
       const sw = 128;
       const sh = 128;
-      const c = beamSpriteCache.canvas || document.createElement('canvas');
+      const c = document.createElement('canvas');
       c.width = sw;
       c.height = sh;
       const sctx = c.getContext('2d');
@@ -439,141 +496,173 @@ export default function Stage1KoiChest({
       }
       sctx.putImageData(img, 0, 0);
 
-      beamSpriteCache.rgb = rgb;
-      beamSpriteCache.canvas = c;
+      beamSpriteCache.set(rgb, c);
       return c;
     };
-    warmBeamSpriteRef.current = () => getBeamSprite(propsRef.current.palette.rgb);
+    // Pre-baked analytical Gaussian teardrop flame sprite (cached per RGB)
+    const flameCache = new Map();
+    const getFlameSprite = (rgb) => {
+      if (flameCache.has(rgb)) return flameCache.get(rgb);
+      const sw = 64;
+      const sh = 192;
+      const c = document.createElement('canvas');
+      c.width = sw;
+      c.height = sh;
+      const fctx = c.getContext('2d');
+      const img = fctx.createImageData(sw, sh);
+      const d = img.data;
+      const [tr, tg, tb] = rgb.split(',').map((v) => parseInt(v.trim(), 10));
 
-    // Pre-baked Koi Sprite Frames (2 colors x 12 wag phases) — 1 drawImage per koi instead of ~30 vector ops + 3 gradients
-    const buildKoiSprites = () => {
-      const renderColorSet = (warm) => {
-        const bodyPrimary = warm ? '#ff7a3c' : '#58e3d6';
-        const bodyDeep = warm ? '#d94520' : '#1b9e96';
-        const bodyCream = warm ? '#fff4d6' : '#eafffc';
-        const glowColor = warm ? 'rgba(255, 148, 72, 0.72)' : 'rgba(96, 240, 224, 0.72)';
-        const frames = [];
-        const s = SPRITE_BASE_S;
+      for (let y = 0; y < sh; y += 1) {
+        const v = 1 - y / (sh - 1);
+        const widthEnv = Math.max(0.06, Math.sin(Math.pow(v, 0.58) * Math.PI) * 0.44 + (1 - v) * 0.08);
+        const longAlpha = Math.pow(1 - v, 1.18) * Math.min(1, v * 5.2 + 0.12);
+        const coreWhite = Math.pow(1 - v, 2.2) * 0.75;
+        const sway = Math.sin(v * 7.5) * 0.06 * v;
 
-        for (let f = 0; f < KOI_SPRITE_FRAMES; f += 1) {
-          const phase = (f / KOI_SPRITE_FRAMES) * Math.PI * 2;
-          const wag = Math.sin(phase);
-          const wag2 = Math.sin(phase - 1.0);
-          const c = document.createElement('canvas');
-          c.width = SPRITE_W;
-          c.height = SPRITE_H;
-          const ctx = c.getContext('2d');
-          ctx.translate(SPRITE_CX, SPRITE_CY);
-
-          const aura = ctx.createRadialGradient(0, 0, 2, 0, 0, s * 1.85);
-          aura.addColorStop(0, glowColor);
-          aura.addColorStop(1, 'rgba(0,0,0,0)');
-          ctx.fillStyle = aura;
-          ctx.beginPath();
-          ctx.arc(0, 0, s * 1.85, 0, Math.PI * 2);
-          ctx.fill();
-
-          const tailBaseX = -s * 1.05;
-          const tailBaseY = wag * s * 0.16;
-          const tipShift = wag2 * s * 0.54;
-          const tg = ctx.createLinearGradient(tailBaseX, tailBaseY, -s * 2.5, tipShift);
-          tg.addColorStop(0, bodyCream);
-          tg.addColorStop(0.55, warm ? '#ffad66' : '#8ef5eb');
-          tg.addColorStop(1, warm ? 'rgba(255,120,60,0.08)' : 'rgba(90,235,220,0.08)');
-          ctx.fillStyle = tg;
-          ctx.beginPath();
-          ctx.moveTo(tailBaseX, tailBaseY);
-          ctx.quadraticCurveTo(-s * 1.72, tailBaseY - s * 0.55 + tipShift * 0.35, -s * 2.5, -s * 0.6 + tipShift);
-          ctx.quadraticCurveTo(-s * 2.0, tipShift * 0.72, -s * 1.8, tipShift * 0.6);
-          ctx.quadraticCurveTo(-s * 2.0, tipShift * 0.72, -s * 2.5, s * 0.6 + tipShift);
-          ctx.quadraticCurveTo(-s * 1.72, tailBaseY + s * 0.55 + tipShift * 0.35, tailBaseX, tailBaseY);
-          ctx.closePath();
-          ctx.fill();
-
-          ctx.fillStyle = warm ? 'rgba(255, 224, 172, 0.78)' : 'rgba(210, 255, 248, 0.78)';
-          const finFlutter = wag * 0.18;
-          ctx.save();
-          ctx.translate(s * 0.32, -s * 0.24);
-          ctx.rotate(-0.48 + finFlutter);
-          ctx.beginPath();
-          ctx.ellipse(-s * 0.28, -s * 0.36, s * 0.56, s * 0.22, -0.4, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-          ctx.save();
-          ctx.translate(s * 0.32, s * 0.24);
-          ctx.rotate(0.48 - finFlutter);
-          ctx.beginPath();
-          ctx.ellipse(-s * 0.28, s * 0.36, s * 0.56, s * 0.22, 0.4, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-
-          ctx.beginPath();
-          ctx.moveTo(s * 1.15, 0);
-          ctx.bezierCurveTo(s * 0.92, -s * 0.44, s * 0.18, -s * 0.46, -s * 0.35, -s * 0.26 + wag * s * 0.08);
-          ctx.quadraticCurveTo(-s * 0.78, -s * 0.14 + wag * s * 0.14, tailBaseX, tailBaseY - s * 0.07);
-          ctx.lineTo(tailBaseX, tailBaseY + s * 0.07);
-          ctx.quadraticCurveTo(-s * 0.78, s * 0.14 + wag * s * 0.14, -s * 0.35, s * 0.26 + wag * s * 0.08);
-          ctx.bezierCurveTo(s * 0.18, s * 0.46, s * 0.92, s * 0.44, s * 1.15, 0);
-          ctx.closePath();
-
-          const bg = ctx.createLinearGradient(s * 1.1, -s * 0.2, -s * 1.0, s * 0.2);
-          bg.addColorStop(0, bodyCream);
-          bg.addColorStop(0.32, bodyPrimary);
-          bg.addColorStop(0.8, bodyDeep);
-          bg.addColorStop(1, bodyCream);
-          ctx.fillStyle = bg;
-          ctx.fill();
-
-          ctx.fillStyle = warm ? '#ff5722' : '#0f8c8c';
-          ctx.beginPath();
-          ctx.ellipse(s * 0.38, -s * 0.06, s * 0.32, s * 0.19, 0.2, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = warm ? '#fff5dc' : '#f0fffe';
-          ctx.beginPath();
-          ctx.ellipse(-s * 0.12, s * 0.06, s * 0.28, s * 0.16, -0.15, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = warm ? '#ffd166' : '#7ef5e8';
-          ctx.beginPath();
-          ctx.ellipse(s * 0.76, 0, s * 0.18, s * 0.13, 0, 0, Math.PI * 2);
-          ctx.fill();
-
-          ctx.strokeStyle = 'rgba(255, 255, 255, 0.68)';
-          ctx.lineWidth = Math.max(1, s * 0.08);
-          ctx.lineCap = 'round';
-          ctx.beginPath();
-          ctx.moveTo(s * 0.65, 0);
-          ctx.quadraticCurveTo(0, wag * s * 0.06, -s * 0.85, tailBaseY);
-          ctx.stroke();
-
-          ctx.fillStyle = '#0d1d24';
-          ctx.beginPath();
-          ctx.arc(s * 0.78, -s * 0.2, Math.max(1.1, s * 0.075), 0, Math.PI * 2);
-          ctx.arc(s * 0.78, s * 0.2, Math.max(1.1, s * 0.075), 0, Math.PI * 2);
-          ctx.fill();
-
-          ctx.strokeStyle = bodyCream;
-          ctx.lineWidth = Math.max(0.8, s * 0.045);
-          ctx.beginPath();
-          ctx.moveTo(s * 1.05, -s * 0.12);
-          ctx.quadraticCurveTo(s * 1.32, -s * 0.28, s * 1.48, -s * 0.42);
-          ctx.moveTo(s * 1.05, s * 0.12);
-          ctx.quadraticCurveTo(s * 1.32, s * 0.28, s * 1.48, s * 0.42);
-          ctx.stroke();
-
-          frames.push(c);
+        for (let x = 0; x < sw; x += 1) {
+          const u = x / (sw - 1) - 0.5 - sway;
+          const dist = Math.abs(u) / widthEnv;
+          if (dist >= 1.35) continue;
+          const latAlpha = Math.exp(-(dist * dist) * 4.4);
+          const innerCore = Math.exp(-(dist * dist) * 14.0);
+          const a = Math.min(1, longAlpha * latAlpha * (0.72 + innerCore * 0.6));
+          if (a <= 0.004) continue;
+          const wm = Math.min(1, coreWhite * innerCore * 1.15);
+          const idx = (y * sw + x) * 4;
+          d[idx] = Math.round(tr + (255 - tr) * wm);
+          d[idx + 1] = Math.round(tg + (255 - tg) * wm);
+          d[idx + 2] = Math.round(tb + (255 - tb) * wm);
+          d[idx + 3] = Math.round(a * 255);
         }
-        return frames;
-      };
-      return { warm: renderColorSet(true), cool: renderColorSet(false) };
+      }
+      fctx.putImageData(img, 0, 0);
+      flameCache.set(rgb, c);
+      return c;
     };
-    const koiSprites = buildKoiSprites();
+
+    warmBeamSpriteRef.current = () => {
+      const rgb = propsRef.current.palette.rgb;
+      getBeamSprite(rgb);
+      getFlameSprite(rgb);
+    };
+
+    // Pre-baked sculpted organic asymmetric translucent lotus petal sprites (96x64)
+    const makeSculptedLotusPetal = (variant) => {
+      const w = 96;
+      const h = 64;
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      const ctx = c.getContext('2d');
+      ctx.translate(w * 0.5, h * 0.5);
+
+      const glow = ctx.createRadialGradient(4, -2, 4, 0, 0, 44);
+      if (variant === 'lotusIvoryGold') {
+        glow.addColorStop(0, 'rgba(255, 236, 178, 0.30)');
+        glow.addColorStop(1, 'rgba(0,0,0,0)');
+      } else {
+        glow.addColorStop(0, 'rgba(255, 176, 202, 0.30)');
+        glow.addColorStop(1, 'rgba(0,0,0,0)');
+      }
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 44, 24, -0.06, 0, Math.PI * 2);
+      ctx.fill();
+
+      const tracePetalPath = () => {
+        ctx.beginPath();
+        if (variant === 'lotusCurvedPink') {
+          ctx.moveTo(-40, 8);
+          ctx.bezierCurveTo(-24, -14, 10, -24, 38, -8);
+          ctx.bezierCurveTo(42, -5, 41, -3, 37, -1);
+          ctx.bezierCurveTo(14, 14, -18, 22, -40, 8);
+        } else if (variant === 'lotusCuppedRose') {
+          ctx.moveTo(-36, 11);
+          ctx.bezierCurveTo(-22, -16, 14, -26, 36, -6);
+          ctx.bezierCurveTo(39, -2, 34, 4, 27, 8);
+          ctx.bezierCurveTo(8, 20, -20, 20, -36, 11);
+        } else {
+          ctx.moveTo(-41, 6);
+          ctx.bezierCurveTo(-22, -15, 12, -20, 40, -5);
+          ctx.bezierCurveTo(34, 6, 8, 17, -18, 15);
+          ctx.bezierCurveTo(-28, 14, -36, 10, -41, 6);
+        }
+        ctx.closePath();
+      };
+
+      const g = ctx.createLinearGradient(-38, 10, 39, -9);
+      if (variant === 'lotusCurvedPink') {
+        g.addColorStop(0, 'rgba(255, 248, 246, 0.24)');
+        g.addColorStop(0.26, 'rgba(255, 214, 226, 0.72)');
+        g.addColorStop(0.68, 'rgba(244, 132, 166, 0.90)');
+        g.addColorStop(1, 'rgba(202, 68, 112, 0.96)');
+      } else if (variant === 'lotusCuppedRose') {
+        g.addColorStop(0, 'rgba(255, 246, 244, 0.28)');
+        g.addColorStop(0.32, 'rgba(255, 202, 218, 0.78)');
+        g.addColorStop(0.72, 'rgba(232, 108, 148, 0.92)');
+        g.addColorStop(1, 'rgba(182, 54, 98, 0.96)');
+      } else {
+        g.addColorStop(0, 'rgba(255, 253, 244, 0.22)');
+        g.addColorStop(0.34, 'rgba(255, 242, 206, 0.76)');
+        g.addColorStop(0.76, 'rgba(245, 204, 132, 0.90)');
+        g.addColorStop(1, 'rgba(218, 152, 74, 0.95)');
+      }
+      tracePetalPath();
+      ctx.fillStyle = g;
+      ctx.fill();
+
+      ctx.save();
+      tracePetalPath();
+      ctx.clip();
+
+      const shade = ctx.createLinearGradient(-4, -18, 8, 18);
+      shade.addColorStop(0, 'rgba(255, 255, 255, 0.26)');
+      shade.addColorStop(0.45, 'rgba(255, 255, 255, 0.0)');
+      shade.addColorStop(1, variant === 'lotusIvoryGold' ? 'rgba(160, 96, 36, 0.28)' : 'rgba(148, 36, 78, 0.28)');
+      ctx.fillStyle = shade;
+      ctx.fillRect(-50, -34, 100, 68);
+
+      ctx.strokeStyle = variant === 'lotusIvoryGold' ? 'rgba(255, 252, 232, 0.44)' : 'rgba(255, 242, 248, 0.42)';
+      ctx.lineWidth = 0.85;
+      ctx.beginPath();
+      ctx.moveTo(-36, 7);
+      ctx.quadraticCurveTo(-2, -3, 33, -6);
+      ctx.moveTo(-34, 8);
+      ctx.quadraticCurveTo(-6, -10, 22, -13);
+      ctx.moveTo(-32, 9);
+      ctx.quadraticCurveTo(-4, 7, 23, 5);
+      ctx.stroke();
+
+      ctx.restore();
+
+      ctx.strokeStyle = variant === 'lotusIvoryGold' ? 'rgba(255, 254, 242, 0.72)' : 'rgba(255, 244, 248, 0.68)';
+      ctx.lineWidth = 1.05;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      if (variant === 'lotusCuppedRose') {
+        ctx.moveTo(-32, 6);
+        ctx.bezierCurveTo(-18, -14, 14, -22, 33, -5);
+      } else {
+        ctx.moveTo(-35, 4);
+        ctx.bezierCurveTo(-20, -13, 12, -20, 35, -6);
+      }
+      ctx.stroke();
+
+      return c;
+    };
+
+    const petalSprites = {
+      lotusCurvedPink: makeSculptedLotusPetal('lotusCurvedPink'),
+      lotusCuppedRose: makeSculptedLotusPetal('lotusCuppedRose'),
+      lotusIvoryGold: makeSculptedLotusPetal('lotusIvoryGold'),
+    };
 
     // Ultra-fast silky volumetric light sheets (6 sprite blits/frame, < 0.5ms total, 100% GPU-friendly!)
-    const drawLeakSheets = (ctx, intensity, time) => {
+    const drawLeakSheets = (ctx, intensity, time, rgbOverride = null) => {
       if (intensity <= 0.01) return;
       frontHasContent = true;
-      const t = propsRef.current.palette;
-      const sprite = getBeamSprite(t.rgb);
+      const sprite = getBeamSprite(rgbOverride || propsRef.current.palette.rgb);
       const maxLen = Math.max(m.stageW, m.stageH) * 0.96;
 
       ctx.save();
@@ -616,65 +705,23 @@ export default function Stage1KoiChest({
       ctx.restore();
     };
 
-    const strokeTrailSegment = (ctx, trail, endIdx) => {
-      const limit = Math.min(endIdx, trail.length - 1);
-      if (limit < 1) return;
-      ctx.beginPath();
-      ctx.moveTo(trail[0].x, trail[0].y);
-      for (let i = 1; i < limit; i += 1) {
-        const p1 = trail[i];
-        const p2 = trail[i + 1];
-        ctx.quadraticCurveTo(p1.x, p1.y, (p1.x + p2.x) * 0.5, (p1.y + p2.y) * 0.5);
-      }
-      ctx.lineTo(trail[limit].x, trail[limit].y);
-      ctx.stroke();
-    };
-
-    const drawKoi = (ctx, k) => {
-      if (!k.active || k.alpha <= 0.02 || k.trail.length < 2) return;
-
-      const warm = k.isWarm;
-      const bodyCream = warm ? '#fff4d6' : '#eafffc';
-      const glowColor = warm ? 'rgba(255, 148, 72, 0.72)' : 'rgba(96, 240, 224, 0.72)';
-      const scaleMul = k.scale * k.size;
-
-      // 3-pass batched translucent ribbon wake (instead of up to 21 strokes per koi)
-      ctx.save();
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      const len = k.trail.length;
-      ctx.strokeStyle = glowColor;
-      ctx.lineWidth = Math.max(1.0, 5.5 * scaleMul);
-      ctx.globalAlpha = k.alpha * 0.16;
-      strokeTrailSegment(ctx, k.trail, len - 1);
-
-      const midEnd = Math.max(2, Math.floor(len * 0.65));
-      ctx.lineWidth = Math.max(1.2, 8.2 * scaleMul);
-      ctx.globalAlpha = k.alpha * 0.2;
-      strokeTrailSegment(ctx, k.trail, midEnd);
-
-      const frontEnd = Math.max(2, Math.floor(len * 0.35));
-      ctx.strokeStyle = bodyCream;
-      ctx.lineWidth = Math.max(1.2, 9.5 * scaleMul);
-      ctx.globalAlpha = k.alpha * 0.26;
-      strokeTrailSegment(ctx, k.trail, frontEnd);
-      ctx.restore();
-
-      const normPhase = ((k.swimPhase % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
-      const frameIdx = Math.floor((normPhase / (Math.PI * 2)) * KOI_SPRITE_FRAMES) % KOI_SPRITE_FRAMES;
-      const sprite = (warm ? koiSprites.warm : koiSprites.cool)[frameIdx];
+    const drawPetal = (ctx, p) => {
+      const sprite = petalSprites[p.type];
+      const depth01 = Math.max(0, Math.min(1, (p.z + 1) * 0.5));
+      const scaleBase =
+        p.mode === 'blasted'
+          ? Math.max(0.55, Math.min(2.25, 0.72 + depth01 * 0.65 + Math.max(0, p.z - 0.5) * 0.78))
+          : 0.68 + 0.48 * depth01;
+      const w = sprite.width * p.size * scaleBase;
+      const tumbleY = 0.62 + 0.38 * Math.abs(Math.cos(p.tumble));
+      const h = sprite.height * p.size * scaleBase * tumbleY;
 
       ctx.save();
-      ctx.translate(k.x, k.y);
-      ctx.rotate(k.heading);
-      ctx.globalAlpha = k.alpha;
-      ctx.drawImage(
-        sprite,
-        -SPRITE_CX * scaleMul,
-        -SPRITE_CY * scaleMul,
-        SPRITE_W * scaleMul,
-        SPRITE_H * scaleMul
-      );
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.scale(p.scaleX, 1);
+      ctx.globalAlpha = Math.max(0, Math.min(1, p.alpha));
+      ctx.drawImage(sprite, -w * 0.5, -h * 0.5, w, h);
       ctx.restore();
     };
 
@@ -707,11 +754,11 @@ export default function Stage1KoiChest({
     };
 
     updateMetrics();
+    TIER_ORDER.forEach((key) => getBeamSprite(TIER_PALETTES[key].rgb));
+    getFlameSprite('255, 212, 108');
+    getFlameSprite('255, 245, 212');
     warmBeamSpriteRef.current();
-    if (!sim.seeded) {
-      sim.seeded = true;
-      resetToIdle();
-    }
+    resetToIdle();
 
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateMetrics) : null;
     if (ro) {
@@ -733,7 +780,7 @@ export default function Stage1KoiChest({
       // Sync external isDrawing transitions cleanly
       const extDrawing = propsRef.current.isDrawing;
       if (extDrawing && !sim.prevIsDrawing && (sim.phase === 'idle' || sim.phase === 'charging')) {
-        startConverging();
+        startReleaseBlast();
       } else if (!extDrawing && sim.prevIsDrawing && sim.phase !== 'idle') {
         resetToIdle();
       }
@@ -748,180 +795,209 @@ export default function Stage1KoiChest({
         frontHasContent = false;
       }
 
-      let omega = 0.92;
       const t = propsRef.current.palette;
+      let chiIntensity = 0;
 
       if (sim.phase === 'idle') {
-        sim.charge = Math.max(0, sim.charge - dt * 1.4);
-        omega = 0.92;
-        if (auraNeutralRef.current) auraNeutralRef.current.style.opacity = (0.4 + sim.charge * 0.45).toFixed(3);
+        sim.charge = 0;
+        if (auraNeutralRef.current) auraNeutralRef.current.style.opacity = '0.36';
         if (lockFlareNeutralRef.current) {
-          lockFlareNeutralRef.current.style.opacity = (0.06 + sim.charge * 0.35).toFixed(3);
-          lockFlareNeutralRef.current.style.transform = `scale(${(0.45 + sim.charge * 0.45).toFixed(3)})`;
+          lockFlareNeutralRef.current.style.opacity = '0.06';
+          lockFlareNeutralRef.current.style.transform = 'scale(0.45)';
         }
       } else if (sim.phase === 'charging') {
         sim.charge = Math.min(1, sim.charge + dt / 2.6);
-        omega = 0.9 + Math.pow(sim.charge, 1.35) * 2.8;
-        const targetCount = Math.min(MAX_KOI, 2 + Math.floor(sim.charge * 10 + 0.0001));
+        chiIntensity = 0.25 + sim.charge * 0.78;
 
-        if (targetCount > sim.lastSpawnedCount) {
-          for (let i = sim.lastSpawnedCount; i < targetCount; i += 1) {
-            const k = createKoi(i, false);
-            k.active = true;
-            const pt = computeOrbitPoint(k);
-            k.x = pt.x;
-            k.y = pt.y;
-            k.z = pt.z;
-            sim.koiList[i] = k;
-            emitSparks(pt.x, pt.y, 5, k.isWarm ? '#ffbb77' : '#8cf5e8', 18, 65, 0.52, false, 15);
-          }
-          sim.lastSpawnedCount = targetCount;
+        // Gentle breathing surge when held past full charge (no wide water ring)
+        let surge = 0;
+        if (sim.charge >= 0.94) {
+          sim.surgePhase += dt / 0.95;
+          const srp = sim.surgePhase % 1;
+          surge = Math.max(0, Math.sin(srp * Math.PI) * (1 - srp * 0.5));
         }
 
-        // Direct GPU-composited neutral warm-gold glow updates (zero rarity spoiler)
+        const spawnRate = 10 + Math.pow(sim.charge, 1.3) * 48;
+        sim.spawnAccum += dt * spawnRate;
+        while (sim.spawnAccum >= 1 && sim.petals.length < MAX_PETALS) {
+          sim.spawnAccum -= 1;
+          sim.petals.push(spawnSwirlPetal(sim.charge));
+        }
+
+        if (sim.flames.length < FLAME_COUNT && Math.random() < dt * (28 + sim.charge * 34)) {
+          sim.flames.push(spawnChiFlame());
+        }
+
         if (chestBobRef.current) {
-          chestBobRef.current.style.transform = `translateY(${(sim.charge * 4).toFixed(2)}px) scale(${(1 + sim.charge * 0.045).toFixed(3)})`;
+          const tx = Math.sin(sim.elapsed * 52) * sim.charge * 2.6;
+          const ty = sim.charge * 6.5 + Math.cos(sim.elapsed * 46) * sim.charge * 1.4;
+          const sc = 1 + sim.charge * 0.045 + surge * 0.025;
+          chestBobRef.current.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) scale(${sc.toFixed(3)})`;
         }
         if (auraNeutralRef.current) {
-          auraNeutralRef.current.style.opacity = (0.42 + sim.charge * 0.46).toFixed(3);
+          auraNeutralRef.current.style.opacity = (0.4 + sim.charge * 0.52 + surge * 0.2).toFixed(3);
         }
         if (lockFlareNeutralRef.current) {
-          lockFlareNeutralRef.current.style.opacity = (0.08 + sim.charge * 0.42).toFixed(3);
-          lockFlareNeutralRef.current.style.transform = `scale(${(0.48 + sim.charge * 0.5).toFixed(3)})`;
+          lockFlareNeutralRef.current.style.opacity = (0.08 + sim.charge * 0.45 + surge * 0.25).toFixed(3);
+          lockFlareNeutralRef.current.style.transform = `scale(${(0.5 + sim.charge * 0.58 + surge * 0.22).toFixed(3)})`;
         }
-
-        if (Math.random() < dt * (7 + sim.charge * 22)) {
-          const ang = Math.random() * Math.PI * 2;
-          const dist = m.cw * (0.62 + Math.random() * 0.36);
-          const px = m.lx + Math.cos(ang) * dist;
-          const py = m.ly + Math.sin(ang) * dist * 0.6;
-          sim.sparks.push({
-            x: px,
-            y: py,
-            vx: (m.lx - px) * 1.6,
-            vy: (m.ly - py) * 1.6,
-            r: 1.5 + Math.random() * 1.8,
-            color: sim.charge > 0.7 ? '#ffffff' : '#ffe69a',
-            life: 0,
-            maxLife: 0.45,
-            front: true,
-            star: false,
-          });
+      } else if (sim.phase === 'burst') {
+        const bp = Math.min(1, sim.phaseTime / BURST_DURATION);
+        chiIntensity = Math.max(0, 1 - bp * 1.45);
+        const ease = 1 - Math.pow(1 - bp, 3);
+        if (chestBobRef.current) {
+          const sx = 1 + Math.sin(bp * Math.PI) * 0.085;
+          const sy = 1 - Math.sin(bp * Math.PI) * 0.065;
+          chestBobRef.current.style.transform = `translate3d(0px, ${(-Math.sin(bp * Math.PI) * 10).toFixed(2)}px, 0) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`;
         }
-      } else if (sim.phase === 'converging') {
-        const p = Math.min(1, sim.phaseTime / CONVERGE_DURATION);
-        const ease = p * p * (3 - 2 * p);
+        if (auraNeutralRef.current) {
+          auraNeutralRef.current.style.opacity = (0.85 - ease * 0.25).toFixed(3);
+        }
         if (lockFlareNeutralRef.current) {
-          lockFlareNeutralRef.current.style.opacity = (0.48 + ease * 0.24).toFixed(3);
-          lockFlareNeutralRef.current.style.transform = `scale(${(0.92 + ease * 0.16).toFixed(3)})`;
+          lockFlareNeutralRef.current.style.opacity = (0.72 * (1 - ease * 0.4)).toFixed(3);
         }
-        sim.koiList.forEach((k) => {
-          if (!k.active || k.absorbed) return;
-          const prevP = Math.max(0, (sim.phaseTime - dt) / CONVERGE_DURATION);
-          for (let s = 1; s <= 3; s += 1) {
-            const sp = prevP + (p - prevP) * (s / 3);
-            const se = sp * sp * (3 - 2 * sp);
-            const sDist = k.startDist * Math.pow(1 - se, 1.35);
-            const sAng = k.startAngle + se * Math.PI * 2.1 * (k.isWarm ? 1 : -1);
-            const sx = m.lx + Math.cos(sAng) * sDist;
-            const sy = m.ly + Math.sin(sAng) * sDist * 0.72;
-            if (s === 3) {
-              const dx = sx - k.x;
-              const dy = sy - k.y;
-              if (Math.hypot(dx, dy) > 0.5) k.heading = Math.atan2(dy, dx);
-              k.x = sx;
-              k.y = sy;
-            }
-            pushTrailPoint(k.trail, sx, sy, 14);
-          }
-          k.z = 1;
-          k.scale = Math.max(0.28, 1 - ease * 0.55);
-          k.alpha = Math.min(1, 1 - ease * 0.42);
-          k.swimPhase += dt * 18;
-          if (p >= 0.94 && !k.absorbed) {
-            k.absorbed = true;
-            emitSparks(m.lx, m.ly, 7, k.isWarm ? '#ffd280' : '#9cf8ef', 50, 200, 0.45, true, 0);
-          }
-        });
-        if (p >= 1) {
-          enterShaking();
+        if (bp >= 1) {
+          sim.flames.length = 0;
+          sim.stepIdx = 0;
+          sim.stepTime = 0;
+          sim.inSegPause = false;
+          sim.segPauseTime = 0;
+          setDisplayTierKey('tier1');
+          setPhase('shaking');
         }
       } else if (sim.phase === 'shaking') {
-        const sp = Math.min(1, sim.phaseTime / SHAKE_DURATION);
-        const leak = Math.min(1, 0.08 + Math.pow(sp, 1.15) * 0.95);
+        const curKey = TIER_ORDER[sim.stepIdx] || 'tier1';
+        const curPal = TIER_PALETTES[curKey] || TIER_PALETTES.tier1;
 
-        // Escalating tremor -> rattle -> hops -> brief anticipation compression
-        if (chestBobRef.current) {
-          if (sp < 0.94) {
-            const amp = Math.pow(sp / 0.94, 1.55);
-            const freq = 26 + amp * 34;
-            const jx = Math.sin(sim.elapsed * freq * 1.13) * (1.4 + amp * 7.8);
-            const jy =
-              Math.cos(sim.elapsed * freq * 1.41) * (0.9 + amp * 4.2) -
-              Math.abs(Math.sin(sim.elapsed * (6 + amp * 14))) * (amp * 6.0);
-            const rot = Math.sin(sim.elapsed * freq * 0.92) * (0.45 + amp * 2.9);
-            const sx = 1 + Math.sin(sim.elapsed * freq * 1.6) * (amp * 0.03);
-            const sy = 1 - Math.sin(sim.elapsed * freq * 1.6) * (amp * 0.026);
-            chestBobRef.current.style.transform = `translate3d(${jx.toFixed(2)}px, ${jy.toFixed(2)}px, 0) rotate(${rot.toFixed(2)}deg) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`;
-          } else {
-            const cp = (sp - 0.94) / 0.06;
-            const sx = 1 + cp * 0.065;
-            const sy = 1 - cp * 0.08;
-            chestBobRef.current.style.transform = `translate3d(0px, ${(cp * 8).toFixed(2)}px, 0) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`;
+        if (sim.inSegPause) {
+          sim.segPauseTime += dt;
+          const pp = Math.min(1, sim.segPauseTime / SEG_PAUSE_DURATION);
+          const pulse = Math.sin(pp * Math.PI);
+          const microX = Math.sin(sim.segPauseTime * 58) * 1.8 * pp;
+          if (chestBobRef.current) {
+            chestBobRef.current.style.transform = `translate3d(${microX.toFixed(2)}px, ${(-pulse * 6).toFixed(2)}px, 0) scale(${(1 - pulse * 0.03).toFixed(3)}, ${(1 + pulse * 0.03).toFixed(3)})`;
           }
-        }
+          if (auraNeutralRef.current) auraNeutralRef.current.style.opacity = '0';
+          if (auraTierRef.current) auraTierRef.current.style.opacity = (0.08 + pulse * 0.24).toFixed(3);
+          if (seamSvgRef.current) seamSvgRef.current.style.opacity = '0';
+          if (lockFlareNeutralRef.current) lockFlareNeutralRef.current.style.opacity = '0';
+          if (lockFlareTierRef.current) {
+            lockFlareTierRef.current.style.opacity = (0.08 + pulse * 0.36).toFixed(3);
+            lockFlareTierRef.current.style.transform = `scale(${(0.78 + pulse * 0.42).toFixed(3)})`;
+          }
+          if (lockCrossHRef.current) lockCrossHRef.current.style.opacity = '0';
+          if (lockCrossVRef.current) lockCrossVRef.current.style.opacity = '0';
 
-        // Cross-fade neutral glow -> true rarity color as light leaks out
-        if (auraNeutralRef.current) auraNeutralRef.current.style.opacity = Math.max(0, 0.5 * (1 - sp * 1.8)).toFixed(3);
-        if (auraTierRef.current) auraTierRef.current.style.opacity = (leak * 0.92).toFixed(3);
-        if (seamSvgRef.current) seamSvgRef.current.style.opacity = leak.toFixed(3);
-        if (lockFlareNeutralRef.current) lockFlareNeutralRef.current.style.opacity = Math.max(0, 0.45 * (1 - sp * 2.2)).toFixed(3);
-        if (lockFlareTierRef.current) {
-          lockFlareTierRef.current.style.opacity = (leak * 0.78).toFixed(3);
-          const pulse = 1.15 + Math.sin(sim.elapsed * 32) * 0.12 + sp * 0.16;
-          lockFlareTierRef.current.style.transform = `scale(${pulse.toFixed(3)})`;
-        }
-        if (lockCrossHRef.current) {
-          lockCrossHRef.current.style.opacity = (leak * 0.72).toFixed(3);
-          lockCrossHRef.current.style.transform = `translate(-50%, -50%) scaleX(${Math.min(1, sp * 1.4).toFixed(3)})`;
-        }
-        if (lockCrossVRef.current) {
-          lockCrossVRef.current.style.opacity = (leak * 0.72).toFixed(3);
-          lockCrossVRef.current.style.transform = `translate(-50%, -50%) scaleY(${Math.min(1, sp * 1.4).toFixed(3)})`;
-        }
+          if (sim.segPauseTime >= SEG_PAUSE_DURATION) {
+            sim.inSegPause = false;
+            sim.stepTime = 0;
+          }
+        } else {
+          // Strict identical-to-T1 stage: never reads targetTierIdx, isFinal, or scales by stepIdx
+          sim.stepTime += dt;
+          const sp = Math.min(1, sim.stepTime / SEG_STEP_DURATION);
+          const compStart = 0.88;
+          const leak = Math.min(1, 0.08 + Math.pow(sp, 1.1) * 0.94);
+          const tWave = sim.stepTime;
 
-        // Zero-blur broad volumetric light sheets!
-        drawLeakSheets(frontCtx, sp, sim.elapsed);
+          // Escalating tremor -> rattle -> hops -> anticipation compression (identical every tier)
+          if (chestBobRef.current) {
+            if (sp < compStart) {
+              const amp = Math.pow(sp / compStart, 1.75);
+              const freq = 26 + amp * 34;
+              const jx = Math.sin(tWave * freq * 1.13) * (1.4 + amp * 7.8);
+              const jy =
+                Math.cos(tWave * freq * 1.41) * (0.9 + amp * 4.2) -
+                Math.abs(Math.sin(tWave * (6 + amp * 14))) * (amp * 6.0);
+              const rot = Math.sin(tWave * freq * 0.92) * (0.45 + amp * 2.9);
+              const sx = 1 + Math.sin(tWave * freq * 1.6) * (amp * 0.03);
+              const sy = 1 - Math.sin(tWave * freq * 1.6) * (amp * 0.026);
+              chestBobRef.current.style.transform = `translate3d(${jx.toFixed(2)}px, ${jy.toFixed(2)}px, 0) rotate(${rot.toFixed(2)}deg) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`;
+            } else {
+              const cp = (sp - compStart) / (1 - compStart);
+              const sx = 1 + cp * 0.065;
+              const sy = 1 - cp * 0.08;
+              chestBobRef.current.style.transform = `translate3d(0px, ${(cp * 8).toFixed(2)}px, 0) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`;
+            }
+          }
 
-        if (Math.random() < dt * (18 + sp * 62)) {
-          const pick = Math.random();
-          const sx =
-            m.chestLeft +
-            m.chestW *
-              (pick < 0.35
-                ? 0.5 + (Math.random() - 0.5) * 0.14
-                : pick < 0.68
-                  ? 0.22 + Math.random() * 0.56
-                  : Math.random() < 0.5
-                    ? 0.18
-                    : 0.82);
-          const sy = m.chestTop + m.chestH * (pick < 0.68 ? 0.625 : 0.495);
-          sim.sparks.push({
-            x: sx,
-            y: sy,
-            vx: (sx - m.cx) * 1.1 + (Math.random() - 0.5) * 60,
-            vy: -(90 + Math.random() * (135 + sp * 180)),
-            r: 1.4 + Math.random() * 2.3,
-            color: sp > 0.08 ? (Math.random() < 0.4 ? '#ffffff' : t.light) : '#fff3d6',
-            life: 0,
-            maxLife: 0.42 + Math.random() * 0.32,
-            front: true,
-            star: Math.random() < 0.38,
-          });
-        }
+          if (auraNeutralRef.current) {
+            auraNeutralRef.current.style.opacity =
+              sim.stepIdx === 0 ? Math.max(0, 0.38 * (1 - sp * 2.6)).toFixed(3) : '0';
+          }
+          if (auraTierRef.current) auraTierRef.current.style.opacity = (leak * 0.94).toFixed(3);
+          if (seamSvgRef.current) seamSvgRef.current.style.opacity = leak.toFixed(3);
+          if (lockFlareNeutralRef.current) lockFlareNeutralRef.current.style.opacity = '0';
+          if (lockFlareTierRef.current) {
+            lockFlareTierRef.current.style.opacity = (leak * 0.82).toFixed(3);
+            const pulse = 1.15 + Math.sin(tWave * 32) * 0.12 + sp * 0.16;
+            lockFlareTierRef.current.style.transform = `scale(${pulse.toFixed(3)})`;
+          }
+          if (lockCrossHRef.current) {
+            lockCrossHRef.current.style.opacity = (leak * 0.72).toFixed(3);
+            lockCrossHRef.current.style.transform = `translate(-50%, -50%) scaleX(${Math.min(1, sp * 1.4).toFixed(3)})`;
+          }
+          if (lockCrossVRef.current) {
+            lockCrossVRef.current.style.opacity = (leak * 0.72).toFixed(3);
+            lockCrossVRef.current.style.transform = `translate(-50%, -50%) scaleY(${Math.min(1, sp * 1.4).toFixed(3)})`;
+          }
 
-        if (sim.phaseTime >= SHAKE_DURATION) {
-          enterOpened();
+          drawLeakSheets(frontCtx, leak, tWave, curPal.rgb);
+
+          if (Math.random() < dt * (18 + sp * 62)) {
+            const pick = Math.random();
+            const sx =
+              m.chestLeft +
+              m.chestW *
+                (pick < 0.35
+                  ? 0.5 + (Math.random() - 0.5) * 0.14
+                  : pick < 0.68
+                    ? 0.22 + Math.random() * 0.56
+                    : Math.random() < 0.5
+                      ? 0.18
+                      : 0.82);
+            const sy = m.chestTop + m.chestH * (pick < 0.68 ? 0.625 : 0.495);
+            sim.sparks.push({
+              x: sx,
+              y: sy,
+              vx: (sx - m.cx) * 1.1 + (Math.random() - 0.5) * 60,
+              vy: -(90 + Math.random() * (135 + sp * 180)),
+              r: 1.4 + Math.random() * 2.3,
+              color: Math.random() < 0.4 ? '#ffffff' : curPal.light,
+              life: 0,
+              maxLife: 0.42 + Math.random() * 0.32,
+              front: true,
+              star: Math.random() < 0.38,
+            });
+          }
+
+          if (sp >= 1) {
+            const liveTargetIdx = propsRef.current.targetTierIdx;
+            if (sim.stepIdx < liveTargetIdx) {
+              sim.stepIdx += 1;
+              sim.inSegPause = true;
+              sim.segPauseTime = 0;
+              const nextKey = TIER_ORDER[sim.stepIdx] || 'tier4';
+              const nextPal = TIER_PALETTES[nextKey] || TIER_PALETTES.tier4;
+              setDisplayTierKey(nextKey);
+              if (seamSvgRef.current) seamSvgRef.current.style.opacity = '0';
+              if (lockCrossHRef.current) lockCrossHRef.current.style.opacity = '0';
+              if (lockCrossVRef.current) lockCrossVRef.current.style.opacity = '0';
+              if (auraTierRef.current) auraTierRef.current.style.opacity = '0.08';
+              if (lockFlareTierRef.current) lockFlareTierRef.current.style.opacity = '0.14';
+              addRing(m.lx, m.ly, 16, m.cw * 1.8, 0.48, nextPal.light, 0.62, true, 5.2);
+              addRing(m.cx, m.cy + m.ch * 0.45, 22, m.cw * 2.05, 0.44, nextPal.main, 0.3, true, 4.0);
+              emitSparks(m.lx, m.ly, 26, nextPal.light, 90, 295, 0.58, true, 75);
+              if (flashRef.current) {
+                flashRef.current.style.background = `radial-gradient(circle, #ffffff 8%, ${nextPal.light} 38%, rgba(${nextPal.rgb}, 0.36) 72%, transparent 100%)`;
+                flashRef.current.classList.remove('gacha-flash-fade', 'tyhb-blast-flash-fade', 'tyhb-upgrade-flash-fade');
+                void flashRef.current.offsetWidth;
+                flashRef.current.classList.add('tyhb-upgrade-flash-fade');
+              }
+            } else {
+              enterOpened();
+            }
+          }
         }
       } else if (sim.phase === 'opened') {
         if (sim.phaseTime < 0.38) {
@@ -947,57 +1023,104 @@ export default function Stage1KoiChest({
         }
       }
 
-      // Orbit update for idle & charging
-      if (sim.phase === 'idle' || sim.phase === 'charging') {
-        const swimSpeed = 6.2 + sim.charge * 13.5;
-        sim.koiList.forEach((k) => {
-          if (!k.active) return;
-          k.radiusMult += (1.0 - k.radiusMult) * Math.min(1, dt * 2.2);
-          k.spawnAlpha = Math.min(1, k.spawnAlpha + dt * 2.6);
-          k.theta += omega * (k.speedMult || 1.0) * dt;
-          const pt = computeOrbitPoint(k);
-          k.x = pt.x;
-          k.y = pt.y;
-          k.z = pt.z;
-          const look = computeOrbitPoint(k, k.theta + 0.05);
-          k.heading = Math.atan2(look.y - k.y, look.x - k.x);
-          const depth01 = (k.z + 1) * 0.5;
-          k.scale = 0.66 + 0.46 * depth01;
-          k.alpha = k.spawnAlpha * (0.72 + 0.28 * depth01);
-          k.swimPhase += dt * swimSpeed;
-          const maxTrail = sim.phase === 'charging' ? 12 : 10;
-          pushTrailPoint(k.trail, k.x, k.y, maxTrail);
-        });
+      // Render sculpted chest-hugging chi flames (charging/burst fade only)
+      if (sim.flames.length > 0 && chiIntensity > 0.01) {
+        const neutralFlame = getFlameSprite('255, 212, 108');
+        const brightFlame = getFlameSprite('255, 245, 212');
+        for (let i = sim.flames.length - 1; i >= 0; i -= 1) {
+          const f = sim.flames[i];
+          f.life += dt;
+          if (f.life >= f.maxLife) {
+            sim.flames.splice(i, 1);
+            continue;
+          }
+          const p = f.life / f.maxLife;
+          const env = Math.sin(p * Math.PI);
+          f.y -= f.riseSpeed * (0.7 + chiIntensity * 0.8) * dt;
+          const fx = f.x + Math.sin(sim.elapsed * 11 + f.swayPhase) * f.swayAmp;
+          const fw = f.w * (0.85 + chiIntensity * 0.42);
+          const fh = f.h * (0.45 + chiIntensity * 0.78);
+          const ctx = f.isFront ? frontCtx : backCtx;
+          if (f.isFront) frontHasContent = true;
+          else backHasContent = true;
 
-        backKoi.length = 0;
-        frontKoi.length = 0;
-        for (let i = 0; i < sim.koiList.length; i += 1) {
-          const k = sim.koiList[i];
-          if (!k.active || k.absorbed) continue;
-          if (k.z < 0) backKoi.push(k);
-          else frontKoi.push(k);
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.translate(fx, f.y);
+          ctx.rotate(f.tilt || 0);
+          ctx.globalAlpha = env * chiIntensity * (f.isFront ? 0.2 : 0.56);
+          ctx.drawImage(f.isBright ? brightFlame : neutralFlame, -fw * 0.5, -fh, fw, fh);
+          ctx.restore();
         }
-        if (backKoi.length > 0) {
+      }
+
+      // Update & draw lotus petals with true 3D cylindrical foreshortening (no edge snap/flip)
+      const steerAngle = (cur, target, rate) => {
+        const diff = ((target - cur + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+        return cur + diff * Math.min(1, rate);
+      };
+      for (let i = sim.petals.length - 1; i >= 0; i -= 1) {
+        const p = sim.petals[i];
+        p.life += dt;
+        if (p.mode === 'swirl') {
+          p.alpha = Math.min(1, p.alpha + dt * 3.6);
+          const spinBoost = 1 + sim.charge * 1.05;
+          p.theta += p.omega * spinBoost * dt;
+          p.yOff -= p.vyUp * (0.68 + sim.charge * 0.65) * dt;
+          p.radius += (p.targetRadius - p.radius) * Math.min(1, dt * 1.8);
+          p.tumble += p.vTumble * dt;
+
+          if (p.yOff < -m.ch * 1.38) {
+            p.yOff = m.ch * (0.44 + Math.random() * 0.24);
+            p.radius = m.cw * (0.62 + Math.random() * 0.52);
+          }
+          const ct = Math.cos(p.tilt);
+          const st = Math.sin(p.tilt);
+          const x0 = Math.cos(p.theta) * p.radius;
+          const z0 = Math.sin(p.theta);
+          p.z = z0;
+          p.x = m.cx + x0 * ct - z0 * m.ch * 0.26 * st;
+          p.y = m.cy + p.yOff + x0 * st + z0 * m.ch * 0.26 * ct;
+
+          // Smooth cylindrical turn around left/right orbit edges (never flips upside down!)
+          p.scaleX = -Math.sin(p.theta);
+          p.rot = p.tilt - Math.cos(p.theta) * 0.22 + Math.sin(p.tumble) * 0.12;
+        } else {
+          const drag = Math.pow(0.14, dt);
+          p.vx *= drag;
+          p.vy = p.vy * drag + 42 * dt;
+          p.x += p.vx * dt + Math.sin(sim.elapsed * 2.6 + p.theta) * 28 * dt;
+          p.y += p.vy * dt;
+          p.z += p.zVel * dt;
+          p.tumble += p.vTumble * dt;
+
+          const targetScaleX = p.vx >= 0 ? 1 : -1;
+          p.scaleX += (targetScaleX - p.scaleX) * Math.min(1, dt * 8);
+          if (Math.hypot(p.vx, p.vy) > 12) {
+            const targetRot =
+              p.vx >= 0
+                ? Math.atan2(p.vy, p.vx) + Math.sin(p.tumble) * 0.22
+                : Math.atan2(-p.vy, Math.abs(p.vx)) - Math.sin(p.tumble) * 0.22;
+            p.rot = steerAngle(p.rot, targetRot, dt * 8);
+          }
+
+          const frac = p.life / p.maxLife;
+          p.alpha = frac > 0.58 ? Math.max(0, 1 - (frac - 0.58) / 0.42) : 1;
+          if (p.life >= p.maxLife || p.x < -120 || p.x > m.stageW + 120 || p.y < -120 || p.y > m.stageH + 120) {
+            sim.petals.splice(i, 1);
+            continue;
+          }
+        }
+        if (p.z < 0) {
           backHasContent = true;
-          backKoi.sort((a, b) => a.z - b.z);
-          for (let i = 0; i < backKoi.length; i += 1) drawKoi(backCtx, backKoi[i]);
-        }
-        if (frontKoi.length > 0) {
+          drawPetal(backCtx, p);
+        } else {
           frontHasContent = true;
-          frontKoi.sort((a, b) => a.z - b.z);
-          for (let i = 0; i < frontKoi.length; i += 1) drawKoi(frontCtx, frontKoi[i]);
-        }
-      } else if (sim.phase === 'converging') {
-        for (let i = 0; i < sim.koiList.length; i += 1) {
-          const k = sim.koiList[i];
-          if (!k.active || k.absorbed) continue;
-          frontHasContent = true;
-          drawKoi(frontCtx, k);
+          drawPetal(frontCtx, p);
         }
       }
 
       // Shockwaves
-      if (sim.shockwaves.length > 0) frontHasContent = true;
       for (let i = sim.shockwaves.length - 1; i >= 0; i -= 1) {
         const sw = sim.shockwaves[i];
         sw.life += dt;
@@ -1008,14 +1131,17 @@ export default function Stage1KoiChest({
         const f = sw.life / sw.maxLife;
         const ease = 1 - Math.pow(1 - f, 3);
         const r = sw.r + (sw.maxR - sw.r) * ease;
-        frontCtx.save();
-        frontCtx.strokeStyle = sw.color;
-        frontCtx.globalAlpha = (1 - f) * 0.72;
-        frontCtx.lineWidth = Math.max(1.2, 5.5 * (1 - f));
-        frontCtx.beginPath();
-        frontCtx.ellipse(sw.x, sw.y, r, r * 0.56, 0, 0, Math.PI * 2);
-        frontCtx.stroke();
-        frontCtx.restore();
+        const ctx = sw.front ? frontCtx : backCtx;
+        if (sw.front) frontHasContent = true;
+        else backHasContent = true;
+        ctx.save();
+        ctx.strokeStyle = sw.color;
+        ctx.globalAlpha = (1 - f) * 0.72;
+        ctx.lineWidth = Math.max(1.2, (sw.width || 4.8) * (1 - f));
+        ctx.beginPath();
+        ctx.ellipse(sw.x, sw.y, r, r * (sw.aspect || 0.56), 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
       }
 
       // Sparks
@@ -1102,12 +1228,14 @@ export default function Stage1KoiChest({
   };
 
   const isOpened = uiPhase === 'opened';
-  const isShaking = uiPhase === 'shaking';
+  const isBurstOrShaking = uiPhase === 'burst' || uiPhase === 'shaking';
+  const showTierColor = uiPhase === 'shaking' || isOpened;
+  const activePalette = displayTierKey ? TIER_PALETTES[displayTierKey] || TIER_PALETTES.tier1 : palette;
   const phaseHint =
     uiPhase === 'charging'
       ? 'Thả để mở'
-      : uiPhase === 'converging' || uiPhase === 'shaking'
-        ? 'Hợp Bích'
+      : isBurstOrShaking
+        ? 'Khai Bảo'
         : null;
 
   return (
@@ -1120,11 +1248,6 @@ export default function Stage1KoiChest({
           0%, 100% { transform: translate3d(0, 0, 0); }
           50% { transform: translate3d(0, -6px, 0); }
         }
-        @keyframes tyhbChestGather {
-          0% { transform: translate3d(0, 4px, 0) scale(1.04); }
-          70% { transform: translate3d(0, 6px, 0) scale(0.97); }
-          100% { transform: translate3d(0, 8px, 0) scale(0.95); }
-        }
         @keyframes tyhbChestOpenRecoil {
           0% { transform: translate3d(0, 10px, 0) scale(1.06, 0.94); }
           45% { transform: translate3d(0, -6px, 0) scale(0.99, 1.03); }
@@ -1135,20 +1258,28 @@ export default function Stage1KoiChest({
           22% { opacity: 0.7; }
           100% { transform: scale(1.26); opacity: 0; }
         }
+        @keyframes tyhbBlastFlashFade {
+          0% { opacity: 0.6; }
+          100% { opacity: 0; }
+        }
+        @keyframes tyhbUpgradeFlashFade {
+          0% { opacity: 0.56; }
+          100% { opacity: 0; }
+        }
+        .tyhb-blast-flash-fade {
+          animation: tyhbBlastFlashFade 0.34s ease-out forwards;
+        }
+        .tyhb-upgrade-flash-fade {
+          animation: tyhbUpgradeFlashFade 0.28s ease-out forwards;
+        }
         .tyhb-chest-wrap[data-state="idle"] .tyhb-chest-bob {
           animation: tyhbChestFloat 3.6s ease-in-out infinite;
-        }
-        .tyhb-chest-wrap[data-state="converging"] .tyhb-chest-bob {
-          animation: tyhbChestGather 0.72s cubic-bezier(0.3, 0, 0.6, 1) forwards;
         }
         .tyhb-chest-wrap[data-state="opened"] .tyhb-chest-bob {
           animation: tyhbChestOpenRecoil 0.56s cubic-bezier(0.2, 1.15, 0.32, 1) forwards;
         }
         .tyhb-ripple-ring {
           animation: tyhbWaterRipple 3.6s ease-out infinite;
-        }
-        .tyhb-chest-wrap[data-state="charging"] .tyhb-ripple-ring {
-          animation-duration: 1.6s;
         }
         .tyhb-chest-wrap[data-state="shaking"] .tyhb-ripple-ring {
           animation-duration: 1.2s;
@@ -1178,15 +1309,15 @@ export default function Stage1KoiChest({
           }`}
           {...(canInteract ? holdProps : {})}
         >
-          {/* Neutral warm-gold aura (visible in idle / charging / converging — zero spoiler) */}
+          {/* Neutral warm-gold aura (tightened to hug the chest cleanly — zero spoiler) */}
           <div
             ref={auraNeutralRef}
             aria-hidden="true"
-            className="pointer-events-none absolute top-[63%] left-1/2 h-[110%] w-[122%] -translate-x-1/2 -translate-y-1/2 rounded-full"
+            className="pointer-events-none absolute top-[58%] left-1/2 h-[96%] w-[96%] -translate-x-1/2 -translate-y-1/2 rounded-full"
             style={{
-              opacity: 0.42,
+              opacity: 0.36,
               background:
-                'radial-gradient(circle, rgba(255, 232, 175, 0.24) 0%, rgba(233, 194, 122, 0.11) 36%, rgba(233, 194, 122, 0.03) 58%, transparent 74%)',
+                'radial-gradient(circle, rgba(255, 232, 175, 0.24) 0%, rgba(233, 194, 122, 0.1) 36%, rgba(233, 194, 122, 0.03) 58%, transparent 74%)',
               willChange: 'opacity',
             }}
           />
@@ -1198,7 +1329,7 @@ export default function Stage1KoiChest({
             className="pointer-events-none absolute top-[58%] left-1/2 h-[126%] w-[138%] -translate-x-1/2 -translate-y-1/2 rounded-full"
             style={{
               opacity: 0,
-              background: `radial-gradient(circle, rgba(${palette.rgb}, 0.44) 0%, rgba(${palette.rgb}, 0.18) 40%, rgba(${palette.rgb}, 0.04) 62%, transparent 78%)`,
+              background: `radial-gradient(circle, rgba(${activePalette.rgb}, 0.44) 0%, rgba(${activePalette.rgb}, 0.18) 40%, rgba(${activePalette.rgb}, 0.04) 62%, transparent 78%)`,
               willChange: 'opacity',
             }}
           />
@@ -1218,8 +1349,8 @@ export default function Stage1KoiChest({
                 style={{
                   animationDelay: `${idx * 1.2}s`,
                   borderColor:
-                    isShaking || isOpened
-                      ? `rgba(${palette.rgb}, 0.62)`
+                    showTierColor
+                      ? `rgba(${activePalette.rgb}, 0.62)`
                       : 'rgba(244, 214, 138, 0.42)',
                 }}
               />
@@ -1317,17 +1448,17 @@ export default function Stage1KoiChest({
                 willChange: 'opacity',
               }}
             >
-              <path d="M 44 66 L 46.8 57.5 L 53.2 57.5 L 56 66 L 50 69 Z" fill={palette.light} opacity="0.72" />
-              <path d="M 14.2 54.5 L 18.6 43.2 L 22.2 44.5 L 18.2 55.2 Z" fill={palette.light} opacity="0.72" />
-              <path d="M 85.8 54.5 L 81.4 43.2 L 77.8 44.5 L 81.8 55.2 Z" fill={palette.light} opacity="0.72" />
-              <g fill="none" stroke={palette.main} strokeWidth="5.2" strokeLinecap="round" strokeLinejoin="round" opacity="0.34">
+              <path d="M 44 66 L 46.8 57.5 L 53.2 57.5 L 56 66 L 50 69 Z" fill={showTierColor ? activePalette.light : '#eef7ff'} opacity="0.72" />
+              <path d="M 14.2 54.5 L 18.6 43.2 L 22.2 44.5 L 18.2 55.2 Z" fill={showTierColor ? activePalette.light : '#eef7ff'} opacity="0.72" />
+              <path d="M 85.8 54.5 L 81.4 43.2 L 77.8 44.5 L 81.8 55.2 Z" fill={showTierColor ? activePalette.light : '#eef7ff'} opacity="0.72" />
+              <g fill="none" stroke={showTierColor ? activePalette.main : '#d6ebff'} strokeWidth="5.2" strokeLinecap="round" strokeLinejoin="round" opacity="0.34">
                 <path d="M 15.5 61.5 L 22 62.5 L 37.5 63 L 41.5 69.5 L 50 67.2 L 58.5 69.5 L 62.5 63 L 78 62.5 L 84.5 61.5" />
                 <path d="M 44 66 L 46.8 57.5 L 53.2 57.5 L 56 66 L 50 69 Z" />
                 <path d="M 14.6 54.2 L 18.6 43.5 L 21.8 44.8" />
                 <path d="M 85.4 54.2 L 81.4 43.5 L 78.2 44.8" />
                 <path d="M 38.5 46 L 44.2 43.8 L 55.8 43.8 L 61.5 46" />
               </g>
-              <g fill="none" stroke={palette.main} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" opacity="0.88">
+              <g fill="none" stroke={showTierColor ? activePalette.main : '#d6ebff'} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" opacity="0.88">
                 <path d="M 15.5 61.5 L 22 62.5 L 37.5 63 L 41.5 69.5 L 50 67.2 L 58.5 69.5 L 62.5 63 L 78 62.5 L 84.5 61.5" />
                 <path d="M 44 66 L 46.8 57.5 L 53.2 57.5 L 56 66 L 50 69 Z" />
                 <path d="M 14.6 54.2 L 18.6 43.5 L 21.8 44.8" />
@@ -1366,7 +1497,7 @@ export default function Stage1KoiChest({
                   opacity: 0,
                   transform: 'scale(0.85)',
                   willChange: 'opacity, transform',
-                  background: `radial-gradient(circle, rgba(255,255,255,0.9) 0%, rgba(${palette.rgb}, 0.65) 26%, rgba(${palette.rgb}, 0.22) 52%, transparent 74%)`,
+                  background: `radial-gradient(circle, rgba(255,255,255,0.9) 0%, rgba(${activePalette.rgb}, 0.65) 26%, rgba(${activePalette.rgb}, 0.22) 52%, transparent 74%)`,
                 }}
               />
               <div
@@ -1375,7 +1506,7 @@ export default function Stage1KoiChest({
                 style={{
                   opacity: 0,
                   transform: 'translate(-50%, -50%) scaleX(0)',
-                  background: `linear-gradient(90deg, transparent, ${palette.light}, #ffffff, ${palette.light}, transparent)`,
+                  background: `linear-gradient(90deg, transparent, ${showTierColor ? activePalette.light : '#dff0ff'}, #ffffff, ${showTierColor ? activePalette.light : '#dff0ff'}, transparent)`,
                   willChange: 'opacity, transform',
                 }}
               />
@@ -1385,7 +1516,7 @@ export default function Stage1KoiChest({
                 style={{
                   opacity: 0,
                   transform: 'translate(-50%, -50%) scaleY(0)',
-                  background: `linear-gradient(180deg, transparent, ${palette.light}, #ffffff, ${palette.light}, transparent)`,
+                  background: `linear-gradient(180deg, transparent, ${showTierColor ? activePalette.light : '#dff0ff'}, #ffffff, ${showTierColor ? activePalette.light : '#dff0ff'}, transparent)`,
                   willChange: 'opacity, transform',
                 }}
               />
@@ -1408,12 +1539,12 @@ export default function Stage1KoiChest({
         </div>
       </div>
 
-      {/* Front koi + zero-blur volumetric light sheets + shockwaves */}
+      {/* Front petals + chi flames + zero-blur volumetric light sheets + shockwaves */}
       <canvas
         ref={frontCanvasRef}
         aria-hidden="true"
         className={`pointer-events-none fixed inset-0 h-full w-full ${
-          isShaking || isOpened ? 'z-[35]' : 'z-[25]'
+          isBurstOrShaking || isOpened ? 'z-[35]' : 'z-[25]'
         }`}
       />
 
