@@ -1,0 +1,2288 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Redesign Ô Vòng #1–#4 (Sample 2) · Bảng Điểm Thịnh Yến Hợp Bích</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700;8..60,800&display=swap"
+  />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      background: #0f3831;
+      color: #fff9eb;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* ---------- Sticky Option Switcher Toolbar ---------- */
+    .pv-bar {
+      position: sticky;
+      top: 0;
+      z-index: 70;
+      width: 100%;
+      padding: 10px 18px;
+      background: rgba(7, 23, 21, 0.9);
+      border-bottom: 1px solid rgba(245, 203, 108, 0.3);
+      backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    .pv-bar-inner {
+      width: min(1440px, 94vw);
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .pv-row-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 12px;
+    }
+
+    .pv-presets {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pv-right-tools {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pv-step-nav {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .pv-nav-btn,
+    .pv-btn,
+    .pv-scn-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 9999px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.06);
+      color: rgba(255, 249, 235, 0.84);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 150ms ease;
+    }
+
+    .pv-nav-btn {
+      border-color: transparent;
+      background: transparent;
+      padding: 5px 10px;
+    }
+
+    .pv-nav-btn:hover:not(:disabled),
+    .pv-btn:hover,
+    .pv-scn-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(245, 203, 108, 0.48);
+      color: #fffdf4;
+      transform: translateY(-1px);
+    }
+
+    .pv-nav-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .pv-btn.is-active {
+      background: linear-gradient(180deg, rgba(245, 203, 108, 0.28), rgba(217, 155, 56, 0.18));
+      border-color: #f5cb6c;
+      color: #fffdf4;
+      font-weight: 700;
+      box-shadow: 0 0 14px rgba(245, 203, 108, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    }
+
+    .pv-scn-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px;
+      border-radius: 9999px;
+      background: rgba(8, 28, 25, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .pv-scn-btn {
+      border-color: transparent;
+      background: transparent;
+      padding: 5px 11px;
+    }
+
+    .pv-scn-btn.is-active {
+      background: rgba(107, 238, 214, 0.2);
+      border-color: rgba(107, 238, 214, 0.55);
+      color: #c8fff4;
+      font-weight: 700;
+    }
+
+    .pv-scn-btn.is-active[data-scn="champion"] {
+      background: linear-gradient(180deg, rgba(245, 203, 108, 0.28), rgba(224, 77, 52, 0.22));
+      border-color: rgba(255, 226, 150, 0.7);
+      color: #fffdf4;
+    }
+
+    .pv-kbd {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 6px;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      font-size: 11px;
+      font-weight: 700;
+      color: #ffe296;
+    }
+
+    .pv-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px 14px;
+      font-size: 12px;
+      color: rgba(200, 255, 244, 0.9);
+    }
+
+    .pv-meta strong { color: #ffe296; }
+    .pv-meta-hint { color: rgba(255, 249, 235, 0.65); font-size: 11.5px; }
+
+    /* ==========================================================
+       LIVE /BANG-DIEM SAMPLE 2 THEME & COMPACT LAYOUT
+       ========================================================== */
+    .lb {
+      --surface: #0f3831;
+      --surface-low: #12443c;
+      --surface-mid: #19594f;
+      --surface-high: #227265;
+      --outline: #d99b38;
+      --primary: #f5cb6c;
+      --on-primary: #0a241f;
+      --gold-ivory: #fffdf4;
+      --gold-warm: #ffe296;
+      --secondary: #6beed6;
+      --jade-glow: #c8fff4;
+      --bronze: #be7240;
+      --tertiary: #e04d34;
+      --on-surface: #fff9eb;
+      --font-ios: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif;
+      --font-lb-display: 'Source Serif 4', 'Playfair Display', Georgia, serif;
+      --font-lb-cell-num: 'Source Serif 4', 'Plus Jakarta Sans', serif;
+
+      position: relative;
+      isolation: isolate;
+      min-height: calc(100dvh - 76px);
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background-color: var(--surface);
+      color: var(--on-surface);
+      font-family: var(--font-ios);
+    }
+
+    .lb-svg-defs {
+      position: absolute;
+      width: 0;
+      height: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    /* ---------- Bright Lantern Festival Backdrop ---------- */
+    .lb-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background: radial-gradient(85% 65% at 50% 28%, #288574, #13403b 68%, #0b2724 100%);
+      overflow: hidden;
+    }
+
+    .lb-bg-arena {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center bottom;
+      opacity: 0.92;
+      filter: saturate(1.16) brightness(1.16);
+    }
+
+    .lb-bg-v {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        to bottom,
+        rgba(11, 39, 36, 0.48) 0%,
+        rgba(14, 52, 47, 0.32) 22%,
+        rgba(19, 64, 59, 0.14) 50%,
+        rgba(14, 48, 44, 0.18) 76%,
+        rgba(11, 39, 36, 0.44) 100%
+      );
+    }
+
+    .lb-bg-h {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(
+        68% 64% at 50% 42%,
+        rgba(29, 90, 80, 0.22) 0%,
+        rgba(19, 64, 59, 0.08) 60%,
+        rgba(11, 39, 36, 0.14) 100%
+      );
+    }
+
+    .lb-bg-glow {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(42% 38% at 14% 42%, rgba(245, 203, 108, 0.22), transparent 70%),
+        radial-gradient(42% 38% at 86% 42%, rgba(217, 69, 43, 0.2), transparent 70%),
+        radial-gradient(52% 36% at 50% 8%, rgba(255, 226, 150, 0.22), transparent 72%);
+    }
+
+    .lb-corner {
+      position: absolute;
+      width: clamp(38px, 4.2vh, 52px);
+      height: clamp(38px, 4.2vh, 52px);
+      color: rgba(233, 194, 122, 0.46);
+    }
+    .lb-corner--tl { top: 16px; left: 16px; }
+    .lb-corner--tr { top: 16px; right: 16px; transform: scaleX(-1); }
+    .lb-corner--bl { bottom: 16px; left: 16px; transform: scaleY(-1); }
+    .lb-corner--br { bottom: 16px; right: 16px; transform: scale(-1); }
+
+    /* ---------- Main Stage Content ---------- */
+    .lb-stage-main {
+      position: relative;
+      z-index: 10;
+      width: min(1440px, 92vw);
+      margin: 0 auto;
+      padding: clamp(12px, 1.8vh, 20px) 0 clamp(8px, 1.2vh, 14px);
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(12px, 1.8vh, 22px);
+    }
+
+    /* ---------- Hero ---------- */
+    .lb-hero {
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: clamp(3px, 0.55vh, 7px);
+    }
+
+    .lb-headline {
+      margin: -0.16em 0 -0.08em;
+      padding: 0.16em 0.04em 0.08em;
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(24px, 3.6vh, 40px);
+      line-height: 1.32;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      background: linear-gradient(180deg, #fffdf4 14%, #fce096 54%, #d99b38 92%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 4px 18px rgba(224, 77, 52, 0.35)) drop-shadow(0 2px 8px rgba(0, 0, 0, 0.65));
+    }
+
+    .lb-sub {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: min(400px, 88vw);
+    }
+
+    .lb-sub-line {
+      height: 1.5px;
+      flex: 1;
+      background: linear-gradient(to right, transparent, var(--tertiary) 45%, var(--primary));
+    }
+
+    .lb-sub-line--right {
+      background: linear-gradient(to left, transparent, var(--tertiary) 45%, var(--primary));
+    }
+
+    .lb-sub-label {
+      font-size: clamp(10.5px, 1.25vh, 12px);
+      line-height: 1.25;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--gold-warm);
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+      white-space: nowrap;
+    }
+
+    /* ---------- 2-Column Split ---------- */
+    .lb-split {
+      width: 100%;
+      display: grid;
+      grid-template-columns: clamp(312px, 27.5vw, 388px) minmax(0, 1fr);
+      gap: clamp(12px, 1.4vw, 20px);
+      align-items: stretch;
+      min-height: 0;
+      flex-shrink: 1;
+    }
+
+    /* ---------- Left Column: Top 1 Spotlight ---------- */
+    .lb-leader {
+      position: relative;
+      min-width: 0;
+      min-height: 0;
+      border-radius: 24px;
+      background: linear-gradient(
+        180deg,
+        rgba(24, 80, 71, 0.34) 0%,
+        rgba(13, 46, 41, 0.44) 55%,
+        rgba(10, 36, 32, 0.52) 100%
+      );
+      border: 1px solid rgba(251, 239, 210, 0.3);
+      backdrop-filter: blur(32px) saturate(205%) brightness(1.08);
+      -webkit-backdrop-filter: blur(32px) saturate(205%) brightness(1.08);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow:
+        0 28px 64px -18px rgba(4, 18, 16, 0.52),
+        inset 0 1px 0 rgba(255, 250, 235, 0.34),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+    }
+
+    .lb-leader::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 28px;
+      right: 28px;
+      height: 1px;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, transparent, rgba(251, 239, 210, 0.58) 50%, transparent);
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .lb-leader.is-cm { border-color: rgba(240, 108, 80, 0.58); }
+    .lb-leader.is-champ {
+      border-color: rgba(255, 226, 150, 0.72);
+      box-shadow:
+        0 24px 56px -16px rgba(4, 18, 16, 0.56),
+        0 0 28px rgba(245, 203, 108, 0.18),
+        inset 0 1px 0 rgba(255, 248, 224, 0.38),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+    }
+
+    .lb-leader-hero {
+      position: relative;
+      flex: 1 1 0;
+      min-height: clamp(160px, 23vh, 260px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: visible;
+    }
+
+    .lb-leader-art {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      object-position: center;
+      transform: scale(1.06);
+      pointer-events: none;
+      user-select: none;
+      mask-image: radial-gradient(ellipse 68% 62% at 50% 44%, #000 50%, rgba(0, 0, 0, 0.68) 70%, transparent 94%);
+      -webkit-mask-image: radial-gradient(ellipse 68% 62% at 50% 44%, #000 50%, rgba(0, 0, 0, 0.68) 70%, transparent 94%);
+    }
+
+    .lb-leader-hero-fade {
+      position: absolute;
+      left: -14%;
+      right: -14%;
+      bottom: 2px;
+      height: clamp(56px, 8.2vh, 84px);
+      z-index: 2;
+      pointer-events: none;
+      background:
+        radial-gradient(46% 62% at 50% 62%, rgba(210, 255, 245, 0.34) 0%, rgba(123, 227, 206, 0.14) 55%, transparent 100%),
+        radial-gradient(38% 54% at 24% 68%, rgba(154, 242, 224, 0.24) 0%, transparent 100%),
+        radial-gradient(38% 54% at 76% 68%, rgba(255, 232, 178, 0.2) 0%, transparent 100%);
+      filter: blur(12px);
+      opacity: 0.95;
+    }
+
+    .lb-leader-badges {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      right: 12px;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .lb-leader-rank-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px 11px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 232, 178, 0.42);
+      backdrop-filter: blur(18px) saturate(180%);
+      -webkit-backdrop-filter: blur(18px) saturate(180%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 6px 16px rgba(0, 0, 0, 0.18);
+      font-family: var(--font-lb-display);
+      font-size: 13px;
+      line-height: 16px;
+      font-weight: 800;
+      color: var(--gold-warm);
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+
+    .lb-leader-status-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(123, 227, 206, 0.42);
+      backdrop-filter: blur(18px) saturate(180%);
+      -webkit-backdrop-filter: blur(18px) saturate(180%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 6px 16px rgba(0, 0, 0, 0.18);
+      font-size: 10px;
+      line-height: 14px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--secondary);
+    }
+
+    .lb-leader-status-pill--cm {
+      background: rgba(168, 41, 25, 0.88);
+      border-color: rgba(255, 226, 150, 0.65);
+      color: var(--gold-ivory);
+    }
+
+    .lb-leader-status-pill--champ {
+      background: linear-gradient(90deg, #ffe296, #d99b38);
+      border-color: var(--gold-ivory);
+      color: var(--on-primary);
+    }
+
+    .lb-leader-body {
+      position: relative;
+      z-index: 3;
+      flex: 0 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: clamp(9px, 1.2vh, 13px);
+      padding: clamp(10px, 1.2vh, 14px) clamp(14px, 1.5vw, 20px) clamp(14px, 1.8vh, 20px);
+      min-height: 0;
+    }
+
+    .lb-leader-meta { min-width: 0; }
+    .lb-leader-meta h2 {
+      margin: 0;
+      font-family: var(--font-lb-display);
+      font-size: clamp(19px, 2.35vh, 24px);
+      line-height: 1.18;
+      font-weight: 700;
+      color: var(--gold-ivory);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+    }
+    .lb-leader-meta p {
+      margin: 2px 0 0;
+      font-size: clamp(11.5px, 1.3vh, 13px);
+      line-height: 1.3;
+      font-weight: 600;
+      color: var(--jade-glow);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .lb-leader-score-box {
+      flex: none;
+      border-radius: 16px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.095) 0%, rgba(255, 255, 255, 0.04) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.17);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 8px 20px rgba(0, 0, 0, 0.16);
+      padding: clamp(10px, 1.3vh, 14px) clamp(12px, 1.3vw, 16px);
+      display: flex;
+      flex-direction: column;
+      gap: clamp(7px, 1vh, 10px);
+    }
+
+    .lb-leader-score-circle-wrap {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .lb-leader-ring {
+      position: relative;
+      width: clamp(70px, 8vh, 82px);
+      height: clamp(70px, 8vh, 82px);
+      aspect-ratio: 1 / 1;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 9999px;
+    }
+
+    .lb-leader-ring svg,
+    .lb-total-ring svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      transform: rotate(-90deg);
+      overflow: visible;
+    }
+
+    .lb-ring-track {
+      fill: rgba(6, 22, 19, 0.45);
+      stroke: rgba(255, 255, 255, 0.14);
+      stroke-width: 5.5;
+    }
+
+    .lb-leader-ring-arc,
+    .lb-ring-arc {
+      fill: none;
+      stroke-width: 5.5;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 450ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .lb-leader-ring-arc {
+      stroke: url(#lb-grad-r1);
+      filter: drop-shadow(0 0 6px rgba(245, 203, 108, 0.52));
+    }
+
+    .lb-leader.is-cm .lb-leader-ring-arc {
+      stroke: url(#lb-grad-cm);
+      filter: drop-shadow(0 0 7px rgba(224, 77, 52, 0.6));
+    }
+
+    .lb-leader.is-champ .lb-leader-ring-arc {
+      stroke: url(#lb-grad-champ);
+      filter: drop-shadow(0 0 8px rgba(255, 226, 150, 0.68));
+    }
+
+    .lb-leader-ring-inner {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      line-height: 1;
+    }
+
+    .lb-leader-ring-inner strong {
+      font-family: var(--font-lb-display);
+      font-size: clamp(22px, 2.8vh, 28px);
+      line-height: 0.95;
+      font-weight: 800;
+      color: var(--gold-ivory);
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+
+    .lb-leader-ring-inner span {
+      margin-top: 2px;
+      font-family: var(--font-lb-cell-num);
+      font-size: 10px;
+      line-height: 1.1;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .lb-leader-circle-meta {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .lb-leader-lbl {
+      display: block;
+      font-size: 10.5px;
+      line-height: 14px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--jade-glow);
+      opacity: 0.9;
+    }
+
+    .lb-leader-circle-status {
+      display: block;
+      margin-top: 3px;
+      font-size: 12.5px;
+      line-height: 1.25;
+      font-weight: 700;
+      color: var(--gold-ivory);
+    }
+
+    .lb-leader-kd-badge {
+      width: 48px;
+      height: 48px;
+      aspect-ratio: 1 / 1;
+      flex-shrink: 0;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(245, 203, 108, 0.48);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .lb-leader-kd-badge small {
+      font-size: 9px;
+      line-height: 1;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--primary);
+    }
+
+    .lb-leader-kd-badge strong {
+      font-family: var(--font-lb-cell-num);
+      font-size: 16px;
+      line-height: 1.1;
+      font-weight: 800;
+      color: var(--gold-warm);
+    }
+
+    .lb-leader-rounds {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: clamp(6px, 0.7vw, 9px);
+    }
+
+    .lb-leader-round {
+      flex: 1 1 56px;
+      min-width: 52px;
+      max-width: 74px;
+      border-radius: 13px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.11) 0%, rgba(16, 62, 54, 0.22) 100%);
+      border: 1px solid rgba(245, 203, 108, 0.45);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      padding: clamp(7px, 1vh, 11px) 4px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+    }
+
+    .lb-leader-round.is-p1 {
+      background: linear-gradient(180deg, rgba(255, 226, 150, 0.18) 0%, rgba(212, 146, 34, 0.12) 100%);
+      border-color: rgba(247, 208, 107, 0.7);
+      box-shadow: inset 0 1px 0 rgba(255, 248, 224, 0.3);
+    }
+
+    .lb-leader-round.is-win {
+      background: linear-gradient(180deg, rgba(255, 99, 71, 0.85), rgba(181, 36, 20, 0.9));
+      border-color: rgba(255, 226, 150, 0.85);
+    }
+
+    .lb-leader-round.is-empty {
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px dashed rgba(255, 255, 255, 0.22);
+      box-shadow: none;
+    }
+
+    .lb-leader-round-lbl {
+      font-size: 11px;
+      line-height: 14px;
+      font-weight: 700;
+      color: var(--primary);
+    }
+    .lb-leader-round.is-win .lb-leader-round-lbl { color: var(--gold-warm); }
+    .lb-leader-round.is-empty .lb-leader-round-lbl { color: rgba(255, 248, 230, 0.72); font-weight: 600; }
+
+    .lb-leader-round-val {
+      font-family: var(--font-lb-cell-num);
+      font-size: clamp(14px, 1.8vh, 16.5px);
+      line-height: 1.15;
+      font-weight: 700;
+      color: var(--gold-ivory);
+    }
+    .lb-leader-round.is-empty .lb-leader-round-val { color: rgba(255, 248, 230, 0.72); font-weight: 600; }
+
+    /* ---------- Right Column: Broadcast Board ---------- */
+    .lb-board {
+      position: relative;
+      width: 100%;
+      flex-shrink: 1;
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      border-radius: 24px;
+      background: linear-gradient(180deg, rgba(29, 90, 80, 0.46) 0%, rgba(16, 56, 50, 0.56) 100%);
+      border: 1px solid rgba(233, 194, 122, 0.34);
+      backdrop-filter: blur(26px) saturate(190%) brightness(1.08);
+      -webkit-backdrop-filter: blur(26px) saturate(190%) brightness(1.08);
+      padding: clamp(14px, 1.9vh, 22px) clamp(14px, 1.6vw, 22px);
+      box-shadow:
+        0 28px 64px -18px rgba(4, 18, 16, 0.52),
+        inset 0 1px 0 rgba(251, 239, 210, 0.28);
+    }
+
+    .lb-board::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 36px;
+      right: 36px;
+      height: 1px;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, transparent, rgba(251, 239, 210, 0.52) 50%, transparent);
+      pointer-events: none;
+    }
+
+    .lb-head {
+      position: relative;
+      z-index: 15;
+      display: grid;
+      grid-template-columns: 44px minmax(170px, 218px) 1fr 122px;
+      align-items: center;
+      gap: 10px;
+      padding: 0 14px clamp(5px, 0.75vh, 9px);
+      border-left: 2px solid transparent;
+      border-right: 2px solid transparent;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.11);
+    }
+
+    .lb-head-col {
+      font-size: 11px;
+      line-height: 15px;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--gold-warm);
+    }
+    .lb-head-col--center { text-align: center; }
+
+    .lb-flat-cols {
+      display: grid;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .lb-board.is-s2 .lb-flat-cols {
+      grid-template-columns: 54px 10px repeat(var(--s2-cols, 5), minmax(36px, 68px));
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .lb-board.is-s1 .lb-flat-cols {
+      grid-template-columns: repeat(var(--s1-cols, 2), clamp(56px, 5.2vw, 68px)) 16px clamp(56px, 5.6vw, 68px);
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .lb-col-lbl {
+      text-align: center;
+      font-size: 11.5px;
+      line-height: 15px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: rgba(214, 245, 238, 0.78);
+      white-space: nowrap;
+    }
+    .lb-col-lbl--kd { color: var(--gold-warm); }
+    .lb-col-sep {
+      width: 1px;
+      height: 16px;
+      justify-self: center;
+      background: rgba(245, 203, 108, 0.34);
+    }
+
+    /* ---------- 4 Rows ---------- */
+    .lb-rows {
+      list-style: none;
+      margin: 0;
+      padding: clamp(8px, 1.15vh, 14px) 0 0;
+      display: flex;
+      flex-direction: column;
+      gap: clamp(7px, 1.2vh, 13px);
+    }
+
+    .lb-row {
+      position: relative;
+      display: grid;
+      grid-template-columns: 44px minmax(170px, 218px) 1fr 122px;
+      align-items: center;
+      gap: 10px;
+      padding: clamp(9px, 1.35vh, 15px) 16px;
+      border-radius: 17px;
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      background: rgba(255, 255, 255, 0.055);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      overflow: visible;
+    }
+
+    .lb-row::before {
+      content: '';
+      position: absolute;
+      left: 7px;
+      top: 14px;
+      bottom: 14px;
+      width: 3.5px;
+      border-radius: 9999px;
+      background: rgba(145, 224, 210, 0.45);
+    }
+
+    .lb-row.r1 {
+      background: linear-gradient(90deg, rgba(245, 203, 108, 0.18) 0%, rgba(255, 255, 255, 0.06) 65%);
+      border-color: rgba(245, 203, 108, 0.46);
+      box-shadow: inset 0 1px 0 rgba(255, 240, 198, 0.24), 0 10px 24px rgba(0, 0, 0, 0.22);
+    }
+    .lb-row.r1::before { background: linear-gradient(to bottom, #fff6cf, var(--primary)); }
+
+    .lb-row.r2 {
+      background: linear-gradient(90deg, rgba(107, 238, 214, 0.13) 0%, rgba(255, 255, 255, 0.05) 65%);
+      border-color: rgba(107, 238, 214, 0.34);
+    }
+    .lb-row.r2::before { background: linear-gradient(to bottom, #d4fff6, var(--secondary)); }
+
+    .lb-row.r3 {
+      background: linear-gradient(90deg, rgba(190, 114, 64, 0.13) 0%, rgba(255, 255, 255, 0.045) 65%);
+      border-color: rgba(190, 114, 64, 0.34);
+    }
+    .lb-row.r3::before { background: linear-gradient(to bottom, #d68550, #964e24); }
+
+    .lb-row.r4 {
+      background: rgba(255, 255, 255, 0.045);
+      border-color: rgba(255, 255, 255, 0.1);
+    }
+    .lb-row.r4::before { background: rgba(135, 195, 185, 0.42); }
+
+    .lb-row.is-cm {
+      background: linear-gradient(90deg, rgba(224, 77, 52, 0.24) 0%, rgba(255, 255, 255, 0.06) 68%);
+      border-color: rgba(240, 108, 80, 0.62);
+      box-shadow: inset 0 1px 0 rgba(255, 224, 214, 0.2), 0 12px 28px rgba(224, 77, 52, 0.16);
+    }
+    .lb-row.is-cm::before { background: linear-gradient(to bottom, #ffe296, #ff6b4a, #c73220); }
+
+    .lb-row.is-champ {
+      background: linear-gradient(90deg, rgba(255, 226, 150, 0.24) 0%, rgba(224, 77, 52, 0.12) 48%, rgba(255, 255, 255, 0.07) 100%);
+      border-color: rgba(255, 226, 150, 0.72);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 14px 32px rgba(0, 0, 0, 0.28);
+    }
+    .lb-row.is-champ::before { background: linear-gradient(to bottom, #fffdf4, var(--primary), var(--tertiary)); }
+
+    .lb-rank {
+      font-family: var(--font-lb-display);
+      font-size: clamp(28px, 3.8vh, 42px);
+      line-height: 1;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      font-variant-numeric: lining-nums tabular-nums;
+      text-align: center;
+      color: rgba(235, 248, 244, 0.9);
+    }
+    .lb-row.r1 .lb-rank { color: var(--gold-warm); text-shadow: 0 0 18px rgba(245, 203, 108, 0.38); }
+    .lb-row.r2 .lb-rank { color: #9ef7e8; }
+    .lb-row.r3 .lb-rank { color: #e2a278; }
+    .lb-row.is-cm .lb-rank { color: var(--gold-ivory); }
+    .lb-row.r1.is-cm .lb-rank, .lb-row.is-champ .lb-rank {
+      color: var(--gold-warm);
+      text-shadow: 0 0 20px rgba(245, 203, 108, 0.5);
+    }
+
+    /* ---------- Team & Mascot ---------- */
+    .lb-team { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .lb-mascot {
+      position: relative;
+      flex-shrink: 0;
+      width: clamp(44px, 5.6vh, 58px);
+      height: clamp(44px, 5.6vh, 58px);
+    }
+    .lb-mascot-img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: 9999px;
+      overflow: hidden;
+      border: 2.5px solid rgba(245, 203, 108, 0.85);
+      background: var(--surface);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.42);
+    }
+    .lb-row.r1 .lb-mascot-img { border-color: var(--gold-warm); box-shadow: 0 0 16px rgba(245, 203, 108, 0.35); }
+    .lb-row.r2 .lb-mascot-img { border-color: var(--secondary); }
+    .lb-row.r3 .lb-mascot-img { border-color: var(--bronze); }
+    .lb-mascot.is-cm .lb-mascot-img { border-color: #ff6b4a; }
+    .lb-mascot.is-champ .lb-mascot-img { border-color: var(--gold-warm); box-shadow: 0 0 22px rgba(245, 203, 108, 0.65); }
+    .lb-mascot-img img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.1); }
+
+    .lb-team-txt { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .lb-team-name-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .lb-team-txt b {
+      font-family: var(--font-lb-display);
+      font-size: clamp(15.5px, 1.9vh, 18.5px);
+      line-height: 1.25;
+      font-weight: 700;
+      color: var(--gold-ivory);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .lb-team-txt small {
+      font-style: normal;
+      font-size: clamp(13px, 1.5vh, 14.5px);
+      line-height: 1.3;
+      font-weight: 600;
+      color: #e4fff9;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.58);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .lb-row-badge {
+      flex-shrink: 0;
+      padding: 2px 8px;
+      border-radius: 9999px;
+      font-size: 10px;
+      line-height: 14px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    .lb-row-badge--cm {
+      background: linear-gradient(90deg, #ff6347, #b52414);
+      border: 1px solid var(--gold-warm);
+      color: var(--gold-ivory);
+      box-shadow: 0 0 10px rgba(224, 77, 52, 0.45);
+    }
+    .lb-row-badge--champ {
+      background: linear-gradient(90deg, #fff3c6, #f5cb6c);
+      border: 1px solid var(--gold-ivory);
+      color: var(--on-primary);
+    }
+
+    /* ---------- Flat Cells (Baseline Mode 0) ---------- */
+    .lb-row-sep {
+      width: 1px;
+      height: 30px;
+      justify-self: center;
+      background: linear-gradient(to bottom, transparent, rgba(255, 255, 255, 0.22), transparent);
+    }
+
+    .lb-c-s1-total {
+      width: clamp(48px, 5.6vh, 56px);
+      height: clamp(48px, 5.6vh, 56px);
+      aspect-ratio: 1 / 1;
+      flex-shrink: 0;
+      justify-self: center;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(107, 238, 214, 0.45);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      font-family: var(--font-lb-cell-num);
+      font-size: clamp(14px, 1.7vh, 17px);
+      font-weight: 700;
+      color: #dffef7;
+      text-align: center;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+
+    .lb-cell-kd {
+      justify-self: center;
+      min-width: 50px;
+      padding: 6px 8px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(245, 203, 108, 0.42);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+      font-family: var(--font-lb-cell-num);
+      font-size: clamp(15.5px, 1.95vh, 19px);
+      line-height: 1.1;
+      font-weight: 700;
+      color: #ffeab0;
+      text-align: center;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+
+    .lb-cell {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: clamp(44px, 5.4vh, 54px);
+      padding: 3px 2px;
+      border-radius: 11px;
+      text-align: center;
+      transition: transform 160ms ease, background-color 160ms ease;
+    }
+
+    .lb-cell--empty {
+      color: rgba(220, 255, 248, 0.36);
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .lb-cell-main {
+      position: relative;
+      z-index: 2;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-lb-cell-num);
+      font-size: clamp(15.5px, 1.95vh, 19px);
+      line-height: 1.05;
+      font-weight: 700;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+
+    .lb-cell-sub {
+      position: relative;
+      z-index: 2;
+      font-family: var(--font-ios);
+      font-size: clamp(10.5px, 1.2vh, 12px);
+      line-height: 1.1;
+      font-weight: 600;
+      margin-top: 2px;
+      opacity: 0.88;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .lb-cell-single {
+      display: none;
+      position: relative;
+      z-index: 2;
+      line-height: 1;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+
+    /* Mode 0 (Hiện tại 2 dòng) */
+    .lb-cell--p1 {
+      background: linear-gradient(180deg, rgba(255, 224, 128, 0.26), rgba(212, 146, 34, 0.18));
+      border: 1px solid rgba(247, 208, 107, 0.72);
+      color: #fffef2;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26), 0 4px 12px rgba(245, 203, 108, 0.16);
+    }
+    .lb-cell--p1 .lb-cell-sub { color: #ffe69e; }
+
+    .lb-cell--p2 {
+      background: linear-gradient(180deg, rgba(64, 236, 208, 0.22), rgba(18, 122, 110, 0.32));
+      border: 1px solid rgba(94, 242, 214, 0.56);
+      color: #ebfffc;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    }
+    .lb-cell--p2 .lb-cell-sub { color: #9ffcf0; }
+
+    .lb-cell--p3 { color: #e4ac84; }
+    .lb-cell--p3 .lb-cell-sub { opacity: 0.74; }
+
+    .lb-cell--p4 { color: rgba(214, 235, 230, 0.66); }
+    .lb-cell--p4 .lb-cell-sub { opacity: 0.72; }
+
+    .lb-cell--win {
+      background: linear-gradient(180deg, rgba(255, 99, 71, 0.9), rgba(181, 36, 20, 0.9));
+      border: 1px solid rgba(255, 226, 150, 0.85);
+      color: var(--gold-ivory);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 4px 14px rgba(224, 77, 52, 0.42);
+    }
+    .lb-cell--win .lb-cell-sub { color: var(--gold-warm); opacity: 1; }
+
+    /* Shared Single-Line Mode for Vibes 1-3 */
+    .lb:not([data-cell-opt="0"]) .lb-cell-main,
+    .lb:not([data-cell-opt="0"]) .lb-cell-sub {
+      display: none;
+    }
+    .lb:not([data-cell-opt="0"]) .lb-cell-single {
+      display: inline-block;
+    }
+
+    /* ==========================================================
+       3 VIBES (1-LINE CLEAN CELLS)
+       ========================================================== */
+
+    /* --- Vibe 1: Tối giản Hiện đại (Apple Glass · Borderless Tinted Discs) --- */
+    .lb[data-cell-opt="1"] .lb-cell:not(.lb-cell--empty) {
+      width: 48px;
+      height: 44px;
+      min-height: 0;
+      justify-self: center;
+      padding: 0;
+      border-radius: 12px;
+      border: 0;
+    }
+
+    .lb[data-cell-opt="1"] .lb-cell-single {
+      font-family: var(--font-lb-display);
+      font-size: clamp(18px, 2.2vh, 22px);
+      font-weight: 800;
+    }
+
+    .lb[data-cell-opt="1"] .lb-cell--p1 {
+      background: rgba(245, 203, 108, 0.22);
+      box-shadow: inset 0 1px 0 rgba(255, 250, 235, 0.36), 0 4px 14px rgba(245, 203, 108, 0.14);
+      color: #fffef4;
+      text-shadow: 0 0 12px rgba(245, 203, 108, 0.55);
+    }
+
+    .lb[data-cell-opt="1"] .lb-cell--p2 {
+      background: rgba(107, 238, 214, 0.13);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      color: #d4fff6;
+    }
+
+    .lb[data-cell-opt="1"] .lb-cell--p3 {
+      background: rgba(255, 255, 255, 0.065);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      color: #f2be92;
+    }
+
+    .lb[data-cell-opt="1"] .lb-cell--p4 {
+      background: rgba(255, 255, 255, 0.038);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      color: rgba(226, 242, 239, 0.88);
+    }
+
+    .lb[data-cell-opt="1"] .lb-cell--win {
+      background: linear-gradient(180deg, rgba(255, 99, 71, 0.84), rgba(181, 36, 20, 0.88));
+      box-shadow: inset 0 1px 0 rgba(255, 236, 190, 0.42), 0 4px 16px rgba(224, 77, 52, 0.38);
+      color: #fffdf4;
+    }
+
+    /* --- Vibe 2: Giải đấu TFT / Livestream (Chữ to sắc nét + Vạch phân bậc) --- */
+    .lb[data-cell-opt="2"] .lb-cell:not(.lb-cell--empty) {
+      background: transparent;
+      border: 0;
+      box-shadow: none;
+      gap: 5px;
+    }
+
+    .lb[data-cell-opt="2"] .lb-cell-single {
+      font-family: var(--font-ios);
+      font-size: clamp(19px, 2.4vh, 24px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.72);
+    }
+
+    .lb[data-cell-opt="2"] .lb-cell--p1::after,
+    .lb[data-cell-opt="2"] .lb-cell--p2::after,
+    .lb[data-cell-opt="2"] .lb-cell--p3::after,
+    .lb[data-cell-opt="2"] .lb-cell--p4::after,
+    .lb[data-cell-opt="2"] .lb-cell--win::after {
+      content: '';
+      display: block;
+      border-radius: 9999px;
+    }
+
+    .lb[data-cell-opt="2"] .lb-cell--p1 { color: #ffe596; }
+    .lb[data-cell-opt="2"] .lb-cell--p1::after {
+      width: 26px;
+      height: 3.5px;
+      background: #f5cb6c;
+      box-shadow: 0 0 8px rgba(245, 203, 108, 0.85);
+    }
+
+    .lb[data-cell-opt="2"] .lb-cell--p2 { color: #7ef5de; }
+    .lb[data-cell-opt="2"] .lb-cell--p2::after {
+      width: 22px;
+      height: 3px;
+      background: #6beed6;
+      box-shadow: 0 0 6px rgba(107, 238, 214, 0.65);
+    }
+
+    .lb[data-cell-opt="2"] .lb-cell--p3 { color: #f3a86b; }
+    .lb[data-cell-opt="2"] .lb-cell--p3::after {
+      width: 18px;
+      height: 2.5px;
+      background: #e5985c;
+    }
+
+    .lb[data-cell-opt="2"] .lb-cell--p4 { color: #dceee9; }
+    .lb[data-cell-opt="2"] .lb-cell--p4::after {
+      width: 14px;
+      height: 2.5px;
+      background: rgba(190, 228, 222, 0.65);
+    }
+
+    .lb[data-cell-opt="2"] .lb-cell--win {
+      width: 48px;
+      justify-self: center;
+      background: rgba(181, 36, 20, 0.72);
+      border-radius: 12px;
+      color: #fffdf4;
+    }
+    .lb[data-cell-opt="2"] .lb-cell--win::after {
+      width: 26px;
+      height: 3.5px;
+      background: #ffe296;
+      box-shadow: 0 0 8px rgba(255, 226, 150, 0.85);
+    }
+
+    /* --- Vibe 3: Cổ Phong Á Đông (Ánh kim & Ngọc · Mềm mại) --- */
+    .lb[data-cell-opt="3"] .lb-cell:not(.lb-cell--empty) {
+      background: transparent;
+      border: 0;
+      box-shadow: none;
+    }
+
+    .lb[data-cell-opt="3"] .lb-cell-single {
+      font-family: var(--font-lb-display);
+      font-size: clamp(19px, 2.4vh, 24px);
+      font-weight: 800;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
+    }
+
+    .lb[data-cell-opt="3"] .lb-cell--p1 {
+      width: 44px;
+      height: 44px;
+      min-height: 0;
+      justify-self: center;
+      padding: 0;
+      border-radius: 9999px;
+      border: 1px solid rgba(245, 203, 108, 0.58);
+      background: radial-gradient(circle at 50% 50%, rgba(255, 224, 128, 0.28), rgba(217, 155, 56, 0.08) 70%);
+      box-shadow: 0 0 14px rgba(245, 203, 108, 0.18);
+      color: #fffef4;
+    }
+
+    .lb[data-cell-opt="3"] .lb-cell--p2::after,
+    .lb[data-cell-opt="3"] .lb-cell--p3::after,
+    .lb[data-cell-opt="3"] .lb-cell--p4::after {
+      content: '';
+      display: block;
+      width: 4px;
+      height: 4px;
+      margin-top: 4px;
+      transform: rotate(45deg);
+    }
+
+    .lb[data-cell-opt="3"] .lb-cell--p2 {
+      background: radial-gradient(circle at 50% 50%, rgba(107, 238, 214, 0.24), transparent 72%);
+      color: #d8fff8;
+    }
+    .lb[data-cell-opt="3"] .lb-cell--p2::after {
+      background: #6beed6;
+      box-shadow: 0 0 6px rgba(107, 238, 214, 0.7);
+    }
+
+    .lb[data-cell-opt="3"] .lb-cell--p3 {
+      background: radial-gradient(circle at 50% 50%, rgba(224, 140, 82, 0.24), transparent 72%);
+      color: #f5c496;
+    }
+    .lb[data-cell-opt="3"] .lb-cell--p3::after {
+      background: #e5a472;
+    }
+
+    .lb[data-cell-opt="3"] .lb-cell--p4 {
+      background: radial-gradient(circle at 50% 50%, rgba(166, 224, 218, 0.16), transparent 72%);
+      color: #e4f5f1;
+    }
+    .lb[data-cell-opt="3"] .lb-cell--p4::after {
+      background: rgba(200, 235, 228, 0.72);
+    }
+
+    .lb[data-cell-opt="3"] .lb-cell--win {
+      width: 44px;
+      height: 44px;
+      min-height: 0;
+      justify-self: center;
+      padding: 0;
+      border-radius: 9999px;
+      border: 1.5px solid rgba(255, 226, 150, 0.88);
+      background: radial-gradient(circle at 50% 45%, rgba(255, 99, 71, 0.88), rgba(143, 23, 16, 0.92));
+      box-shadow: 0 0 14px rgba(224, 77, 52, 0.45);
+      color: #fffdf4;
+    }
+
+    /* ---------- Total Score Column (Sample 2 Ring) ---------- */
+    .lb-total {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      border-radius: 9999px;
+    }
+
+    .lb-total-ring {
+      position: relative;
+      width: clamp(72px, 8.4vh, 86px);
+      height: clamp(72px, 8.4vh, 86px);
+      aspect-ratio: 1 / 1;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 9999px;
+    }
+
+    .lb-total-ring-inner {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      line-height: 1;
+    }
+
+    .lb-total-ring-inner strong {
+      font-family: var(--font-lb-display);
+      font-size: clamp(22px, 2.8vh, 28px);
+      line-height: 0.96;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      font-variant-numeric: lining-nums tabular-nums;
+      color: var(--gold-ivory);
+    }
+
+    .lb-total-ring-inner span {
+      margin-top: 2px;
+      font-size: clamp(9.5px, 1.1vh, 10.5px);
+      line-height: 1.1;
+      font-weight: 700;
+      color: rgba(224, 255, 248, 0.85);
+    }
+
+    .lb-row.r1 .lb-ring-arc { stroke: url(#lb-grad-r1); filter: drop-shadow(0 0 6px rgba(245, 203, 108, 0.55)); }
+    .lb-row.r2 .lb-ring-arc { stroke: url(#lb-grad-r2); filter: drop-shadow(0 0 5px rgba(107, 238, 214, 0.42)); }
+    .lb-row.r3 .lb-ring-arc { stroke: url(#lb-grad-r3); }
+    .lb-row.r4 .lb-ring-arc { stroke: url(#lb-grad-r4); }
+    .lb-row.is-cm .lb-ring-arc { stroke: url(#lb-grad-cm); filter: drop-shadow(0 0 7px rgba(224, 77, 52, 0.6)); }
+    .lb-row.is-champ .lb-ring-arc { stroke: url(#lb-grad-champ); filter: drop-shadow(0 0 8px rgba(255, 226, 150, 0.72)); }
+
+    /* ---------- Bottom Dock Bar ---------- */
+    .lb-legend-bar {
+      position: relative;
+      z-index: 25;
+      flex-shrink: 0;
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 14px;
+      padding: 0 8px;
+    }
+
+    .lb-dock-left {
+      justify-self: start;
+      display: inline-flex;
+      align-items: center;
+      padding: 7px 14px;
+      border-radius: 9999px;
+      background: rgba(8, 26, 23, 0.62);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(14px);
+    }
+
+    .lb-c-scale {
+      font-size: 12px;
+      line-height: 16px;
+      font-weight: 600;
+      color: rgba(220, 255, 248, 0.84);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+
+    .lb-tip-wrap { position: relative; display: inline-flex; align-items: center; }
+    .lb-tip-btn {
+      width: 17px;
+      height: 17px;
+      padding: 0;
+      border-radius: 9999px;
+      border: 1px solid rgba(245, 203, 108, 0.72);
+      background: rgba(12, 42, 37, 0.85);
+      color: var(--gold-warm);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: help;
+    }
+    .lb-tip-popover {
+      position: absolute;
+      bottom: calc(100% + 10px);
+      left: 0;
+      transform: translateY(4px);
+      width: min(300px, calc(100vw - 32px));
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 11px 13px;
+      border-radius: 14px;
+      background: rgba(15, 29, 30, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      backdrop-filter: blur(24px) saturate(180%);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.48);
+      color: var(--on-surface);
+      font-size: 12px;
+      line-height: 1.45;
+      white-space: normal;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      z-index: 40;
+      transition: opacity 160ms ease, transform 160ms ease, visibility 160ms;
+    }
+    .lb-tip-title {
+      color: var(--gold-warm);
+      font-size: 12.5px;
+      font-weight: 700;
+      padding-bottom: 5px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .lb-tip-wrap:hover .lb-tip-popover,
+    .lb-tip-wrap:focus-within .lb-tip-popover {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+    }
+
+    .lb-dock-center { justify-self: center; display: flex; align-items: center; }
+    .lb-cap-pill {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      align-items: stretch;
+      min-width: 300px;
+      border-radius: 9999px;
+      overflow: hidden;
+      background: rgba(8, 26, 23, 0.74);
+      border: 1.5px solid rgba(251, 239, 210, 0.38);
+      backdrop-filter: blur(14px);
+    }
+    .lb-cap-pill.is-s1 { border-color: rgba(232, 246, 242, 0.44); }
+    .lb-cap-pill::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 1.5px;
+      transform: translateX(-0.75px);
+      background: rgba(251, 239, 210, 0.24);
+      z-index: 3;
+    }
+    .lb-cap-half {
+      position: relative;
+      z-index: 2;
+      border: 0;
+      padding: clamp(9px, 1.1vh, 11px) 24px;
+      background: transparent;
+      color: rgba(255, 249, 235, 0.76);
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 160ms ease, color 160ms ease;
+    }
+    .lb-cap-half--s1.is-active { background: #e8f6f2; color: #0b2724; font-weight: 700; }
+    .lb-cap-half--s2.is-active { background: #fbf0d6; color: #0b2724; font-weight: 700; }
+
+    .lb-dock-right { justify-self: end; display: flex; align-items: center; }
+    .lb-champ-trigger {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: clamp(6px, 0.85vh, 9px) 20px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: rgba(255, 249, 235, 0.48);
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 700;
+      opacity: 0.78;
+      cursor: not-allowed;
+      backdrop-filter: blur(18px);
+    }
+    .lb-champ-trigger.is-ready {
+      background: rgba(245, 203, 108, 0.24);
+      border-color: rgba(255, 232, 178, 0.68);
+      color: var(--gold-ivory);
+      opacity: 1;
+      cursor: pointer;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 8px 22px rgba(0, 0, 0, 0.28);
+    }
+
+    .lb-stage-footer {
+      position: relative;
+      z-index: 10;
+      padding: 4px 24px 10px;
+      text-align: center;
+    }
+    .lb-stage-footer p {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 500;
+      color: rgba(255, 249, 235, 0.88);
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+    }
+
+    /* ---------- Responsive ---------- */
+    @media (max-width: 1180px) {
+      .lb-split {
+        grid-template-columns: clamp(276px, 28vw, 330px) minmax(0, 1fr);
+        gap: 12px;
+      }
+      .lb-head, .lb-row {
+        grid-template-columns: 38px minmax(145px, 185px) 1fr 102px;
+        gap: 8px;
+        padding-left: 12px;
+        padding-right: 12px;
+      }
+      .lb-board.is-s2 .lb-flat-cols {
+        grid-template-columns: 48px 8px repeat(var(--s2-cols, 5), minmax(34px, 60px));
+      }
+      .lb-total-ring,
+      .lb-leader-ring {
+        width: 70px;
+        height: 70px;
+      }
+    }
+
+    @media (max-width: 900px) {
+      .lb-corner,
+      .lb-head { display: none; }
+      .lb-split { grid-template-columns: 1fr; }
+      .lb-leader {
+        display: grid;
+        grid-template-columns: 185px minmax(0, 1fr);
+      }
+      .lb-leader-hero { min-height: 175px; }
+      .lb-leader-hero-fade { display: none; }
+      .lb-row {
+        grid-template-columns: 40px minmax(0, 1fr) auto;
+        gap: 10px 12px;
+        padding: 12px 14px;
+      }
+      .lb-row .lb-flat-cols {
+        grid-row: 2;
+        grid-column: 1 / -1;
+        overflow-x: auto;
+        padding-bottom: 2px;
+      }
+      .lb-board.is-s2 .lb-flat-cols {
+        grid-template-columns: 48px 10px repeat(var(--s2-cols, 5), minmax(46px, 62px));
+        justify-content: safe center;
+      }
+      .lb-board.is-s1 .lb-flat-cols {
+        grid-template-columns: repeat(var(--s1-cols, 2), minmax(54px, 68px)) 12px 54px;
+        justify-content: safe center;
+      }
+      .lb-total-ring {
+        width: 62px;
+        height: 62px;
+      }
+      .lb-total-ring-inner strong { font-size: 19px; }
+      .lb-legend-bar {
+        grid-template-columns: 1fr;
+        justify-items: center;
+      }
+      .lb-dock-left, .lb-dock-right { justify-self: center; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Sticky Option Switcher -->
+  <nav class="pv-bar" aria-label="Bộ chọn phương án ô vòng #1–#4">
+    <div class="pv-bar-inner">
+      <div class="pv-row-top">
+        <div class="pv-presets" role="group" aria-label="3 Vibe thiết kế ô vòng 1 dòng">
+          <button type="button" class="pv-btn" data-opt="0">
+            <span class="pv-kbd">0</span>
+            <span>Hiện tại (2 dòng)</span>
+          </button>
+          <button type="button" class="pv-btn is-active" data-opt="1">
+            <span class="pv-kbd">1</span>
+            <span>Vibe 1 · Tối giản Apple Glass</span>
+          </button>
+          <button type="button" class="pv-btn" data-opt="2">
+            <span class="pv-kbd">2</span>
+            <span>Vibe 2 · Giải đấu TFT / Stream</span>
+          </button>
+          <button type="button" class="pv-btn" data-opt="3">
+            <span class="pv-kbd">3</span>
+            <span>Vibe 3 · Cổ Phong Á Đông</span>
+          </button>
+        </div>
+
+        <div class="pv-right-tools">
+          <div class="pv-step-nav">
+            <button type="button" id="btn-prev" class="pv-nav-btn">← Trước</button>
+            <button type="button" id="btn-next" class="pv-nav-btn">Tiếp →</button>
+          </div>
+          <div class="pv-scn-group" role="group" aria-label="Nội dung hiển thị trong ô vòng">
+            <button type="button" class="pv-scn-btn is-active" data-fmt="pts" title="Chỉ hiện điểm cộng">+7 · +5</button>
+            <button type="button" class="pv-scn-btn" data-fmt="rank" title="Chỉ hiện thứ hạng">#1 · #2</button>
+          </div>
+          <div class="pv-scn-group" role="group" aria-label="Trạng thái dữ liệu mẫu">
+            <button type="button" class="pv-scn-btn is-active" data-scn="checkmate">Đang đấu (Checkmate)</button>
+            <button type="button" class="pv-scn-btn" data-scn="champion">Có Quán Quân</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="pv-meta">
+        <span id="pv-summary"></span>
+        <span class="pv-meta-hint">Phím 0–3 hoặc ← / → để đổi Vibe · Bấm +7/+5 hoặc #1/#2 để đổi nội dung ô · Chặng 1/2 ở dock đáy</span>
+      </div>
+    </div>
+  </nav>
+
+  <section id="lb-root" class="lb" data-cell-opt="1">
+    <svg width="0" height="0" class="lb-svg-defs" aria-hidden="true">
+      <defs>
+        <linearGradient id="lb-grad-r1" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#fff0b8" />
+          <stop offset="100%" stop-color="#f5cb6c" />
+        </linearGradient>
+        <linearGradient id="lb-grad-r2" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#c8fff4" />
+          <stop offset="100%" stop-color="#2cb59d" />
+        </linearGradient>
+        <linearGradient id="lb-grad-r3" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#e4ac84" />
+          <stop offset="100%" stop-color="#944d24" />
+        </linearGradient>
+        <linearGradient id="lb-grad-r4" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#7be3ce" />
+          <stop offset="100%" stop-color="#327a6d" />
+        </linearGradient>
+        <linearGradient id="lb-grad-cm" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#ffe296" />
+          <stop offset="50%" stop-color="#ff6b4a" />
+          <stop offset="100%" stop-color="#c73220" />
+        </linearGradient>
+        <linearGradient id="lb-grad-champ" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#fffdf4" />
+          <stop offset="55%" stop-color="#f5cb6c" />
+          <stop offset="100%" stop-color="#e04d34" />
+        </linearGradient>
+      </defs>
+    </svg>
+
+    <div class="lb-bg" aria-hidden="true">
+      <img class="lb-bg-arena" src="/landing/img/leaderboard/arena-backdrop-harbor.jpg" alt="" />
+      <div class="lb-bg-v"></div>
+      <div class="lb-bg-h"></div>
+      <div class="lb-bg-glow"></div>
+      <svg class="lb-corner lb-corner--tl" viewBox="0 0 48 48" fill="none"><path d="M2 24V6C2 3.8 3.8 2 6 2H24M10 10H18M10 10V18" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg>
+      <svg class="lb-corner lb-corner--tr" viewBox="0 0 48 48" fill="none"><path d="M2 24V6C2 3.8 3.8 2 6 2H24M10 10H18M10 10V18" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg>
+      <svg class="lb-corner lb-corner--bl" viewBox="0 0 48 48" fill="none"><path d="M2 24V6C2 3.8 3.8 2 6 2H24M10 10H18M10 10V18" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg>
+      <svg class="lb-corner lb-corner--br" viewBox="0 0 48 48" fill="none"><path d="M2 24V6C2 3.8 3.8 2 6 2H24M10 10H18M10 10V18" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg>
+    </div>
+
+    <main class="lb-stage-main">
+      <section class="lb-hero">
+        <h1 class="lb-headline">Thịnh Yến Hợp Bích</h1>
+        <div class="lb-sub">
+          <span class="lb-sub-line" aria-hidden="true"></span>
+          <span class="lb-sub-label">Bảng điểm</span>
+          <span class="lb-sub-line lb-sub-line--right" aria-hidden="true"></span>
+        </div>
+      </section>
+
+      <div class="lb-split">
+        <aside id="lb-leader" class="lb-leader" aria-label="Đội đang dẫn đầu"></aside>
+        <section id="lb-board" class="lb-board is-s2" aria-label="Bảng xếp hạng 4 đội">
+          <div id="lb-head" class="lb-head"></div>
+          <ol id="lb-rows" class="lb-rows"></ol>
+        </section>
+      </div>
+
+      <section class="lb-legend-bar" aria-label="Điều khiển bảng điểm">
+        <div class="lb-dock-left">
+          <div class="lb-c-scale">
+            <span id="lb-scale-text">Điểm: 7 · 5 · 3 · 2</span>
+            <span class="lb-tip-wrap">
+              <button type="button" class="lb-tip-btn" aria-label="Quy đổi điểm KĐ">?</button>
+              <span class="lb-tip-popover" role="tooltip">
+                <span class="lb-tip-title">Quy đổi KĐ (theo hạng Chặng 1)</span>
+                <span><b>#1: +7</b> · <b>#2: +5</b> · <b>#3: +3</b> · <b>#4: +2</b></span>
+                <span>Đồng điểm: Top 1 → V2 → Top 2</span>
+              </span>
+            </span>
+          </div>
+        </div>
+
+        <div class="lb-dock-center">
+          <div id="stage-pill" class="lb-cap-pill is-s2" role="tablist" aria-label="Chọn chặng thi đấu">
+            <button type="button" role="tab" class="lb-cap-half lb-cap-half--s1" data-stage="warmup" aria-selected="false">
+              Chặng 1
+            </button>
+            <button type="button" role="tab" class="lb-cap-half lb-cap-half--s2 is-active" data-stage="stage2" aria-selected="true">
+              Chặng 2
+            </button>
+          </div>
+        </div>
+
+        <div class="lb-dock-right">
+          <button type="button" id="champ-btn" disabled class="lb-champ-trigger">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+            <span>Vinh danh Quán Quân</span>
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="lb-stage-footer">
+      <p>TFT Double Up 2v2 · Thịnh Yến Hợp Bích 2026</p>
+    </footer>
+  </section>
+
+  <script>
+    const OPTIONS = {
+      '0': {
+        summary: '<strong>Hiện tại (2 dòng · Đối chiếu):</strong> Bản gốc nhồi cả #1 và +7đ; #1–#2 đóng khung, #3–#4 chữ trơn.',
+      },
+      '1': {
+        summary: '<strong>Vibe 1 · Tối giản Hiện đại (Apple Glass):</strong> 1 con số serif sạch trên 4 bậc đĩa kính phẳng không viền cứng — thanh thoát, đồng bộ ngôn ngữ Apple Glass.',
+      },
+      '2': {
+        summary: '<strong>Vibe 2 · Giải đấu TFT / Livestream:</strong> Chữ số to đậm sắc nét + vạch màu phân bậc độ dài ngắn (26px → 14px) ở dưới, nhìn rõ từ xa mà không đóng hộp.',
+      },
+      '3': {
+        summary: '<strong>Vibe 3 · Cổ Phong Á Đông (Ánh kim &amp; Ngọc):</strong> #1 vòng ánh kim mảnh · #2–#4 quầng đèn lồng dịu + chấm thoi nhỏ ở đáy, ăn khớp vòng tròn tổng kết Sample 2.',
+      },
+    };
+
+    const SCENARIOS = {
+      checkmate: [
+        {
+          id: 1,
+          teamName: 'Long Đình Hỷ Lạc',
+          p1: 'Minh Khôi',
+          p2: 'Gia Bảo',
+          img: '/landing/img/leaderboard/mascot-choncc.png',
+          warmupRank: 1,
+          warmupPts: 10,
+          seed: 7,
+          warmup: [{ rank: 1, points: 5 }, { rank: 1, points: 5 }],
+          rank: 1,
+          total: 22,
+          isCm: true,
+          isChamp: false,
+          champMatch: null,
+          s2: [{ rank: 1, points: 7 }, { rank: 2, points: 5 }, { rank: 3, points: 3 }, null, null],
+        },
+        {
+          id: 2,
+          teamName: 'Bích Ngọc Hiệp Ảnh',
+          p1: 'Thảo Vy',
+          p2: 'Hoàng Nam',
+          img: '/landing/img/leaderboard/mascot-pengu.png',
+          warmupRank: 2,
+          warmupPts: 8,
+          seed: 5,
+          warmup: [{ rank: 2, points: 4 }, { rank: 2, points: 4 }],
+          rank: 2,
+          total: 17,
+          isCm: false,
+          isChamp: false,
+          champMatch: null,
+          s2: [{ rank: 3, points: 3 }, { rank: 1, points: 7 }, { rank: 4, points: 2 }, null, null],
+        },
+        {
+          id: 3,
+          teamName: 'Liên Hoa Mộng Cảnh',
+          p1: 'Anh Tuấn',
+          p2: 'Khánh Linh',
+          img: '/landing/img/leaderboard/mascot-poro.png',
+          warmupRank: 3,
+          warmupPts: 6,
+          seed: 3,
+          warmup: [{ rank: 3, points: 3 }, { rank: 3, points: 3 }],
+          rank: 3,
+          total: 15,
+          isCm: false,
+          isChamp: false,
+          champMatch: null,
+          s2: [{ rank: 2, points: 5 }, { rank: 4, points: 2 }, { rank: 2, points: 5 }, null, null],
+        },
+        {
+          id: 4,
+          teamName: 'Thanh Long Lôi Vũ',
+          p1: 'Đức Mạnh',
+          p2: 'Ngọc Hân',
+          img: '/landing/img/leaderboard/mascot-aoshin.png',
+          warmupRank: 4,
+          warmupPts: 4,
+          seed: 2,
+          warmup: [{ rank: 4, points: 2 }, { rank: 4, points: 2 }],
+          rank: 4,
+          total: 14,
+          isCm: false,
+          isChamp: false,
+          champMatch: null,
+          s2: [{ rank: 4, points: 2 }, { rank: 3, points: 3 }, { rank: 1, points: 7 }, null, null],
+        },
+      ],
+      champion: [
+        {
+          id: 1,
+          teamName: 'Long Đình Hỷ Lạc',
+          p1: 'Minh Khôi',
+          p2: 'Gia Bảo',
+          img: '/landing/img/leaderboard/mascot-choncc.png',
+          warmupRank: 1,
+          warmupPts: 10,
+          seed: 7,
+          warmup: [{ rank: 1, points: 5 }, { rank: 1, points: 5 }],
+          rank: 1,
+          total: 29,
+          isCm: true,
+          isChamp: true,
+          champMatch: 4,
+          s2: [{ rank: 1, points: 7 }, { rank: 2, points: 5 }, { rank: 3, points: 3 }, { rank: 1, points: 7 }, null],
+        },
+        {
+          id: 2,
+          teamName: 'Bích Ngọc Hiệp Ảnh',
+          p1: 'Thảo Vy',
+          p2: 'Hoàng Nam',
+          img: '/landing/img/leaderboard/mascot-pengu.png',
+          warmupRank: 2,
+          warmupPts: 8,
+          seed: 5,
+          warmup: [{ rank: 2, points: 4 }, { rank: 2, points: 4 }],
+          rank: 2,
+          total: 22,
+          isCm: true,
+          isChamp: false,
+          champMatch: null,
+          s2: [{ rank: 3, points: 3 }, { rank: 1, points: 7 }, { rank: 4, points: 2 }, { rank: 2, points: 5 }, null],
+        },
+        {
+          id: 3,
+          teamName: 'Liên Hoa Mộng Cảnh',
+          p1: 'Anh Tuấn',
+          p2: 'Khánh Linh',
+          img: '/landing/img/leaderboard/mascot-poro.png',
+          warmupRank: 3,
+          warmupPts: 6,
+          seed: 3,
+          warmup: [{ rank: 3, points: 3 }, { rank: 3, points: 3 }],
+          rank: 3,
+          total: 18,
+          isCm: true,
+          isChamp: false,
+          champMatch: null,
+          s2: [{ rank: 2, points: 5 }, { rank: 4, points: 2 }, { rank: 2, points: 5 }, { rank: 3, points: 3 }, null],
+        },
+        {
+          id: 4,
+          teamName: 'Thanh Long Lôi Vũ',
+          p1: 'Đức Mạnh',
+          p2: 'Ngọc Hân',
+          img: '/landing/img/leaderboard/mascot-aoshin.png',
+          warmupRank: 4,
+          warmupPts: 4,
+          seed: 2,
+          warmup: [{ rank: 4, points: 2 }, { rank: 4, points: 2 }],
+          rank: 4,
+          total: 16,
+          isCm: false,
+          isChamp: false,
+          champMatch: null,
+          s2: [{ rank: 4, points: 2 }, { rank: 3, points: 3 }, { rank: 1, points: 7 }, { rank: 4, points: 2 }, null],
+        },
+      ],
+    };
+
+    const RING_R = 37;
+    const RING_C = 2 * Math.PI * RING_R;
+
+    let activeOpt = '1';
+    let activeFmt = 'pts';
+    let activeStage = 'stage2';
+    let activeScenario = 'checkmate';
+
+    const lbRoot = document.getElementById('lb-root');
+    const lbLeader = document.getElementById('lb-leader');
+    const lbBoard = document.getElementById('lb-board');
+    const lbHead = document.getElementById('lb-head');
+    const lbRows = document.getElementById('lb-rows');
+    const lbScaleText = document.getElementById('lb-scale-text');
+    const stagePill = document.getElementById('stage-pill');
+    const champBtn = document.getElementById('champ-btn');
+    const pvSummary = document.getElementById('pv-summary');
+    const btnPrev = document.getElementById('btn-prev');
+    const btnNext = document.getElementById('btn-next');
+
+    function renderRingSvg(pct, cls) {
+      const clamped = Math.max(0, Math.min(100, pct));
+      const offset = RING_C * (1 - clamped / 100);
+      return `
+        <svg viewBox="0 0 88 88" aria-hidden="true">
+          <circle class="lb-ring-track" cx="44" cy="44" r="${RING_R}" />
+          <circle
+            class="${cls}"
+            cx="44"
+            cy="44"
+            r="${RING_R}"
+            stroke-dasharray="${RING_C.toFixed(2)}"
+            stroke-dashoffset="${offset.toFixed(2)}"
+            stroke-opacity="${clamped > 0 ? 1 : 0}"
+          />
+        </svg>
+      `;
+    }
+
+    function renderRoundCell(item, isWin, matchName) {
+      if (!item) {
+        return `<div class="lb-cell lb-cell--empty" title="${matchName} · Chưa đấu"><span>—</span></div>`;
+      }
+      const cls = isWin ? 'lb-cell--win' : `lb-cell--p${item.rank}`;
+      const singleText = activeFmt === 'rank' ? `#${item.rank}` : `+${item.points}`;
+      return `
+        <div class="lb-cell ${cls}" title="${matchName} · Top ${item.rank} (+${item.points}đ)">
+          <span class="lb-cell-main">#${item.rank}</span>
+          <span class="lb-cell-sub">+${item.points}đ</span>
+          <span class="lb-cell-single">${singleText}</span>
+        </div>
+      `;
+    }
+
+    function renderLeader(leader, isS1) {
+      const pct = isS1
+        ? Math.min(100, Math.round((leader.warmupPts / 10) * 100))
+        : Math.min(100, Math.round((leader.total / 18) * 100));
+
+      const statusClass = !isS1 && leader.isChamp
+        ? 'lb-leader-status-pill--champ'
+        : !isS1 && leader.isCm
+          ? 'lb-leader-status-pill--cm'
+          : '';
+      const statusText = !isS1 && leader.isChamp
+        ? 'QUÁN QUÂN'
+        : !isS1 && leader.isCm
+          ? 'CHECKMATE'
+          : isS1
+            ? 'DẪN ĐẦU C1'
+            : 'DẪN ĐẦU';
+
+      lbLeader.className = `lb-leader${!isS1 && leader.isChamp ? ' is-champ' : !isS1 && leader.isCm ? ' is-cm' : ''}`;
+
+      const roundsHtml = isS1
+        ? leader.warmup.map((m, idx) => `
+            <div class="lb-leader-round${m.rank === 1 ? ' is-p1' : ''}">
+              <span class="lb-leader-round-lbl">V${idx + 1}</span>
+              <span class="lb-leader-round-val">+${m.points}</span>
+            </div>
+          `).join('')
+        : leader.s2.slice(0, 4).map((m, idx) => {
+            const matchNo = idx + 1;
+            const isWin = leader.isChamp && leader.champMatch === matchNo;
+            const cls = isWin ? ' is-win' : !m ? ' is-empty' : m.rank === 1 ? ' is-p1' : '';
+            return `
+              <div class="lb-leader-round${cls}">
+                <span class="lb-leader-round-lbl">V${idx + 3}</span>
+                <span class="lb-leader-round-val">${m ? `+${m.points}` : '—'}</span>
+              </div>
+            `;
+          }).join('');
+
+      lbLeader.innerHTML = `
+        <div class="lb-leader-hero">
+          <img src="${leader.img}" alt="${leader.teamName}" class="lb-leader-art" />
+          <div class="lb-leader-hero-fade" aria-hidden="true"></div>
+          <div class="lb-leader-badges">
+            <span class="lb-leader-rank-pill">#01</span>
+            <span class="lb-leader-status-pill ${statusClass}">${statusText}</span>
+          </div>
+        </div>
+
+        <div class="lb-leader-body">
+          <div class="lb-leader-meta">
+            <h2>${leader.teamName}</h2>
+            <p>${leader.p1} · ${leader.p2}</p>
+          </div>
+
+          <div class="lb-leader-score-box">
+            <div class="lb-leader-score-circle-wrap">
+              <div class="lb-leader-ring">
+                ${renderRingSvg(pct, 'lb-leader-ring-arc')}
+                <div class="lb-leader-ring-inner">
+                  <strong>${isS1 ? leader.warmupPts : leader.total}</strong>
+                  <span>/ ${isS1 ? '10đ' : '18đ'}</span>
+                </div>
+              </div>
+              <div class="lb-leader-circle-meta">
+                <div>
+                  <span class="lb-leader-lbl">${isS1 ? 'Tổng điểm C1' : 'Tổng điểm'}</span>
+                  <span class="lb-leader-circle-status">
+                    ${isS1 ? `Hạng ${leader.warmupRank} Chặng 1` : leader.isChamp ? 'Đạt Quán Quân' : leader.isCm ? 'Đủ điều kiện chốt' : 'Đang tích lũy'}
+                  </span>
+                </div>
+                <div class="lb-leader-kd-badge">
+                  <small>KĐ</small>
+                  <strong>+${leader.seed}</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="lb-leader-rounds">${roundsHtml}</div>
+        </div>
+      `;
+    }
+
+    function renderAll() {
+      const teams = SCENARIOS[activeScenario];
+      const isS1 = activeStage === 'warmup';
+      const rows = isS1 ? [...teams].sort((a, b) => a.warmupRank - b.warmupRank) : teams;
+      const hasChamp = teams.some((t) => t.isChamp);
+
+      lbBoard.classList.toggle('is-s1', isS1);
+      lbBoard.classList.toggle('is-s2', !isS1);
+      lbScaleText.textContent = isS1 ? 'Điểm: 5 · 4 · 3 · 2' : 'Điểm: 7 · 5 · 3 · 2';
+
+      stagePill.classList.toggle('is-s1', isS1);
+      stagePill.classList.toggle('is-s2', !isS1);
+      stagePill.querySelectorAll('.lb-cap-half').forEach((btn) => {
+        const match = btn.dataset.stage === activeStage;
+        btn.classList.toggle('is-active', match);
+        btn.setAttribute('aria-selected', String(match));
+      });
+
+      champBtn.disabled = !hasChamp;
+      champBtn.classList.toggle('is-ready', hasChamp);
+      champBtn.innerHTML = hasChamp
+        ? '<span>Vinh danh Quán Quân</span>'
+        : `
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+          <span>Vinh danh Quán Quân</span>
+        `;
+
+      renderLeader(rows[0], isS1);
+
+      lbHead.innerHTML = `
+        <span class="lb-head-col lb-head-col--center">#</span>
+        <span class="lb-head-col">Đội thi đấu</span>
+        <div class="lb-flat-cols">
+          ${
+            isS1
+              ? `
+                <span class="lb-col-lbl">V1</span>
+                <span class="lb-col-lbl">V2</span>
+                <span class="lb-col-sep" aria-hidden="true"></span>
+                <span class="lb-col-lbl lb-col-lbl--kd">Tổng C1</span>
+              `
+              : `
+                <span class="lb-col-lbl lb-col-lbl--kd">KĐ</span>
+                <span class="lb-col-sep" aria-hidden="true"></span>
+                <span class="lb-col-lbl">V3</span>
+                <span class="lb-col-lbl">V4</span>
+                <span class="lb-col-lbl">V5</span>
+                <span class="lb-col-lbl">V6</span>
+                <span class="lb-col-lbl">V7</span>
+              `
+          }
+        </div>
+        <span class="lb-head-col lb-head-col--center">${isS1 ? 'Điểm KĐ' : 'Tổng điểm'}</span>
+      `;
+
+      lbRows.innerHTML = rows.map((team) => {
+        const displayRank = isS1 ? team.warmupRank : team.rank;
+        const isCm = !isS1 && team.isCm && !team.isChamp;
+        const isChamp = !isS1 && team.isChamp;
+        const pct = isS1
+          ? Math.min(100, Math.round((team.warmupPts / 10) * 100))
+          : Math.min(100, Math.round((team.total / 18) * 100));
+
+        const midCells = isS1
+          ? `
+              ${renderRoundCell(team.warmup[0], false, 'V1')}
+              ${renderRoundCell(team.warmup[1], false, 'V2')}
+              <span class="lb-row-sep" aria-hidden="true"></span>
+              <div class="lb-c-s1-total">${team.warmupPts}đ</div>
+            `
+          : `
+              <div class="lb-cell-kd">+${team.seed}</div>
+              <span class="lb-row-sep" aria-hidden="true"></span>
+              ${team.s2.map((m, i) => renderRoundCell(m, isChamp && team.champMatch === i + 1, `V${i + 3}`)).join('')}
+            `;
+
+        const totalVal = isS1 ? `+${team.seed}` : team.total;
+        const ringSub = isS1 ? `Hạng ${team.warmupRank}` : `/ 18đ`;
+
+        return `
+          <li class="lb-row r${displayRank}${isCm ? ' is-cm' : ''}${isChamp ? ' is-champ' : ''}">
+            <div class="lb-rank">${String(displayRank).padStart(2, '0')}</div>
+            <div class="lb-team">
+              <div class="lb-mascot${isChamp ? ' is-champ' : isCm ? ' is-cm' : ''}">
+                <span class="lb-mascot-img"><img src="${team.img}" alt="${team.teamName}" /></span>
+              </div>
+              <div class="lb-team-txt">
+                <div class="lb-team-name-row">
+                  <b>${team.teamName}</b>
+                  ${isChamp ? '<span class="lb-row-badge lb-row-badge--champ">Quán Quân</span>' : isCm ? '<span class="lb-row-badge lb-row-badge--cm">Checkmate</span>' : ''}
+                </div>
+                <small>${team.p1} · ${team.p2}</small>
+              </div>
+            </div>
+            <div class="lb-flat-cols">${midCells}</div>
+            <div class="lb-total">
+              <div class="lb-total-ring">
+                ${renderRingSvg(pct, 'lb-ring-arc')}
+                <div class="lb-total-ring-inner">
+                  <strong>${totalVal}</strong>
+                  <span>${ringSub}</span>
+                </div>
+              </div>
+            </div>
+          </li>
+        `;
+      }).join('');
+    }
+
+    function setOpt(key) {
+      const cfg = OPTIONS[key];
+      if (!cfg) return;
+      activeOpt = String(key);
+      lbRoot.setAttribute('data-cell-opt', activeOpt);
+      pvSummary.innerHTML = cfg.summary;
+
+      document.querySelectorAll('.pv-btn').forEach((btn) => {
+        btn.classList.toggle('is-active', btn.dataset.opt === activeOpt);
+      });
+
+      const idx = Number(activeOpt);
+      btnPrev.disabled = idx <= 0;
+      btnNext.disabled = idx >= 3;
+    }
+
+    document.querySelectorAll('.pv-btn').forEach((btn) => {
+      btn.addEventListener('click', () => setOpt(btn.dataset.opt));
+    });
+
+    btnPrev.addEventListener('click', () => {
+      setOpt(String(Math.max(0, Number(activeOpt) - 1)));
+    });
+
+    btnNext.addEventListener('click', () => {
+      setOpt(String(Math.min(3, Number(activeOpt) + 1)));
+    });
+
+    document.querySelectorAll('.pv-scn-btn[data-fmt]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeFmt = btn.dataset.fmt;
+        document.querySelectorAll('.pv-scn-btn[data-fmt]').forEach((b) => {
+          b.classList.toggle('is-active', b.dataset.fmt === activeFmt);
+        });
+        renderAll();
+      });
+    });
+
+    document.querySelectorAll('.pv-scn-btn[data-scn]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeScenario = btn.dataset.scn;
+        document.querySelectorAll('.pv-scn-btn[data-scn]').forEach((b) => {
+          b.classList.toggle('is-active', b.dataset.scn === activeScenario);
+        });
+        renderAll();
+      });
+    });
+
+    stagePill.querySelectorAll('.lb-cap-half').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeStage = btn.dataset.stage;
+        renderAll();
+      });
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (OPTIONS[e.key]) setOpt(e.key);
+      if (e.key === 'ArrowLeft') setOpt(String(Math.max(0, Number(activeOpt) - 1)));
+      if (e.key === 'ArrowRight') setOpt(String(Math.min(3, Number(activeOpt) + 1)));
+    });
+
+    setOpt('1');
+    renderAll();
+  </script>
+</body>
+</html>

@@ -1,0 +1,2389 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Preview 7 Phương Án Đàn Cá Tương Tác — Song Ngư Hợp Bích</title>
+    <style>
+      @font-face {
+        font-family: 'Display';
+        font-weight: 700;
+        font-display: swap;
+        src: url('./landing/fonts/cinzel-latin-700-normal.woff2') format('woff2');
+        unicode-range: U+0000-00FF, U+2000-206F;
+      }
+      @font-face {
+        font-family: 'Display';
+        font-weight: 700;
+        font-display: swap;
+        src: url('./landing/fonts/cinzel-latin-ext-700-normal.woff2') format('woff2');
+        unicode-range: U+0100-02AF, U+1E00-1EFF;
+      }
+      @font-face {
+        font-family: 'Sans';
+        font-weight: 400;
+        font-display: swap;
+        src: url('./landing/fonts/be-vietnam-pro-vietnamese-400-normal.woff2') format('woff2');
+        unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+      }
+      @font-face {
+        font-family: 'Sans';
+        font-weight: 400;
+        font-display: swap;
+        src: url('./landing/fonts/be-vietnam-pro-latin-400-normal.woff2') format('woff2');
+        unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+      }
+      @font-face {
+        font-family: 'Sans';
+        font-weight: 600;
+        font-display: swap;
+        src: url('./landing/fonts/be-vietnam-pro-vietnamese-600-normal.woff2') format('woff2');
+        unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+      }
+      @font-face {
+        font-family: 'Sans';
+        font-weight: 600;
+        font-display: swap;
+        src: url('./landing/fonts/be-vietnam-pro-latin-600-normal.woff2') format('woff2');
+        unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+      }
+      @font-face {
+        font-family: 'Sans';
+        font-weight: 800;
+        font-display: swap;
+        src: url('./landing/fonts/be-vietnam-pro-vietnamese-800-normal.woff2') format('woff2');
+        unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+      }
+      @font-face {
+        font-family: 'Sans';
+        font-weight: 800;
+        font-display: swap;
+        src: url('./landing/fonts/be-vietnam-pro-latin-800-normal.woff2') format('woff2');
+        unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+      }
+
+      :root {
+        --bg-deep: #041312;
+        --cream: #fbefd2;
+        --gold: #e9c27a;
+        --gold-hi: #fff3cf;
+        --tier-main: #ffe29b;
+        --tier-deep: #ffd24d;
+        --tier-light: #fff6cc;
+        --tier-rgb: 255, 226, 155;
+      }
+
+      *, *::before, *::after {
+        box-sizing: border-box;
+      }
+
+      html, body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100dvh;
+        overflow: hidden;
+        background: var(--bg-deep);
+        color: var(--cream);
+        font-family: 'Sans', system-ui, -apple-system, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+      }
+
+      .scene {
+        position: relative;
+        width: 100%;
+        height: 100dvh;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background: radial-gradient(ellipse at 50% 48%, #0f3a35 0%, #092421 48%, #041312 100%);
+        touch-action: none;
+      }
+
+      .ambient-vignette {
+        position: fixed;
+        inset: 0;
+        z-index: 2;
+        pointer-events: none;
+        background:
+          radial-gradient(circle at 50% 52%, transparent 32%, rgba(2, 10, 10, 0.72) 100%),
+          linear-gradient(180deg, rgba(2, 10, 10, 0.45) 0%, transparent 18%, transparent 78%, rgba(2, 10, 10, 0.72) 100%);
+      }
+
+      /* Dual canvases matching Stage1KoiChest.jsx */
+      #backCanvas, #frontCanvas {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        pointer-events: none;
+      }
+      #backCanvas { z-index: 5; }
+      #frontCanvas { z-index: 25; }
+      #frontCanvas.is-over { z-index: 35; }
+
+      /* Full viewport burst flash */
+      #flashBurst {
+        position: fixed;
+        inset: 0;
+        z-index: 45;
+        pointer-events: none;
+        opacity: 0;
+      }
+      @keyframes gachaFlashFade {
+        0% { opacity: 0.92; }
+        25% { opacity: 0.72; }
+        100% { opacity: 0; }
+      }
+      .gacha-flash-fade {
+        animation: gachaFlashFade 0.68s ease-out forwards;
+      }
+
+      /* ---------- TOP FLOATING TOOLBAR ---------- */
+      .topbar {
+        position: fixed;
+        top: 12px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 60;
+        width: min(96vw, 1180px);
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px 12px;
+        padding: 8px 12px;
+        border-radius: 16px;
+        background: rgba(4, 22, 20, 0.8);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        border: 1px solid rgba(233, 194, 122, 0.32);
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+      }
+
+      .mode-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 5px;
+      }
+
+      .tab-btn {
+        appearance: none;
+        cursor: pointer;
+        border: 1px solid rgba(233, 194, 122, 0.24);
+        background: rgba(8, 36, 33, 0.72);
+        color: rgba(251, 239, 210, 0.84);
+        font-family: inherit;
+        font-size: 11.5px;
+        font-weight: 600;
+        padding: 6px 10px;
+        border-radius: 999px;
+        white-space: nowrap;
+        transition: all 0.16s ease;
+      }
+      .tab-btn:hover {
+        border-color: rgba(233, 194, 122, 0.65);
+        color: #fff6dc;
+        background: rgba(16, 56, 50, 0.9);
+      }
+      .tab-btn.active {
+        border-color: #ffe8a6;
+        color: #1c1205;
+        background: linear-gradient(180deg, #f7db92 0%, #d4a042 100%);
+        box-shadow: 0 0 14px rgba(255, 218, 122, 0.42);
+      }
+      .tab-btn.combo:not(.active) {
+        border-color: rgba(255, 214, 102, 0.48);
+        color: #ffe8a6;
+      }
+
+      .right-controls {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .tier-group {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding: 3px;
+        border-radius: 999px;
+        background: rgba(2, 12, 11, 0.65);
+        border: 1px solid rgba(233, 194, 122, 0.2);
+      }
+
+      .tier-btn {
+        appearance: none;
+        cursor: pointer;
+        border: 1px solid transparent;
+        background: transparent;
+        color: rgba(255, 255, 255, 0.72);
+        font-family: inherit;
+        font-size: 11px;
+        font-weight: 800;
+        padding: 4px 8px;
+        border-radius: 999px;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        transition: all 0.14s ease;
+      }
+      .tier-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+      }
+      .tier-btn.active {
+        background: rgba(255, 255, 255, 0.14);
+        border-color: var(--dot-color);
+        color: #fff;
+        box-shadow: 0 0 10px rgba(255, 255, 255, 0.15);
+      }
+
+      .reset-btn {
+        appearance: none;
+        cursor: pointer;
+        border: 1px solid rgba(233, 194, 122, 0.45);
+        background: rgba(14, 45, 41, 0.85);
+        color: #ffe8a6;
+        font-family: inherit;
+        font-size: 11.5px;
+        font-weight: 600;
+        padding: 6px 11px;
+        border-radius: 999px;
+        transition: all 0.14s ease;
+      }
+      .reset-btn:hover {
+        background: rgba(24, 68, 62, 0.95);
+        border-color: #ffe8a6;
+      }
+
+      /* ---------- CHEST STAGE ---------- */
+      .stage-center {
+        position: relative;
+        z-index: 15;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        margin-top: -12px;
+      }
+
+      @keyframes tyhbChestFloat {
+        0%, 100% { transform: translate3d(0, 0, 0); }
+        50% { transform: translate3d(0, -6px, 0); }
+      }
+      @keyframes tyhbChestGather {
+        0% { transform: translate3d(0, 4px, 0) scale(1.04); }
+        70% { transform: translate3d(0, 6px, 0) scale(0.97); }
+        100% { transform: translate3d(0, 8px, 0) scale(0.95); }
+      }
+      @keyframes tyhbChestOpenRecoil {
+        0% { transform: translate3d(0, 10px, 0) scale(1.06, 0.94); }
+        45% { transform: translate3d(0, -6px, 0) scale(0.99, 1.03); }
+        100% { transform: translate3d(0, 0, 0) scale(1); }
+      }
+      @keyframes tyhbWaterRipple {
+        0% { transform: scale(0.56); opacity: 0; }
+        22% { opacity: 0.7; }
+        100% { transform: scale(1.26); opacity: 0; }
+      }
+
+      .chest-wrap {
+        position: relative;
+        width: min(64vw, 44vh, 360px);
+        aspect-ratio: 1 / 1;
+        cursor: pointer;
+        touch-action: none;
+      }
+      .chest-wrap[data-state="idle"] .chest-bob {
+        animation: tyhbChestFloat 3.6s ease-in-out infinite;
+      }
+      .chest-wrap[data-state="converging"] .chest-bob.use-default-gather {
+        animation: tyhbChestGather 0.95s cubic-bezier(0.3, 0, 0.6, 1) forwards;
+      }
+      .chest-wrap[data-state="opened"] .chest-bob {
+        animation: tyhbChestOpenRecoil 0.56s cubic-bezier(0.2, 1.15, 0.32, 1) forwards;
+      }
+
+      .aura-neutral {
+        position: absolute;
+        top: 63%;
+        left: 50%;
+        width: 122%;
+        height: 110%;
+        transform: translate(-50%, -50%);
+        border-radius: 50%;
+        pointer-events: none;
+        opacity: 0.42;
+        background: radial-gradient(circle, rgba(255, 232, 175, 0.24) 0%, rgba(233, 194, 122, 0.11) 36%, rgba(233, 194, 122, 0.03) 58%, transparent 74%);
+        will-change: opacity;
+      }
+      .aura-tier {
+        position: absolute;
+        top: 58%;
+        left: 50%;
+        width: 138%;
+        height: 126%;
+        transform: translate(-50%, -50%);
+        border-radius: 50%;
+        pointer-events: none;
+        opacity: 0;
+        background: radial-gradient(circle, rgba(var(--tier-rgb), 0.44) 0%, rgba(var(--tier-rgb), 0.18) 40%, rgba(var(--tier-rgb), 0.04) 62%, transparent 78%);
+        will-change: opacity;
+      }
+
+      .ripples {
+        position: absolute;
+        bottom: -2%;
+        left: 50%;
+        width: 94%;
+        height: 24%;
+        transform: translateX(-50%);
+        pointer-events: none;
+      }
+      .ripple-ring {
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        border: 1px solid rgba(244, 214, 138, 0.42);
+        opacity: 0;
+        animation: tyhbWaterRipple 3.6s ease-out infinite;
+      }
+      .chest-wrap[data-state="charging"] .ripple-ring {
+        animation-duration: 1.5s;
+      }
+      .chest-wrap[data-state="shaking"] .ripple-ring {
+        animation-duration: 1.15s;
+      }
+      .chest-wrap.tier-tinted .ripple-ring {
+        border-color: rgba(var(--tier-rgb), 0.65);
+      }
+
+      .contact-shadow {
+        position: absolute;
+        bottom: 4.5%;
+        left: 50%;
+        width: 70%;
+        height: 9%;
+        transform: translateX(-50%);
+        border-radius: 50%;
+        pointer-events: none;
+        background: radial-gradient(ellipse, rgba(2, 10, 12, 0.92) 0%, rgba(2, 10, 12, 0.42) 56%, transparent 80%);
+      }
+
+      .chest-bob {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        transform-origin: 50% 82%;
+        will-change: transform;
+      }
+
+      .chest-img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        pointer-events: none;
+        display: block;
+      }
+      .chest-open-back {
+        z-index: 2;
+        opacity: 0;
+        transform: scale(0.96);
+        transform-origin: 50% 82%;
+        transition: transform 0.5s ease-out, opacity 0.25s ease-out;
+      }
+      .chest-open-front {
+        z-index: 6;
+        opacity: 0;
+        transform: scale(0.96);
+        transform-origin: 50% 82%;
+        clip-path: polygon(0% 60%, 24% 60%, 30% 68%, 38% 68%, 41% 65%, 50% 69%, 59% 65%, 62% 68%, 70% 68%, 76% 60%, 100% 60%, 100% 100%, 0% 100%);
+        transition: transform 0.5s ease-out, opacity 0.25s ease-out;
+      }
+      .chest-closed {
+        z-index: 7;
+        opacity: 1;
+      }
+      .chest-wrap[data-state="opened"] .chest-open-back,
+      .chest-wrap[data-state="opened"] .chest-open-front {
+        opacity: 1;
+        transform: scale(1);
+      }
+      .chest-wrap[data-state="opened"] .chest-closed {
+        opacity: 0;
+      }
+
+      .interior-glow {
+        position: absolute;
+        top: 50%;
+        left: 22%;
+        right: 22%;
+        height: 22%;
+        z-index: 3;
+        border-radius: 50%;
+        mix-blend-mode: screen;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+        background: radial-gradient(ellipse at 50% 62%, #ffffff 0%, var(--tier-light) 28%, rgba(var(--tier-rgb), 0.78) 58%, transparent 84%);
+      }
+      .chest-wrap[data-state="opened"] .interior-glow { opacity: 0.96; }
+
+      .god-rays {
+        position: absolute;
+        bottom: 33%;
+        left: 50%;
+        width: 240%;
+        height: 185%;
+        z-index: 4;
+        transform-origin: 50% 100%;
+        mix-blend-mode: screen;
+        pointer-events: none;
+        opacity: 0;
+        transform: translateX(-50%) scaleY(0.12);
+        transition: transform 0.5s ease-out, opacity 0.45s ease-out;
+        background: conic-gradient(
+          from 180deg at 50% 100%,
+          transparent 0deg, transparent 138deg,
+          rgba(var(--tier-rgb), 0.24) 150deg,
+          rgba(255, 255, 255, 0.38) 160deg,
+          rgba(var(--tier-rgb), 0.12) 168deg,
+          var(--tier-light) 177deg, #ffffff 180deg, var(--tier-light) 183deg,
+          rgba(var(--tier-rgb), 0.12) 192deg,
+          rgba(255, 255, 255, 0.38) 200deg,
+          rgba(var(--tier-rgb), 0.24) 210deg,
+          transparent 222deg, transparent 360deg
+        );
+        mask-image: radial-gradient(ellipse 64% 92% at 50% 100%, #000 0%, #000 44%, transparent 100%);
+        -webkit-mask-image: radial-gradient(ellipse 64% 92% at 50% 100%, #000 0%, #000 44%, transparent 100%);
+      }
+      .chest-wrap[data-state="opened"] .god-rays {
+        opacity: 0.92;
+        transform: translateX(-50%) scaleY(1);
+      }
+
+      .seam-svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 8;
+        overflow: visible;
+        mix-blend-mode: screen;
+        pointer-events: none;
+        opacity: 0;
+        will-change: opacity;
+      }
+
+      .lock-anchor {
+        position: absolute;
+        top: 63.2%;
+        left: 50%;
+        width: 15%;
+        aspect-ratio: 1 / 1;
+        transform: translate(-50%, -50%);
+        z-index: 9;
+        pointer-events: none;
+        display: grid;
+        place-items: center;
+      }
+      .lock-flare-neutral {
+        position: absolute;
+        inset: -95%;
+        border-radius: 50%;
+        mix-blend-mode: screen;
+        opacity: 0.08;
+        transform: scale(0.5);
+        background: radial-gradient(circle, rgba(255,255,255,0.92) 0%, rgba(255,238,185,0.62) 22%, rgba(233,194,122,0.22) 48%, transparent 70%);
+      }
+      .lock-flare-tier {
+        position: absolute;
+        inset: -95%;
+        border-radius: 50%;
+        mix-blend-mode: screen;
+        opacity: 0;
+        transform: scale(0.85);
+        background: radial-gradient(circle, rgba(255,255,255,0.9) 0%, rgba(var(--tier-rgb), 0.65) 26%, rgba(var(--tier-rgb), 0.22) 52%, transparent 74%);
+      }
+      .lock-cross-h {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 240%;
+        height: 3.5px;
+        opacity: 0;
+        transform: translate(-50%, -50%) scaleX(0);
+        background: linear-gradient(90deg, transparent, var(--tier-light), #ffffff, var(--tier-light), transparent);
+      }
+      .lock-cross-v {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 3.5px;
+        height: 210%;
+        opacity: 0;
+        transform: translate(-50%, -50%) scaleY(0);
+        background: linear-gradient(180deg, transparent, var(--tier-light), #ffffff, var(--tier-light), transparent);
+      }
+
+      /* Phase badge above controls */
+      .phase-badge {
+        margin-top: 4px;
+        height: 18px;
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #ffe69a;
+        text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+        transition: opacity 0.2s ease;
+      }
+
+      /* ---------- BOTTOM HUD ---------- */
+      .bottom-hud {
+        position: fixed;
+        bottom: 14px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 60;
+        width: min(94vw, 760px);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .gufeng-btn {
+        position: relative;
+        appearance: none;
+        cursor: pointer;
+        border: 0;
+        background: transparent;
+        height: 52px;
+        min-width: 244px;
+        padding: 0 36px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-family: 'Display', Georgia, serif;
+        font-size: 13.5px;
+        font-weight: 700;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #fff3cf;
+        text-shadow: 0 2px 6px rgba(30, 5, 0, 0.72);
+        filter: drop-shadow(0 12px 26px rgba(0, 0, 0, 0.58)) drop-shadow(0 0 20px rgba(217, 69, 43, 0.28));
+        transition: transform 0.14s ease, filter 0.14s ease;
+        touch-action: none;
+      }
+      .gufeng-btn:hover { filter: drop-shadow(0 12px 28px rgba(0,0,0,0.62)) brightness(1.08); }
+      .gufeng-btn:active, .gufeng-btn.holding { transform: scale(0.97); }
+      .gufeng-btn.is-gold {
+        color: #1c1205;
+        text-shadow: 0 1px 0 rgba(255, 245, 210, 0.45);
+        filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 18px rgba(233, 194, 122, 0.35));
+      }
+      .gufeng-btn svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+      .gufeng-btn span {
+        position: relative;
+        z-index: 2;
+        white-space: nowrap;
+      }
+
+      .info-card {
+        width: 100%;
+        padding: 10px 16px;
+        border-radius: 14px;
+        background: rgba(4, 22, 20, 0.8);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border: 1px solid rgba(233, 194, 122, 0.26);
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        text-align: center;
+      }
+
+      .info-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .info-title {
+        font-size: 13px;
+        font-weight: 800;
+        color: #ffe8a6;
+        letter-spacing: 0.04em;
+      }
+      .info-hint {
+        font-size: 11px;
+        font-weight: 600;
+        color: #7ef0d6;
+        background: rgba(126, 240, 214, 0.1);
+        border: 1px solid rgba(126, 240, 214, 0.28);
+        padding: 2px 9px;
+        border-radius: 999px;
+      }
+      .info-desc {
+        margin: 0;
+        font-size: 12px;
+        color: rgba(251, 239, 210, 0.82);
+        text-align: left;
+        line-height: 1.42;
+      }
+
+      .charge-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .charge-track {
+        position: relative;
+        flex: 1;
+        height: 6px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.1);
+        overflow: hidden;
+      }
+      .charge-fill {
+        height: 100%;
+        width: 0%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, #58e3d6 0%, #ffe29b 58%, #ff9b54 100%);
+        transition: width 0.06s linear;
+      }
+      .charge-meta {
+        font-size: 11px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        color: rgba(251, 239, 210, 0.78);
+        min-width: 118px;
+        text-align: right;
+      }
+
+      .milestone-row {
+        display: none;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-top: 2px;
+      }
+      .milestone-row.visible { display: flex; }
+      .milestone-pill {
+        font-size: 11px;
+        font-weight: 600;
+        padding: 3px 10px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        color: rgba(251, 239, 210, 0.56);
+        background: rgba(255, 255, 255, 0.04);
+        transition: all 0.2s ease;
+      }
+      .milestone-pill.active {
+        border-color: #ffe8a6;
+        color: #1c1205;
+        background: linear-gradient(180deg, #ffe9a8 0%, #dfa643 100%);
+        box-shadow: 0 0 12px rgba(255, 226, 155, 0.48);
+      }
+
+      @media (max-width: 640px) {
+        .topbar { top: 8px; padding: 6px 8px; gap: 6px; }
+        .tab-btn { font-size: 10.5px; padding: 5px 8px; }
+        .info-desc { font-size: 11px; }
+        .charge-meta { min-width: 96px; font-size: 10.5px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="scene" id="scene">
+      <div class="ambient-vignette"></div>
+
+      <!-- Dual Koi + Volumetric Beam Canvases -->
+      <canvas id="backCanvas" aria-hidden="true"></canvas>
+      <canvas id="frontCanvas" aria-hidden="true"></canvas>
+
+      <!-- Top Floating Toolbar -->
+      <header class="topbar">
+        <nav class="mode-tabs" id="modeTabs" aria-label="Chọn phương án đàn cá">
+          <button class="tab-btn" data-mode="baseline">0. Hiện tại</button>
+          <button class="tab-btn active" data-mode="taiji">1. Thái Cực Xoáy</button>
+          <button class="tab-btn" data-mode="leap">2. Vượt Vũ Môn</button>
+          <button class="tab-btn" data-mode="pointer">3. Hút Con Trỏ</button>
+          <button class="tab-btn" data-mode="tiers">4. Tụ Lực 3 Nấc</button>
+          <button class="tab-btn" data-mode="twobeat">5. Hợp Bích 2 Nhịp</button>
+          <button class="tab-btn combo" data-mode="combo15">★ Combo 1+5</button>
+        </nav>
+
+        <div class="right-controls">
+          <div class="tier-group" id="tierGroup" aria-label="Chọn độ hiếm rương">
+            <button class="tier-btn" data-tier="tier1" style="--dot-color:#6ee7b7">
+              <span class="tier-dot" style="background:#6ee7b7"></span>T1
+            </button>
+            <button class="tier-btn" data-tier="tier2" style="--dot-color:#7dd3fc">
+              <span class="tier-dot" style="background:#7dd3fc"></span>T2
+            </button>
+            <button class="tier-btn" data-tier="tier3" style="--dot-color:#c084fc">
+              <span class="tier-dot" style="background:#c084fc"></span>T3
+            </button>
+            <button class="tier-btn active" data-tier="tier4" style="--dot-color:#ffe29b">
+              <span class="tier-dot" style="background:#ffe29b"></span>T4
+            </button>
+          </div>
+          <button class="reset-btn" id="resetBtn" type="button">Reset (R)</button>
+        </div>
+      </header>
+
+      <!-- Main 3D Chest Stage -->
+      <main class="stage-center">
+        <div
+          class="chest-wrap"
+          id="chestWrap"
+          data-state="idle"
+          role="button"
+          tabindex="0"
+          aria-label="Nhấn giữ rương để tụ lực và thả để mở"
+        >
+          <div class="aura-neutral" id="auraNeutral"></div>
+          <div class="aura-tier" id="auraTier"></div>
+
+          <div class="ripples">
+            <div class="ripple-ring" style="animation-delay:0s"></div>
+            <div class="ripple-ring" style="animation-delay:1.2s"></div>
+            <div class="ripple-ring" style="animation-delay:2.4s"></div>
+          </div>
+
+          <div class="contact-shadow"></div>
+
+          <div class="chest-bob use-default-gather" id="chestBob">
+            <img src="./landing/img/gacha/chest-tft-open.png" alt="" draggable="false" class="chest-img chest-open-back" />
+            <div class="interior-glow"></div>
+            <div class="god-rays"></div>
+            <img src="./landing/img/gacha/chest-tft-open.png" alt="" draggable="false" class="chest-img chest-open-front" />
+            <img src="./landing/img/gacha/chest-tft-closed.png" alt="Rương báu Thịnh Yến" draggable="false" class="chest-img chest-closed" />
+
+            <svg class="seam-svg" id="seamSvg" viewBox="0 0 100 100" aria-hidden="true">
+              <path class="seam-fill" d="M 44 66 L 46.8 57.5 L 53.2 57.5 L 56 66 L 50 69 Z" fill="#fff6cc" opacity="0.72" />
+              <path class="seam-fill" d="M 14.2 54.5 L 18.6 43.2 L 22.2 44.5 L 18.2 55.2 Z" fill="#fff6cc" opacity="0.72" />
+              <path class="seam-fill" d="M 85.8 54.5 L 81.4 43.2 L 77.8 44.5 L 81.8 55.2 Z" fill="#fff6cc" opacity="0.72" />
+              <g class="seam-glow" fill="none" stroke="#ffe29b" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round" opacity="0.34">
+                <path d="M 15.5 61.5 L 22 62.5 L 37.5 63 L 41.5 69.5 L 50 67.2 L 58.5 69.5 L 62.5 63 L 78 62.5 L 84.5 61.5" />
+                <path d="M 44 66 L 46.8 57.5 L 53.2 57.5 L 56 66 L 50 69 Z" />
+                <path d="M 14.6 54.2 L 18.6 43.5 L 21.8 44.8" />
+                <path d="M 85.4 54.2 L 81.4 43.5 L 78.2 44.8" />
+                <path d="M 38.5 46 L 44.2 43.8 L 55.8 43.8 L 61.5 46" />
+              </g>
+              <g class="seam-core" fill="none" stroke="#ffe29b" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" opacity="0.88">
+                <path d="M 15.5 61.5 L 22 62.5 L 37.5 63 L 41.5 69.5 L 50 67.2 L 58.5 69.5 L 62.5 63 L 78 62.5 L 84.5 61.5" />
+                <path d="M 44 66 L 46.8 57.5 L 53.2 57.5 L 56 66 L 50 69 Z" />
+                <path d="M 14.6 54.2 L 18.6 43.5 L 21.8 44.8" />
+                <path d="M 85.4 54.2 L 81.4 43.5 L 78.2 44.8" />
+                <path d="M 38.5 46 L 44.2 43.8 L 55.8 43.8 L 61.5 46" />
+              </g>
+              <g fill="none" stroke="#ffffff" stroke-width="0.75" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M 15.5 61.5 L 22 62.5 L 37.5 63 L 41.5 69.5 L 50 67.2 L 58.5 69.5 L 62.5 63 L 78 62.5 L 84.5 61.5" />
+                <path d="M 44 66 L 46.8 57.5 L 53.2 57.5 L 56 66 L 50 69 Z" />
+                <path d="M 14.6 54.2 L 18.6 43.5 L 21.8 44.8" />
+                <path d="M 85.4 54.2 L 81.4 43.5 L 78.2 44.8" />
+                <path d="M 38.5 46 L 44.2 43.8 L 55.8 43.8 L 61.5 46" />
+              </g>
+            </svg>
+
+            <div class="lock-anchor">
+              <div class="lock-flare-neutral" id="lockFlareNeutral"></div>
+              <div class="lock-flare-tier" id="lockFlareTier"></div>
+              <div class="lock-cross-h" id="lockCrossH"></div>
+              <div class="lock-cross-v" id="lockCrossV"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="phase-badge" id="phaseBadge">&nbsp;</div>
+      </main>
+
+      <!-- Bottom HUD -->
+      <section class="bottom-hud">
+        <button class="gufeng-btn" id="holdBtn" type="button">
+          <svg viewBox="0 0 280 58" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="btnCrimson" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#a8271c" />
+                <stop offset="52%" stop-color="#821912" />
+                <stop offset="100%" stop-color="#63100a" />
+              </linearGradient>
+              <linearGradient id="btnGold" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#f3cf7c" />
+                <stop offset="52%" stop-color="#d6a44a" />
+                <stop offset="100%" stop-color="#b27b25" />
+              </linearGradient>
+            </defs>
+            <path id="btnOuter" d="M15 3 H265 A10 10 0 0 0 275 13 L278 29 L275 45 A10 10 0 0 0 265 55 H15 A10 10 0 0 0 5 45 L2 29 L5 13 A10 10 0 0 0 15 3 Z" fill="url(#btnCrimson)" stroke="#e9c27a" stroke-width="2.4" />
+            <path id="btnInner" d="M17 8 H263 A6 6 0 0 0 269 14 L272 29 L269 44 A6 6 0 0 0 263 50 H17 A6 6 0 0 0 11 44 L8 29 L11 14 A6 6 0 0 0 17 8 Z" fill="none" stroke="#f7dc96" stroke-opacity="0.48" stroke-width="1" />
+          </svg>
+          <span id="holdBtnLabel">Nhấn giữ rương</span>
+        </button>
+
+        <div class="info-card">
+          <div class="info-head">
+            <span class="info-title" id="modeTitle">1. Song Ngư Thái Cực & Vòng Xoáy Siết Chặt (Khuyên dùng)</span>
+            <span class="info-hint" id="modeHint">Nhấn giữ rương / nút / Space</span>
+          </div>
+          <p class="info-desc" id="modeDesc">
+            2 Linh Ngư lớn (Hỏa Kim & Bích Ngọc) dẫn đầu với vệt lụa nối vòng Thái Cực. Nhấn giữ để quỹ đạo siết gọn và dựng đứng ôm lấy rương; giữ qua 100% sẽ phát nhịp đập linh khí ("thịch-thịch").
+          </p>
+          <div class="milestone-row" id="milestoneRow">
+            <span class="milestone-pill" id="ms1">I. Dâng Sóng (0–1s)</span>
+            <span class="milestone-pill" id="ms2">II. Xoắn Ốc (1–2.2s)</span>
+            <span class="milestone-pill" id="ms3">III. Hóa Quang (&gt;2.2s)</span>
+          </div>
+          <div class="charge-row">
+            <div class="charge-track"><div class="charge-fill" id="chargeFill"></div></div>
+            <div class="charge-meta" id="chargeMeta">Chờ · 0.00s · 0%</div>
+          </div>
+        </div>
+      </section>
+
+      <div id="flashBurst" aria-hidden="true"></div>
+    </div>
+
+    <script>
+      (() => {
+        'use strict';
+
+        // ================= CONFIG =================
+        const TIER_PALETTES = {
+          tier1: { main: '#6ee7b7', deep: '#34d399', light: '#d1fae5', rgb: '110, 231, 183' },
+          tier2: { main: '#7dd3fc', deep: '#38bdf8', light: '#e0f2fe', rgb: '125, 211, 252' },
+          tier3: { main: '#c084fc', deep: '#a855f7', light: '#f5d0fe', rgb: '192, 132, 252' },
+          tier4: { main: '#ffe29b', deep: '#ffd24d', light: '#fff6cc', rgb: '255, 226, 155' },
+        };
+
+        const MODE_META = {
+          baseline: {
+            title: '0. Hiện tại (Baseline — Stage1KoiChest.jsx)',
+            hint: 'Nhấn giữ rương / nút / Space · R để reset',
+            desc: 'Từ 2 lên 12 cá bơi quanh một mặt phẳng nghiêng cố định, tăng tốc dần khi giữ. Thả tay ra toàn bộ đồng loạt xoắn ốc vào ổ khóa (0.95s) rồi rung hồi hộp (2.60s).',
+            convergeDur: 0.95,
+          },
+          taiji: {
+            title: '1. Song Ngư Thái Cực & Vòng Xoáy Siết Chặt (Khuyên dùng)',
+            hint: 'Giữ lâu >2.6s để thấy nhịp đập linh khí',
+            desc: '2 Linh Ngư lớn (Hỏa Kim & Bích Ngọc) đối xứng 180° kéo vệt lụa dài tạo vòng Thái Cực + 4 cá phụ. Khi nhấn giữ quỹ đạo siết hẹp và dựng đứng ôm lấy rương; qua 100% sẽ đập nhịp linh khí.',
+            convergeDur: 0.95,
+          },
+          leap: {
+            title: '2. Đàn Cá Vượt Vũ Môn (Nhảy Vòng Cung 3D)',
+            hint: 'Nhấn giữ để đàn cá liên tục vọt qua đỉnh rương',
+            desc: 'Ở trạng thái chờ 2 cá bơi sát mặt hồ; khi nhấn giữ tối đa 8 cá phóng vọt lên khỏi mặt nước theo nhiều vòng cung 3D chéo nhau qua đỉnh rương, kèm vòng sóng & giọt nước bắn ở điểm nhảy/rơi.',
+            convergeDur: 0.95,
+          },
+          pointer: {
+            title: '3. Tương Tác Hút Theo Con Trỏ / Điểm Chạm',
+            hint: 'Nhấn giữ & rê chuột quanh rương',
+            desc: 'Trong lúc nhấn giữ, hãy rê chuột hoặc ngón tay quanh màn hình — đàn 9 cá sẽ bẻ lái uốn lượn, xoáy quanh điểm chạm và tạo gợn sóng từ chính vị trí tay bạn.',
+            convergeDur: 0.95,
+          },
+          tiers: {
+            title: '4. Tụ Lực Phân Tầng 3 Nấc (Sóng → Xoắn Ốc → Hóa Quang)',
+            hint: 'Giữ qua mốc 1s và 2.2s để xem chuyển tầng',
+            desc: '0–1s mặt hồ dâng sóng gọi cá trồi lên; 1–2.2s đàn 10 cá xoắn ốc bay từ chân lên đỉnh rương; >2.2s cá hóa linh quang rực sáng (additive glow) + rương rung nhẹ báo sẵn sàng bung.',
+            convergeDur: 0.95,
+          },
+          twobeat: {
+            title: '5. Hợp Bích 2 Nhịp Khi Thả Tay',
+            hint: 'Thả tay để xem cá phụ đập nhịp rồi Song Ngư bổ nhào',
+            desc: 'Nhịp 1: các cá phụ lần lượt lao vào khóa làm rương giật nhẹ ("bụp-bụp-bụp"). Nhịp 2: 2 Linh Ngư vút lên cao trái–phải rồi bổ nhào đối xứng đập thẳng vào khóa cùng lúc trước khi rung bung.',
+            convergeDur: 1.35,
+          },
+          combo15: {
+            title: '★ Combo 1 + 5 (Thái Cực Xoáy + Hợp Bích 2 Nhịp)',
+            hint: 'Giữ để siết vòng Thái Cực → Thả để Song Ngư hợp bích',
+            desc: 'Kết hợp vẻ sang gọn của vòng xoáy Thái Cực + nhịp đập linh khí khi nhấn giữ (Mode 1) với cú thả tay Hợp Bích 2 Nhịp siêu điện ảnh (Mode 5).',
+            convergeDur: 1.35,
+          },
+        };
+
+        const ORBIT_TILT = -0.44;
+        const SHAKE_DURATION = 2.6;
+        const OPENED_HOLD_DURATION = 1.05;
+        const DEG2RAD = Math.PI / 180;
+        const KOI_SPRITE_FRAMES = 12;
+        const SPRITE_W = 144;
+        const SPRITE_H = 84;
+        const SPRITE_CX = 80;
+        const SPRITE_CY = 42;
+        const SPRITE_BASE_S = 16.5;
+
+        const LIGHT_APERTURES = [
+          { p1: [0.455, 0.615], p2: [0.545, 0.615], ang1: -114, ang2: -66, lenMul: 0.96, delay: 0.0, str: 1.0 },
+          { p1: [0.17, 0.618], p2: [0.38, 0.63], ang1: -162, ang2: -124, lenMul: 0.9, delay: 0.04, str: 0.92 },
+          { p1: [0.62, 0.63], p2: [0.83, 0.618], ang1: -56, ang2: -18, lenMul: 0.9, delay: 0.04, str: 0.92 },
+          { p1: [0.195, 0.445], p2: [0.158, 0.54], ang1: -156, ang2: -124, lenMul: 0.86, delay: 0.14, str: 0.88 },
+          { p1: [0.805, 0.445], p2: [0.842, 0.54], ang1: -56, ang2: -24, lenMul: 0.86, delay: 0.14, str: 0.88 },
+          { p1: [0.41, 0.445], p2: [0.59, 0.445], ang1: -106, ang2: -74, lenMul: 0.82, delay: 0.24, str: 0.82 },
+        ];
+
+        const BACK_SPAWN_OFFSETS = [-0.95, 0.05, -0.52, 0.48, -0.74, 0.26, -0.32, 0.68, -0.14, 0.85];
+
+        // ================= DOM REFS =================
+        const sceneEl = document.getElementById('scene');
+        const backCanvas = document.getElementById('backCanvas');
+        const frontCanvas = document.getElementById('frontCanvas');
+        const backCtx = backCanvas.getContext('2d');
+        const frontCtx = frontCanvas.getContext('2d');
+
+        const chestWrap = document.getElementById('chestWrap');
+        const chestBob = document.getElementById('chestBob');
+        const auraNeutral = document.getElementById('auraNeutral');
+        const auraTier = document.getElementById('auraTier');
+        const seamSvg = document.getElementById('seamSvg');
+        const lockFlareNeutral = document.getElementById('lockFlareNeutral');
+        const lockFlareTier = document.getElementById('lockFlareTier');
+        const lockCrossH = document.getElementById('lockCrossH');
+        const lockCrossV = document.getElementById('lockCrossV');
+        const flashBurst = document.getElementById('flashBurst');
+        const phaseBadge = document.getElementById('phaseBadge');
+
+        const holdBtn = document.getElementById('holdBtn');
+        const holdBtnLabel = document.getElementById('holdBtnLabel');
+        const btnOuter = document.getElementById('btnOuter');
+        const btnInner = document.getElementById('btnInner');
+        const resetBtn = document.getElementById('resetBtn');
+
+        const modeTitle = document.getElementById('modeTitle');
+        const modeHint = document.getElementById('modeHint');
+        const modeDesc = document.getElementById('modeDesc');
+        const milestoneRow = document.getElementById('milestoneRow');
+        const ms1 = document.getElementById('ms1');
+        const ms2 = document.getElementById('ms2');
+        const ms3 = document.getElementById('ms3');
+        const chargeFill = document.getElementById('chargeFill');
+        const chargeMeta = document.getElementById('chargeMeta');
+
+        // ================= STATE =================
+        let currentMode = 'taiji';
+        let currentTier = 'tier4';
+        let palette = TIER_PALETTES[currentTier];
+
+        const m = {
+          stageW: window.innerWidth,
+          stageH: window.innerHeight,
+          chestLeft: 0,
+          chestTop: 0,
+          chestW: 320,
+          chestH: 320,
+          cx: window.innerWidth / 2,
+          cy: window.innerHeight / 2,
+          cw: 240,
+          ch: 185,
+          lx: window.innerWidth / 2,
+          ly: window.innerHeight / 2,
+          dpr: 1,
+        };
+
+        const sim = {
+          phase: 'idle', // 'idle' | 'charging' | 'converging' | 'shaking' | 'opened'
+          charge: 0,
+          holdTime: 0,
+          phaseTime: 0,
+          elapsed: 0,
+          lastSpawnedCount: 2,
+          holdingSource: null, // 'pointer' | 'key' | null
+          holdingPointerId: null,
+          pointerActive: false,
+          pointerX: window.innerWidth / 2,
+          pointerY: window.innerHeight / 2,
+          lastRippleTime: 0,
+          heartbeatPhase: 0,
+          lastBeatIdx: -1,
+          recoilPulse: 0,
+          koiList: [],
+          sparks: [],
+          shockwaves: [],
+          backHasContent: true,
+          frontHasContent: true,
+        };
+
+        const trailPool = [];
+        const backKoi = [];
+        const frontKoi = [];
+
+        // ================= SPRITES =================
+        const beamSpriteCache = { rgb: null, canvas: null };
+        function getBeamSprite(rgb) {
+          if (beamSpriteCache.rgb === rgb && beamSpriteCache.canvas) return beamSpriteCache.canvas;
+          const sw = 128;
+          const sh = 128;
+          const c = beamSpriteCache.canvas || document.createElement('canvas');
+          c.width = sw;
+          c.height = sh;
+          const sctx = c.getContext('2d');
+          sctx.clearRect(0, 0, sw, sh);
+          const img = sctx.createImageData(sw, sh);
+          const data = img.data;
+          const [tr, tg, tb] = rgb.split(',').map((v) => parseInt(v.trim(), 10));
+          for (let y = 0; y < sh; y += 1) {
+            const v = 1 - y / (sh - 1);
+            const longAlpha = Math.pow(1 - v, 1.55);
+            const halfW = 0.06 + v * 0.38;
+            const whiteMix = Math.pow(1 - v, 3.6) * 0.62;
+            for (let x = 0; x < sw; x += 1) {
+              const u = x / (sw - 1) - 0.5;
+              const dist = Math.abs(u) / halfW;
+              if (dist >= 1.25) continue;
+              const latAlpha = Math.exp(-(dist * dist) * 5.2);
+              const coreBoost = 1 + 0.32 * Math.exp(-(u * u) / (halfW * halfW * 0.14));
+              const a = Math.min(1, longAlpha * latAlpha * coreBoost * 0.44);
+              if (a <= 0.002) continue;
+              const wm = whiteMix * Math.exp(-(dist * dist) * 2.8);
+              const idx = (y * sw + x) * 4;
+              data[idx] = Math.round(tr + (255 - tr) * wm);
+              data[idx + 1] = Math.round(tg + (255 - tg) * wm);
+              data[idx + 2] = Math.round(tb + (255 - tb) * wm);
+              data[idx + 3] = Math.round(a * 255);
+            }
+          }
+          sctx.putImageData(img, 0, 0);
+          beamSpriteCache.rgb = rgb;
+          beamSpriteCache.canvas = c;
+          return c;
+        }
+
+        function buildKoiSprites() {
+          const renderSet = (warm) => {
+            const bodyPrimary = warm ? '#ff7a3c' : '#58e3d6';
+            const bodyDeep = warm ? '#d94520' : '#1b9e96';
+            const bodyCream = warm ? '#fff4d6' : '#eafffc';
+            const glowColor = warm ? 'rgba(255, 148, 72, 0.72)' : 'rgba(96, 240, 224, 0.72)';
+            const frames = [];
+            const s = SPRITE_BASE_S;
+
+            for (let f = 0; f < KOI_SPRITE_FRAMES; f += 1) {
+              const phase = (f / KOI_SPRITE_FRAMES) * Math.PI * 2;
+              const wag = Math.sin(phase);
+              const wag2 = Math.sin(phase - 1.0);
+              const c = document.createElement('canvas');
+              c.width = SPRITE_W;
+              c.height = SPRITE_H;
+              const ctx = c.getContext('2d');
+              ctx.translate(SPRITE_CX, SPRITE_CY);
+
+              const aura = ctx.createRadialGradient(0, 0, 2, 0, 0, s * 1.85);
+              aura.addColorStop(0, glowColor);
+              aura.addColorStop(1, 'rgba(0,0,0,0)');
+              ctx.fillStyle = aura;
+              ctx.beginPath();
+              ctx.arc(0, 0, s * 1.85, 0, Math.PI * 2);
+              ctx.fill();
+
+              const tailBaseX = -s * 1.05;
+              const tailBaseY = wag * s * 0.16;
+              const tipShift = wag2 * s * 0.54;
+              const tg = ctx.createLinearGradient(tailBaseX, tailBaseY, -s * 2.5, tipShift);
+              tg.addColorStop(0, bodyCream);
+              tg.addColorStop(0.55, warm ? '#ffad66' : '#8ef5eb');
+              tg.addColorStop(1, warm ? 'rgba(255,120,60,0.08)' : 'rgba(90,235,220,0.08)');
+              ctx.fillStyle = tg;
+              ctx.beginPath();
+              ctx.moveTo(tailBaseX, tailBaseY);
+              ctx.quadraticCurveTo(-s * 1.72, tailBaseY - s * 0.55 + tipShift * 0.35, -s * 2.5, -s * 0.6 + tipShift);
+              ctx.quadraticCurveTo(-s * 2.0, tipShift * 0.72, -s * 1.8, tipShift * 0.6);
+              ctx.quadraticCurveTo(-s * 2.0, tipShift * 0.72, -s * 2.5, s * 0.6 + tipShift);
+              ctx.quadraticCurveTo(-s * 1.72, tailBaseY + s * 0.55 + tipShift * 0.35, tailBaseX, tailBaseY);
+              ctx.closePath();
+              ctx.fill();
+
+              ctx.fillStyle = warm ? 'rgba(255, 224, 172, 0.78)' : 'rgba(210, 255, 248, 0.78)';
+              const finFlutter = wag * 0.18;
+              ctx.save();
+              ctx.translate(s * 0.32, -s * 0.24);
+              ctx.rotate(-0.48 + finFlutter);
+              ctx.beginPath();
+              ctx.ellipse(-s * 0.28, -s * 0.36, s * 0.56, s * 0.22, -0.4, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.restore();
+              ctx.save();
+              ctx.translate(s * 0.32, s * 0.24);
+              ctx.rotate(0.48 - finFlutter);
+              ctx.beginPath();
+              ctx.ellipse(-s * 0.28, s * 0.36, s * 0.56, s * 0.22, 0.4, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.restore();
+
+              ctx.beginPath();
+              ctx.moveTo(s * 1.15, 0);
+              ctx.bezierCurveTo(s * 0.92, -s * 0.44, s * 0.18, -s * 0.46, -s * 0.35, -s * 0.26 + wag * s * 0.08);
+              ctx.quadraticCurveTo(-s * 0.78, -s * 0.14 + wag * s * 0.14, tailBaseX, tailBaseY - s * 0.07);
+              ctx.lineTo(tailBaseX, tailBaseY + s * 0.07);
+              ctx.quadraticCurveTo(-s * 0.78, s * 0.14 + wag * s * 0.14, -s * 0.35, s * 0.26 + wag * s * 0.08);
+              ctx.bezierCurveTo(s * 0.18, s * 0.46, s * 0.92, s * 0.44, s * 1.15, 0);
+              ctx.closePath();
+
+              const bg = ctx.createLinearGradient(s * 1.1, -s * 0.2, -s * 1.0, s * 0.2);
+              bg.addColorStop(0, bodyCream);
+              bg.addColorStop(0.32, bodyPrimary);
+              bg.addColorStop(0.8, bodyDeep);
+              bg.addColorStop(1, bodyCream);
+              ctx.fillStyle = bg;
+              ctx.fill();
+
+              ctx.fillStyle = warm ? '#ff5722' : '#0f8c8c';
+              ctx.beginPath();
+              ctx.ellipse(s * 0.38, -s * 0.06, s * 0.32, s * 0.19, 0.2, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = warm ? '#fff5dc' : '#f0fffe';
+              ctx.beginPath();
+              ctx.ellipse(-s * 0.12, s * 0.06, s * 0.28, s * 0.16, -0.15, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = warm ? '#ffd166' : '#7ef5e8';
+              ctx.beginPath();
+              ctx.ellipse(s * 0.76, 0, s * 0.18, s * 0.13, 0, 0, Math.PI * 2);
+              ctx.fill();
+
+              ctx.strokeStyle = 'rgba(255, 255, 255, 0.68)';
+              ctx.lineWidth = Math.max(1, s * 0.08);
+              ctx.lineCap = 'round';
+              ctx.beginPath();
+              ctx.moveTo(s * 0.65, 0);
+              ctx.quadraticCurveTo(0, wag * s * 0.06, -s * 0.85, tailBaseY);
+              ctx.stroke();
+
+              ctx.fillStyle = '#0d1d24';
+              ctx.beginPath();
+              ctx.arc(s * 0.78, -s * 0.2, Math.max(1.1, s * 0.075), 0, Math.PI * 2);
+              ctx.arc(s * 0.78, s * 0.2, Math.max(1.1, s * 0.075), 0, Math.PI * 2);
+              ctx.fill();
+
+              ctx.strokeStyle = bodyCream;
+              ctx.lineWidth = Math.max(0.8, s * 0.045);
+              ctx.beginPath();
+              ctx.moveTo(s * 1.05, -s * 0.12);
+              ctx.quadraticCurveTo(s * 1.32, -s * 0.28, s * 1.48, -s * 0.42);
+              ctx.moveTo(s * 1.05, s * 0.12);
+              ctx.quadraticCurveTo(s * 1.32, s * 0.28, s * 1.48, s * 0.42);
+              ctx.stroke();
+
+              frames.push(c);
+            }
+            return frames;
+          };
+          return { warm: renderSet(true), cool: renderSet(false) };
+        }
+        const koiSprites = buildKoiSprites();
+
+        // ================= METRICS & HELPERS =================
+        function updateMetrics() {
+          const rect = chestWrap.getBoundingClientRect();
+          const stageW = Math.max(1, window.innerWidth);
+          const stageH = Math.max(1, window.innerHeight);
+          const dpr = stageW >= 900 ? 1 : Math.min(window.devicePixelRatio || 1, 1.25);
+          const tw = Math.round(stageW * dpr);
+          const th = Math.round(stageH * dpr);
+          if (backCanvas.width !== tw || backCanvas.height !== th) {
+            backCanvas.width = tw;
+            backCanvas.height = th;
+            sim.backHasContent = true;
+          }
+          if (frontCanvas.width !== tw || frontCanvas.height !== th) {
+            frontCanvas.width = tw;
+            frontCanvas.height = th;
+            sim.frontHasContent = true;
+          }
+          backCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          frontCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          m.stageW = stageW;
+          m.stageH = stageH;
+          m.dpr = dpr;
+          m.chestLeft = rect.left;
+          m.chestTop = rect.top;
+          m.chestW = Math.max(140, rect.width);
+          m.chestH = Math.max(140, rect.height);
+          m.cx = m.chestLeft + m.chestW * 0.5;
+          m.cy = m.chestTop + m.chestH * 0.64;
+          m.cw = Math.max(140, m.chestW * 0.78);
+          m.ch = Math.max(115, m.chestH * 0.58);
+          m.lx = m.chestLeft + m.chestW * 0.5;
+          m.ly = m.chestTop + m.chestH * 0.632;
+        }
+
+        function pushTrailPoint(trail, x, y, maxLen) {
+          const pt = trailPool.length > 0 ? trailPool.pop() : { x: 0, y: 0 };
+          pt.x = x;
+          pt.y = y;
+          trail.unshift(pt);
+          while (trail.length > maxLen) {
+            trailPool.push(trail.pop());
+          }
+        }
+
+        function emitSparks(x, y, count, color, speedMin = 40, speedMax = 210, lifeMax = 0.85, front = true, upBias = 0) {
+          if (sim.sparks.length > 210) return;
+          for (let i = 0; i < count; i += 1) {
+            const ang = Math.random() * Math.PI * 2;
+            const spd = speedMin + Math.random() * (speedMax - speedMin);
+            sim.sparks.push({
+              x, y,
+              vx: Math.cos(ang) * spd,
+              vy: Math.sin(ang) * spd - upBias,
+              r: 1.5 + Math.random() * 2.8,
+              color,
+              life: 0,
+              maxLife: 0.35 + Math.random() * Math.max(0.1, lifeMax - 0.35),
+              front,
+              star: Math.random() < 0.35,
+            });
+          }
+        }
+
+        function addRing(x, y, r, maxR, maxLife, color, aspect = 0.42, front = true, width = 3.2) {
+          if (sim.shockwaves.length > 36) return;
+          sim.shockwaves.push({ x, y, r, maxR, life: 0, maxLife, color, aspect, front, width });
+        }
+
+        function applyTier(tierKey) {
+          currentTier = tierKey;
+          palette = TIER_PALETTES[tierKey] || TIER_PALETTES.tier4;
+          const root = document.documentElement.style;
+          root.setProperty('--tier-main', palette.main);
+          root.setProperty('--tier-deep', palette.deep);
+          root.setProperty('--tier-light', palette.light);
+          root.setProperty('--tier-rgb', palette.rgb);
+          seamSvg.querySelectorAll('.seam-fill').forEach((el) => el.setAttribute('fill', palette.light));
+          seamSvg.querySelectorAll('.seam-glow, .seam-core').forEach((el) => el.setAttribute('stroke', palette.main));
+          getBeamSprite(palette.rgb);
+          document.querySelectorAll('#tierGroup .tier-btn').forEach((btn) => {
+            btn.classList.toggle('active', btn.dataset.tier === tierKey);
+          });
+        }
+
+        function createKoi(index, mode) {
+          const isHero = index < 2;
+          const isWarm = index % 2 === 0;
+          const backAngle = -Math.PI * 0.5 + (BACK_SPAWN_OFFSETS[(index - 2 + BACK_SPAWN_OFFSETS.length) % BACK_SPAWN_OFFSETS.length] || 0);
+          const theta = isHero ? (index === 0 ? -0.35 : Math.PI - 0.35) : backAngle;
+          const isTaiji = mode === 'taiji' || mode === 'combo15';
+          const isTwoBeat = mode === 'twobeat' || mode === 'combo15';
+
+          return {
+            id: index,
+            isHero,
+            isWarm,
+            theta,
+            tiltOffset: isHero ? 0 : (Math.random() - 0.5) * 0.18,
+            rxFactor: isHero ? (isTaiji ? 1.16 : 1.06) : 0.88 + Math.random() * 0.3,
+            ryFactor: isHero ? 0.42 : 0.33 + Math.random() * 0.2,
+            speedMult: isHero ? 1.0 : 0.86 + Math.random() * 0.3,
+            size: isHero ? (isTaiji ? 1.32 : isTwoBeat ? 1.2 : 1.02) : (isTaiji ? 0.62 : 0.72 + Math.random() * 0.26),
+            swimPhase: Math.random() * Math.PI * 2,
+            radiusMult: isHero ? 1.0 : 1.45,
+            spawnAlpha: isHero ? 1.0 : 0.0,
+            active: isHero,
+            absorbed: false,
+            trail: [],
+            x: m.cx, y: m.cy, z: -1,
+            vx: 0, vy: 0,
+            scale: 1, heading: 0, alpha: 1,
+            // Leap mode fields
+            leapPhase: isHero ? (index === 0 ? 0.15 : 0.65) : Math.random(),
+            leapDuration: 1.55 + Math.random() * 0.45,
+            arcYaw: (index % 2 === 0 ? 0.18 : -0.18) + (Math.random() - 0.5) * 1.1,
+            arcSpan: 1.12 + Math.random() * 0.34,
+            arcHeight: 1.18 + Math.random() * 0.46,
+            leapWasAir: false,
+            // Helical tier mode fields
+            helixOffset: (index / 10) * Math.PI * 2,
+            // Converge fields
+            startX: 0, startY: 0,
+            startAngle: 0, startDist: 0,
+            delay: 0,
+            hitDone: false,
+            apexX: 0, apexY: 0,
+            spiritMix: 0,
+          };
+        }
+
+        function getMaxKoiForMode(mode) {
+          switch (mode) {
+            case 'taiji': return 6;
+            case 'leap': return 8;
+            case 'pointer': return 9;
+            case 'tiers': return 10;
+            case 'twobeat': return 8;
+            case 'combo15': return 6;
+            default: return 12;
+          }
+        }
+
+        function computeOrbitPoint(k, thetaOverride, rxOverride, ryOverride, tiltOverride, centerYOffset = 0, radiusMultOverride) {
+          const theta = thetaOverride !== undefined ? thetaOverride : k.theta;
+          const rMult = radiusMultOverride !== undefined ? radiusMultOverride : k.radiusMult;
+          const rx = m.cw * (rxOverride !== undefined ? rxOverride : k.rxFactor) * rMult;
+          const ry = m.ch * (ryOverride !== undefined ? ryOverride : k.ryFactor) * rMult;
+          const z = Math.sin(theta);
+          const x0 = Math.cos(theta) * rx;
+          const y0 = z * ry;
+          const tilt = (tiltOverride !== undefined ? tiltOverride : ORBIT_TILT) + k.tiltOffset;
+          const ct = Math.cos(tilt);
+          const st = Math.sin(tilt);
+          return {
+            x: m.cx + x0 * ct - y0 * st,
+            y: m.cy + centerYOffset + x0 * st + y0 * ct,
+            z,
+          };
+        }
+
+        function setPhase(next) {
+          sim.phase = next;
+          sim.phaseTime = 0;
+          chestWrap.dataset.state = next;
+          frontCanvas.classList.toggle('is-over', next === 'shaking' || next === 'opened');
+          chestWrap.classList.toggle('tier-tinted', next === 'shaking' || next === 'opened');
+          chestBob.classList.toggle('use-default-gather', currentMode !== 'twobeat' && currentMode !== 'combo15');
+          updateButtonUI();
+        }
+
+        function updateButtonUI() {
+          const isOpened = sim.phase === 'opened';
+          const isCharging = sim.phase === 'charging';
+          const isBusy = sim.phase === 'converging' || sim.phase === 'shaking';
+          holdBtn.classList.toggle('is-gold', isOpened);
+          holdBtn.classList.toggle('holding', isCharging);
+          btnOuter.setAttribute('fill', isOpened ? 'url(#btnGold)' : 'url(#btnCrimson)');
+          btnOuter.setAttribute('stroke', isOpened ? '#fff0bd' : '#e9c27a');
+          btnInner.setAttribute('stroke', isOpened ? '#5a3609' : '#f7dc96');
+
+          if (isOpened) {
+            holdBtnLabel.textContent = 'Chơi lại';
+            phaseBadge.textContent = 'Khai Bảo Hoàn Tất';
+          } else if (isCharging) {
+            holdBtnLabel.textContent = 'Thả để mở';
+            phaseBadge.textContent = sim.charge >= 0.96 ? 'Đã Tụ Đầy — Thả Tay!' : 'Đang Tụ Lực';
+          } else if (isBusy) {
+            holdBtnLabel.textContent = 'Đang mở...';
+            phaseBadge.textContent = sim.phase === 'converging' ? 'Hợp Bích' : 'Sắp Khai Bảo...';
+          } else {
+            holdBtnLabel.textContent = 'Nhấn giữ rương';
+            phaseBadge.innerHTML = '&nbsp;';
+          }
+        }
+
+        function resetToIdle() {
+          sim.charge = 0;
+          sim.holdTime = 0;
+          sim.lastSpawnedCount = 2;
+          sim.holdingSource = null;
+          sim.holdingPointerId = null;
+          sim.pointerActive = false;
+          sim.heartbeatPhase = 0;
+          sim.lastBeatIdx = -1;
+          sim.recoilPulse = 0;
+          sim.sparks.length = 0;
+          sim.shockwaves.length = 0;
+          trailPool.length = 0;
+
+          chestBob.style.transform = '';
+          auraNeutral.style.opacity = '0.42';
+          auraTier.style.opacity = '0';
+          seamSvg.style.opacity = '0';
+          lockFlareNeutral.style.opacity = '0.08';
+          lockFlareNeutral.style.transform = 'scale(0.5)';
+          lockFlareTier.style.opacity = '0';
+          lockFlareTier.style.transform = 'scale(0.85)';
+          lockCrossH.style.opacity = '0';
+          lockCrossH.style.transform = 'translate(-50%, -50%) scaleX(0)';
+          lockCrossV.style.opacity = '0';
+          lockCrossV.style.transform = 'translate(-50%, -50%) scaleY(0)';
+          flashBurst.classList.remove('gacha-flash-fade');
+
+          const count = getMaxKoiForMode(currentMode);
+          sim.koiList = Array.from({ length: count }, (_, i) => createKoi(i, currentMode));
+          sim.koiList.forEach((k) => {
+            if (!k.active) return;
+            for (let s = 12; s >= 0; s -= 1) {
+              const pt = computeOrbitPoint(k, k.theta - s * 0.06, undefined, undefined, undefined, currentMode === 'leap' ? m.ch * 0.24 : 0);
+              k.trail.unshift({ x: pt.x, y: pt.y });
+            }
+            const pt = computeOrbitPoint(k, undefined, undefined, undefined, undefined, currentMode === 'leap' ? m.ch * 0.24 : 0);
+            k.x = pt.x;
+            k.y = pt.y;
+            k.z = pt.z;
+            k.vx = Math.cos(k.theta + Math.PI * 0.5) * 140;
+            k.vy = Math.sin(k.theta + Math.PI * 0.5) * 90;
+            const look = computeOrbitPoint(k, k.theta + 0.05, undefined, undefined, undefined, currentMode === 'leap' ? m.ch * 0.24 : 0);
+            k.heading = Math.atan2(look.y - k.y, look.x - k.x);
+          });
+          setPhase('idle');
+        }
+
+        function applyMode(modeKey) {
+          if (!MODE_META[modeKey]) return;
+          currentMode = modeKey;
+          const meta = MODE_META[modeKey];
+          modeTitle.textContent = meta.title;
+          modeHint.textContent = meta.hint;
+          modeDesc.textContent = meta.desc;
+          milestoneRow.classList.toggle('visible', modeKey === 'tiers');
+          document.querySelectorAll('#modeTabs .tab-btn').forEach((btn) => {
+            btn.classList.toggle('active', btn.dataset.mode === modeKey);
+          });
+          resetToIdle();
+        }
+
+        // ================= PHASE TRANSITIONS =================
+        function enterCharging() {
+          if (sim.phase !== 'idle') return;
+          sim.holdTime = 0;
+          sim.lastBeatIdx = -1;
+          chestBob.style.transform = '';
+          setPhase('charging');
+        }
+
+        function startConverging() {
+          updateMetrics();
+          sim.holdingSource = null;
+          sim.holdingPointerId = null;
+          sim.pointerActive = false;
+          sim.recoilPulse = 0;
+          chestBob.style.transform = '';
+
+          const isTwoBeat = currentMode === 'twobeat' || currentMode === 'combo15';
+          let compIdx = 0;
+          sim.koiList.forEach((k) => {
+            if (!k.active) return;
+            k.startX = k.x;
+            k.startY = k.y;
+            const dx = k.x - m.lx;
+            const dy = k.y - m.ly;
+            k.startAngle = Math.atan2(dy, dx);
+            k.startDist = Math.hypot(dx, dy);
+            k.absorbed = false;
+            k.hitDone = false;
+            if (isTwoBeat) {
+              if (k.isHero) {
+                const side = k.id === 0 ? -1 : 1;
+                k.apexX = m.cx + side * m.cw * 0.92;
+                k.apexY = m.cy - m.ch * 1.48;
+                k.delay = 0.08;
+              } else {
+                k.delay = compIdx * 0.085;
+                compIdx += 1;
+              }
+            }
+          });
+          setPhase('converging');
+        }
+
+        function enterShaking() {
+          updateMetrics();
+          setPhase('shaking');
+          emitSparks(m.lx, m.ly, 24, '#fff3d6', 45, 220, 0.58, true, 90);
+        }
+
+        function enterOpened() {
+          setPhase('opened');
+          chestBob.style.transform = '';
+          seamSvg.style.opacity = '0';
+          lockFlareNeutral.style.opacity = '0';
+          lockFlareTier.style.opacity = '0';
+          lockCrossH.style.opacity = '0';
+          lockCrossV.style.opacity = '0';
+          auraNeutral.style.opacity = '0';
+          auraTier.style.opacity = '0.96';
+
+          flashBurst.style.background = `radial-gradient(circle, #ffffff 10%, ${palette.light} 42%, rgba(${palette.rgb}, 0.42) 72%, transparent 100%)`;
+          flashBurst.classList.remove('gacha-flash-fade');
+          void flashBurst.offsetWidth;
+          flashBurst.classList.add('gacha-flash-fade');
+
+          const maxR = Math.max(m.stageW, m.stageH) * 0.55;
+          addRing(m.cx, m.cy - m.ch * 0.05, 20, maxR, 0.72, palette.light, 0.56, true, 5.5);
+          addRing(m.cx, m.cy - m.ch * 0.05, 12, maxR * 0.78, 0.58, palette.main, 0.56, true, 4.2);
+          emitSparks(m.cx, m.cy - m.ch * 0.08, 48, palette.light, 85, 360, 1.1, true, 110);
+          emitSparks(m.cx, m.cy - m.ch * 0.08, 28, palette.main, 65, 270, 1.15, false, 90);
+          emitSparks(m.cx, m.cy - m.ch * 0.08, 20, '#ffffff', 55, 310, 0.85, true, 130);
+        }
+
+        // ================= DRAW HELPERS =================
+        function drawLeakSheets(ctx, intensity, time) {
+          if (intensity <= 0.01) return;
+          sim.frontHasContent = true;
+          const sprite = getBeamSprite(palette.rgb);
+          const maxLen = Math.max(m.stageW, m.stageH) * 0.96;
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          for (let idx = 0; idx < LIGHT_APERTURES.length; idx += 1) {
+            const ap = LIGHT_APERTURES[idx];
+            const localP = Math.max(0, Math.min(1, (intensity - ap.delay) / Math.max(0.28, 1 - ap.delay)));
+            if (localP <= 0.01) continue;
+            const ease = localP * localP * (3 - 2 * localP);
+            const flicker = 0.89 + 0.11 * Math.sin(time * (13 + idx * 2.7) + idx * 1.9);
+            const a = Math.min(1, ease * flicker * ap.str);
+            const sx1 = m.chestLeft + m.chestW * ap.p1[0];
+            const sy1 = m.chestTop + m.chestH * ap.p1[1];
+            const sx2 = m.chestLeft + m.chestW * ap.p2[0];
+            const sy2 = m.chestTop + m.chestH * ap.p2[1];
+            const mx = (sx1 + sx2) * 0.5;
+            const my = (sy1 + sy2) * 0.5;
+            const midAng = ((ap.ang1 + ap.ang2) * 0.5) * DEG2RAD;
+            const spreadRad = Math.abs(ap.ang2 - ap.ang1) * DEG2RAD;
+            const len = maxLen * ap.lenMul * (0.36 + ease * 0.64);
+            const farWidth = Math.max(96, len * Math.tan(Math.min(0.58, spreadRad * 0.56)) * 1.65);
+
+            ctx.save();
+            ctx.translate(mx, my);
+            ctx.rotate(midAng + Math.PI * 0.5);
+            ctx.globalAlpha = a * 0.72;
+            ctx.drawImage(sprite, -farWidth * 0.5, -len, farWidth, len);
+            const driftAngle = Math.sin(time * (2.2 + idx * 0.6) + idx * 1.7) * 0.045;
+            ctx.rotate(driftAngle);
+            ctx.globalAlpha = a * 0.44;
+            ctx.drawImage(sprite, -farWidth * 0.22, -len * 0.88, farWidth * 0.44, len * 0.88);
+            ctx.restore();
+          }
+          ctx.restore();
+        }
+
+        function strokeTrailSegment(ctx, trail, endIdx) {
+          const limit = Math.min(endIdx, trail.length - 1);
+          if (limit < 1) return;
+          ctx.beginPath();
+          ctx.moveTo(trail[0].x, trail[0].y);
+          for (let i = 1; i < limit; i += 1) {
+            const p1 = trail[i];
+            const p2 = trail[i + 1];
+            ctx.quadraticCurveTo(p1.x, p1.y, (p1.x + p2.x) * 0.5, (p1.y + p2.y) * 0.5);
+          }
+          ctx.lineTo(trail[limit].x, trail[limit].y);
+          ctx.stroke();
+        }
+
+        function drawKoi(ctx, k) {
+          if (!k.active || k.alpha <= 0.02 || k.trail.length < 2) return;
+          const warm = k.isWarm;
+          const spirit = k.spiritMix || 0;
+          const bodyCream = spirit > 0.3 ? '#fffbe6' : (warm ? '#fff4d6' : '#eafffc');
+          const glowColor = warm
+            ? `rgba(255, ${Math.round(148 + spirit * 85)}, ${Math.round(72 + spirit * 120)}, ${0.72 + spirit * 0.25})`
+            : `rgba(${Math.round(96 + spirit * 120)}, 240, ${Math.round(224 + spirit * 30)}, ${0.72 + spirit * 0.25})`;
+          const scaleMul = k.scale * k.size;
+
+          const isSilk = (currentMode === 'taiji' || currentMode === 'combo15') && k.isHero;
+          ctx.save();
+          if (spirit > 0.15) ctx.globalCompositeOperation = 'lighter';
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          const len = k.trail.length;
+
+          ctx.strokeStyle = glowColor;
+          ctx.lineWidth = Math.max(1.2, (isSilk ? 9.5 : 5.5 + spirit * 4) * scaleMul);
+          ctx.globalAlpha = k.alpha * (isSilk ? 0.26 : 0.16 + spirit * 0.22);
+          strokeTrailSegment(ctx, k.trail, len - 1);
+
+          const midEnd = Math.max(2, Math.floor(len * 0.65));
+          ctx.lineWidth = Math.max(1.4, (isSilk ? 12.5 : 8.2 + spirit * 4.5) * scaleMul);
+          ctx.globalAlpha = k.alpha * (isSilk ? 0.34 : 0.2 + spirit * 0.25);
+          strokeTrailSegment(ctx, k.trail, midEnd);
+
+          const frontEnd = Math.max(2, Math.floor(len * 0.35));
+          ctx.strokeStyle = bodyCream;
+          ctx.lineWidth = Math.max(1.6, (isSilk ? 11.2 : 9.5 + spirit * 3.5) * scaleMul);
+          ctx.globalAlpha = k.alpha * (isSilk ? 0.48 : 0.26 + spirit * 0.34);
+          strokeTrailSegment(ctx, k.trail, frontEnd);
+          ctx.restore();
+
+          const normPhase = ((k.swimPhase % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+          const frameIdx = Math.floor((normPhase / (Math.PI * 2)) * KOI_SPRITE_FRAMES) % KOI_SPRITE_FRAMES;
+          const sprite = (warm ? koiSprites.warm : koiSprites.cool)[frameIdx];
+
+          ctx.save();
+          if (spirit > 0.35) ctx.globalCompositeOperation = 'lighter';
+          ctx.translate(k.x, k.y);
+          ctx.rotate(k.heading);
+          ctx.globalAlpha = k.alpha * (1 - spirit * 0.15);
+          ctx.drawImage(sprite, -SPRITE_CX * scaleMul, -SPRITE_CY * scaleMul, SPRITE_W * scaleMul, SPRITE_H * scaleMul);
+          if (spirit > 0.2) {
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha = k.alpha * spirit * 0.55;
+            ctx.drawImage(sprite, -SPRITE_CX * scaleMul * 1.15, -SPRITE_CY * scaleMul * 1.15, SPRITE_W * scaleMul * 1.15, SPRITE_H * scaleMul * 1.15);
+          }
+          ctx.restore();
+        }
+
+        function drawTaijiHalo(ctx, strength, pulse) {
+          if (strength <= 0.04) return;
+          const rx = m.cw * (1.16 - 0.42 * strength) * (1 + pulse * 0.06);
+          const ry = m.ch * (0.42 + 0.2 * strength) * (1 + pulse * 0.06);
+          const tilt = ORBIT_TILT + 0.38 * strength;
+          ctx.save();
+          ctx.translate(m.cx, m.cy);
+          ctx.rotate(tilt);
+          ctx.globalCompositeOperation = 'lighter';
+
+          const warmGrad = ctx.createLinearGradient(-rx, 0, rx, 0);
+          warmGrad.addColorStop(0, `rgba(255, 165, 85, ${(0.34 * strength).toFixed(3)})`);
+          warmGrad.addColorStop(0.5, `rgba(255, 240, 195, ${(0.18 * strength).toFixed(3)})`);
+          warmGrad.addColorStop(1, `rgba(96, 240, 224, ${(0.34 * strength).toFixed(3)})`);
+          ctx.strokeStyle = warmGrad;
+          ctx.lineWidth = 2.2 + strength * 4.5 + pulse * 3;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.strokeStyle = `rgba(255, 245, 210, ${(0.22 * strength + pulse * 0.22).toFixed(3)})`;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, rx * 0.92, ry * 0.92, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+          sim.backHasContent = true;
+        }
+
+        function drawSpark(ctx, p) {
+          const frac = 1 - p.life / p.maxLife;
+          if (frac <= 0) return;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.globalAlpha = Math.max(0, frac * (p.star ? 0.95 : 0.85));
+          ctx.fillStyle = p.color;
+          if (p.star) {
+            const r = p.r * (0.8 + frac * 1.2);
+            ctx.beginPath();
+            ctx.moveTo(0, -r * 1.7);
+            ctx.lineTo(r * 0.35, -r * 0.35);
+            ctx.lineTo(r * 1.7, 0);
+            ctx.lineTo(r * 0.35, r * 0.35);
+            ctx.lineTo(0, r * 1.7);
+            ctx.lineTo(-r * 0.35, r * 0.35);
+            ctx.lineTo(-r * 1.7, 0);
+            ctx.lineTo(-r * 0.35, -r * 0.35);
+            ctx.closePath();
+            ctx.fill();
+          } else {
+            ctx.beginPath();
+            ctx.arc(0, 0, p.r * (0.5 + frac * 0.7), 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        // ================= MAIN LOOP =================
+        updateMetrics();
+        applyTier(currentTier);
+        applyMode(currentMode);
+
+        if (typeof ResizeObserver !== 'undefined') {
+          const ro = new ResizeObserver(updateMetrics);
+          ro.observe(sceneEl);
+          ro.observe(chestWrap);
+        }
+        window.addEventListener('resize', updateMetrics);
+
+        let lastTime = performance.now();
+        function tick(now) {
+          const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+          lastTime = now;
+          sim.elapsed += dt;
+          sim.phaseTime += dt;
+
+          if (sim.backHasContent) {
+            backCtx.clearRect(0, 0, m.stageW, m.stageH);
+            sim.backHasContent = false;
+          }
+          if (sim.frontHasContent) {
+            frontCtx.clearRect(0, 0, m.stageW, m.stageH);
+            sim.frontHasContent = false;
+          }
+
+          const isTaiji = currentMode === 'taiji' || currentMode === 'combo15';
+          const isTwoBeat = currentMode === 'twobeat' || currentMode === 'combo15';
+          const maxKoi = sim.koiList.length;
+          let heartbeatPulse = 0;
+
+          // 1. Update Phase State
+          if (sim.phase === 'idle') {
+            sim.charge = Math.max(0, sim.charge - dt * 1.4);
+            sim.holdTime = 0;
+            auraNeutral.style.opacity = (0.4 + sim.charge * 0.45).toFixed(3);
+            lockFlareNeutral.style.opacity = (0.06 + sim.charge * 0.35).toFixed(3);
+            lockFlareNeutral.style.transform = `scale(${(0.45 + sim.charge * 0.45).toFixed(3)})`;
+          } else if (sim.phase === 'charging') {
+            sim.holdTime += dt;
+            sim.charge = Math.min(1, sim.charge + dt / 2.6);
+
+            const targetCount = currentMode === 'tiers'
+              ? (sim.holdTime < 1.0
+                  ? Math.min(6, 2 + Math.floor(sim.holdTime * 4))
+                  : sim.holdTime < 2.2
+                    ? Math.min(10, 6 + Math.floor(((sim.holdTime - 1.0) / 1.2) * 4))
+                    : 10)
+              : Math.min(maxKoi, 2 + Math.floor(sim.charge * (maxKoi - 2) + 0.0001));
+
+            if (targetCount > sim.lastSpawnedCount) {
+              for (let i = sim.lastSpawnedCount; i < targetCount; i += 1) {
+                const k = sim.koiList[i];
+                k.active = true;
+                k.radiusMult = 1.45;
+                k.spawnAlpha = 0;
+                const pt = computeOrbitPoint(k, undefined, undefined, undefined, undefined, currentMode === 'leap' ? m.ch * 0.24 : 0);
+                k.x = pt.x;
+                k.y = pt.y;
+                k.z = pt.z;
+                emitSparks(pt.x, pt.y, 5, k.isWarm ? '#ffbb77' : '#8cf5e8', 18, 65, 0.52, false, 15);
+              }
+              sim.lastSpawnedCount = targetCount;
+            }
+
+            // Heartbeat pulse when Taiji reaches full charge
+            if (isTaiji && sim.charge >= 0.96) {
+              sim.heartbeatPhase += dt / 1.15;
+              const bp = sim.heartbeatPhase % 1;
+              const beatIdx = Math.floor(sim.heartbeatPhase);
+              const lub = bp < 0.16 ? Math.sin((bp / 0.16) * Math.PI) : 0;
+              const dub = bp >= 0.2 && bp < 0.34 ? 0.72 * Math.sin(((bp - 0.2) / 0.14) * Math.PI) : 0;
+              heartbeatPulse = Math.max(lub, dub);
+              if (beatIdx !== sim.lastBeatIdx) {
+                sim.lastBeatIdx = beatIdx;
+                addRing(m.lx, m.ly, 18, m.cw * 1.15, 0.65, '#ffe8a6', 0.68, true, 3.4);
+                emitSparks(m.lx, m.ly, 8, '#fff2c2', 35, 115, 0.55, true, 20);
+              }
+            }
+
+            // Mode 4 Tier 3 micro-tremor
+            let microX = 0, microY = 0;
+            if (currentMode === 'tiers' && sim.holdTime > 2.2) {
+              const t3 = Math.min(1, (sim.holdTime - 2.2) / 0.8);
+              microX = Math.sin(sim.elapsed * 44) * 2.2 * t3;
+              microY = Math.cos(sim.elapsed * 52) * 1.6 * t3;
+            }
+
+            chestBob.style.transform = `translate3d(${microX.toFixed(2)}px, ${(sim.charge * 4 + microY).toFixed(2)}px, 0) scale(${(1 + sim.charge * 0.045 + heartbeatPulse * 0.036).toFixed(3)})`;
+            auraNeutral.style.opacity = (0.42 + sim.charge * 0.46 + heartbeatPulse * 0.22).toFixed(3);
+            lockFlareNeutral.style.opacity = (0.08 + sim.charge * 0.44 + heartbeatPulse * 0.3).toFixed(3);
+            lockFlareNeutral.style.transform = `scale(${(0.48 + sim.charge * 0.52 + heartbeatPulse * 0.28).toFixed(3)})`;
+
+            if (Math.random() < dt * (7 + sim.charge * 22)) {
+              const ang = Math.random() * Math.PI * 2;
+              const dist = m.cw * (0.62 + Math.random() * 0.36);
+              const px = m.lx + Math.cos(ang) * dist;
+              const py = m.ly + Math.sin(ang) * dist * 0.6;
+              sim.sparks.push({
+                x: px, y: py,
+                vx: (m.lx - px) * 1.6,
+                vy: (m.ly - py) * 1.6,
+                r: 1.5 + Math.random() * 1.8,
+                color: sim.charge > 0.7 ? '#ffffff' : '#ffe69a',
+                life: 0, maxLife: 0.45, front: true, star: false,
+              });
+            }
+          } else if (sim.phase === 'converging') {
+            const dur = MODE_META[currentMode].convergeDur;
+            const p = Math.min(1, sim.phaseTime / dur);
+
+            if (isTwoBeat) {
+              // Beat 1: Companion koi dart into lock staggered (0.00..0.65s) causing mini chest jolts
+              // Beat 2: Twin hero koi soar up to symmetric left/right apexes then slam simultaneously at 1.35s
+              sim.recoilPulse = Math.max(0, sim.recoilPulse - dt * 5.2);
+              const jx = Math.sin(sim.elapsed * 55) * sim.recoilPulse * 5.5;
+              const jy = sim.recoilPulse * 7.5;
+              const scX = 1 + sim.recoilPulse * 0.04;
+              const scY = 1 - sim.recoilPulse * 0.05;
+              chestBob.style.transform = `translate3d(${jx.toFixed(2)}px, ${(4 + jy).toFixed(2)}px, 0) scale(${scX.toFixed(3)}, ${scY.toFixed(3)})`;
+
+              sim.koiList.forEach((k) => {
+                if (!k.active || k.absorbed) return;
+                if (!k.isHero) {
+                  const localP = (sim.phaseTime - k.delay) / 0.32;
+                  if (localP < 0) {
+                    k.theta += 2.6 * dt;
+                    const pt = computeOrbitPoint(k);
+                    k.x = pt.x; k.y = pt.y; k.z = pt.z;
+                    const look = computeOrbitPoint(k, k.theta + 0.05);
+                    k.heading = Math.atan2(look.y - k.y, look.x - k.x);
+                    pushTrailPoint(k.trail, k.x, k.y, 12);
+                    return;
+                  }
+                  const cl = Math.min(1, localP);
+                  const e = cl * cl;
+                  const nx = k.startX + (m.lx - k.startX) * e;
+                  const ny = k.startY + (m.ly - k.startY) * e - Math.sin(cl * Math.PI) * 32;
+                  const dx = nx - k.x, dy = ny - k.y;
+                  if (Math.hypot(dx, dy) > 0.3) k.heading = Math.atan2(dy, dx);
+                  k.x = nx; k.y = ny; k.z = 1;
+                  k.scale = Math.max(0.32, 0.85 - e * 0.45);
+                  k.swimPhase += dt * 22;
+                  pushTrailPoint(k.trail, k.x, k.y, 14);
+                  if (cl >= 1 && !k.hitDone) {
+                    k.hitDone = true;
+                    k.absorbed = true;
+                    sim.recoilPulse = 0.82;
+                    emitSparks(m.lx, m.ly, 10, k.isWarm ? '#ffd280' : '#9cf8ef', 60, 210, 0.46, true, 40);
+                    addRing(m.lx, m.ly, 12, 86, 0.34, '#fff1be', 0.68, true, 2.8);
+                  }
+                } else {
+                  // Hero Song Ngư: 0..0.46s soar to apex -> 0.46..0.58s brief poise -> 0.58..1.00s dive impact
+                  const t = Math.max(0, Math.min(1, (sim.phaseTime - k.delay) / (dur - k.delay)));
+                  let nx = k.x, ny = k.y;
+                  const side = k.id === 0 ? -1 : 1;
+                  if (t < 0.46) {
+                    const u = t / 0.46;
+                    const e = 1 - Math.pow(1 - u, 3);
+                    nx = k.startX + (k.apexX - k.startX) * e + side * Math.sin(u * Math.PI) * 34;
+                    ny = k.startY + (k.apexY - k.startY) * e;
+                    k.scale = 1.05 + u * 0.25;
+                  } else if (t < 0.60) {
+                    const u = (t - 0.46) / 0.14;
+                    nx = k.apexX + side * Math.sin(u * Math.PI) * 14;
+                    ny = k.apexY - Math.sin(u * Math.PI) * 14;
+                    k.scale = 1.3;
+                    if (u > 0.5 && !k.hitDone) {
+                      k.hitDone = true;
+                      emitSparks(nx, ny, 10, k.isWarm ? '#ffbb66' : '#7ef5e8', 25, 110, 0.45, true, 0);
+                    }
+                  } else {
+                    const u = (t - 0.60) / 0.40;
+                    const e = u * u * u;
+                    const ctrlX = m.lx + side * m.cw * 1.15;
+                    const ctrlY = m.ly - m.ch * 0.4;
+                    const inv = 1 - e;
+                    nx = inv * inv * k.apexX + 2 * inv * e * ctrlX + e * e * m.lx;
+                    ny = inv * inv * k.apexY + 2 * inv * e * ctrlY + e * e * m.ly;
+                    k.scale = Math.max(0.55, 1.3 - e * 0.6);
+                    k.spiritMix = Math.min(1, u * 1.4);
+                  }
+                  const dx = nx - k.x, dy = ny - k.y;
+                  if (Math.hypot(dx, dy) > 0.3) k.heading = Math.atan2(dy, dx);
+                  k.x = nx; k.y = ny; k.z = 1;
+                  k.swimPhase += dt * (t >= 0.6 ? 26 : 16);
+                  pushTrailPoint(k.trail, k.x, k.y, 20);
+                  if (t >= 0.99 && !k.absorbed) {
+                    k.absorbed = true;
+                    addRing(m.lx, m.ly, 16, m.cw * 1.45, 0.58, k.isWarm ? '#ffaa5c' : '#6ef5e6', 0.65, true, 4.5);
+                    emitSparks(m.lx, m.ly, 18, k.isWarm ? '#ffd280' : '#9cf8ef', 75, 290, 0.56, true, 60);
+                  }
+                }
+              });
+
+              lockFlareNeutral.style.opacity = (0.48 + p * 0.42).toFixed(3);
+              lockFlareNeutral.style.transform = `scale(${(0.9 + p * 0.4).toFixed(3)})`;
+            } else {
+              const ease = p * p * (3 - 2 * p);
+              lockFlareNeutral.style.opacity = (0.48 + ease * 0.24).toFixed(3);
+              lockFlareNeutral.style.transform = `scale(${(0.92 + ease * 0.16).toFixed(3)})`;
+              sim.koiList.forEach((k) => {
+                if (!k.active || k.absorbed) return;
+                const prevP = Math.max(0, (sim.phaseTime - dt) / dur);
+                for (let s = 1; s <= 3; s += 1) {
+                  const sp = prevP + (p - prevP) * (s / 3);
+                  const se = sp * sp * (3 - 2 * sp);
+                  const sDist = k.startDist * Math.pow(1 - se, 1.35);
+                  const sAng = k.startAngle + se * Math.PI * 2.1 * (k.isWarm ? 1 : -1);
+                  const sx = m.lx + Math.cos(sAng) * sDist;
+                  const sy = m.ly + Math.sin(sAng) * sDist * 0.72;
+                  if (s === 3) {
+                    const dx = sx - k.x, dy = sy - k.y;
+                    if (Math.hypot(dx, dy) > 0.5) k.heading = Math.atan2(dy, dx);
+                    k.x = sx; k.y = sy;
+                  }
+                  pushTrailPoint(k.trail, sx, sy, 15);
+                }
+                k.z = 1;
+                k.scale = Math.max(0.28, 1 - ease * 0.55);
+                k.alpha = Math.min(1, 1 - ease * 0.42);
+                k.swimPhase += dt * 18;
+                if (p >= 0.94 && !k.absorbed) {
+                  k.absorbed = true;
+                  emitSparks(m.lx, m.ly, 7, k.isWarm ? '#ffd280' : '#9cf8ef', 50, 200, 0.45, true, 0);
+                }
+              });
+            }
+
+            if (p >= 1) enterShaking();
+          } else if (sim.phase === 'shaking') {
+            // Updated suspense shaking timing matching Stage1KoiChest.jsx
+            const sp = Math.min(1, sim.phaseTime / SHAKE_DURATION);
+            const colorSp = Math.max(0, (sp - 0.14) / 0.86);
+            const leak = colorSp > 0 ? Math.min(1, 0.06 + Math.pow(colorSp, 1.2) * 0.96) : 0;
+
+            if (sp < 0.9) {
+              const amp = Math.pow(sp / 0.9, 1.75);
+              const freq = 26 + amp * 34;
+              const jx = Math.sin(sim.elapsed * freq * 1.13) * (1.4 + amp * 7.8);
+              const jy =
+                Math.cos(sim.elapsed * freq * 1.41) * (0.9 + amp * 4.2) -
+                Math.abs(Math.sin(sim.elapsed * (6 + amp * 14))) * (amp * 6.0);
+              const rot = Math.sin(sim.elapsed * freq * 0.92) * (0.45 + amp * 2.9);
+              const sx = 1 + Math.sin(sim.elapsed * freq * 1.6) * (amp * 0.03);
+              const sy = 1 - Math.sin(sim.elapsed * freq * 1.6) * (amp * 0.026);
+              chestBob.style.transform = `translate3d(${jx.toFixed(2)}px, ${jy.toFixed(2)}px, 0) rotate(${rot.toFixed(2)}deg) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`;
+            } else {
+              const cp = (sp - 0.9) / 0.1;
+              const sx = 1 + cp * 0.065;
+              const sy = 1 - cp * 0.08;
+              chestBob.style.transform = `translate3d(0px, ${(cp * 8).toFixed(2)}px, 0) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`;
+            }
+
+            auraNeutral.style.opacity = Math.max(0, 0.5 * (1 - colorSp * 1.8)).toFixed(3);
+            auraTier.style.opacity = (leak * 0.92).toFixed(3);
+            seamSvg.style.opacity = leak.toFixed(3);
+            lockFlareNeutral.style.opacity = Math.max(0, 0.45 * (1 - colorSp * 2.2)).toFixed(3);
+            lockFlareTier.style.opacity = (leak * 0.78).toFixed(3);
+            lockFlareTier.style.transform = `scale(${(1.15 + Math.sin(sim.elapsed * 32) * 0.12 + sp * 0.16).toFixed(3)})`;
+            lockCrossH.style.opacity = (leak * 0.72).toFixed(3);
+            lockCrossH.style.transform = `translate(-50%, -50%) scaleX(${Math.min(1, colorSp * 1.4).toFixed(3)})`;
+            lockCrossV.style.opacity = (leak * 0.72).toFixed(3);
+            lockCrossV.style.transform = `translate(-50%, -50%) scaleY(${Math.min(1, colorSp * 1.4).toFixed(3)})`;
+
+            drawLeakSheets(frontCtx, colorSp, sim.elapsed);
+
+            if (Math.random() < dt * (18 + sp * 62)) {
+              const pick = Math.random();
+              const sx = m.chestLeft + m.chestW * (pick < 0.35 ? 0.5 + (Math.random() - 0.5) * 0.14 : pick < 0.68 ? 0.22 + Math.random() * 0.56 : Math.random() < 0.5 ? 0.18 : 0.82);
+              const sy = m.chestTop + m.chestH * (pick < 0.68 ? 0.625 : 0.495);
+              sim.sparks.push({
+                x: sx, y: sy,
+                vx: (sx - m.cx) * 1.1 + (Math.random() - 0.5) * 60,
+                vy: -(90 + Math.random() * (135 + sp * 180)),
+                r: 1.4 + Math.random() * 2.3,
+                color: colorSp > 0.05 ? (Math.random() < 0.4 ? '#ffffff' : palette.light) : '#fff3d6',
+                life: 0, maxLife: 0.42 + Math.random() * 0.32, front: true, star: Math.random() < 0.38,
+              });
+            }
+
+            if (sim.phaseTime >= SHAKE_DURATION) enterOpened();
+          } else if (sim.phase === 'opened') {
+            if (sim.phaseTime < 0.38) {
+              drawLeakSheets(frontCtx, 1 - sim.phaseTime / 0.38, sim.elapsed);
+            }
+            if (Math.random() < dt * 24) {
+              sim.sparks.push({
+                x: m.cx + (Math.random() - 0.5) * m.cw * 0.62,
+                y: m.cy + m.ch * 0.04,
+                vx: (Math.random() - 0.5) * 40,
+                vy: -(65 + Math.random() * 140),
+                r: 1.4 + Math.random() * 2.6,
+                color: Math.random() < 0.45 ? '#ffffff' : (Math.random() < 0.5 ? palette.light : palette.main),
+                life: 0, maxLife: 0.9 + Math.random() * 0.7,
+                front: Math.random() < 0.65, star: Math.random() < 0.4,
+              });
+            }
+          }
+
+          // 2. Update & Draw Koi during idle / charging
+          if (sim.phase === 'idle' || sim.phase === 'charging') {
+            const swimSpeed = 6.2 + sim.charge * 13.5;
+
+            if (isTaiji && sim.charge > 0.02) {
+              drawTaijiHalo(backCtx, sim.charge, heartbeatPulse);
+            }
+
+            if (currentMode === 'leap' && sim.phase === 'charging') {
+              // Mode 2: 3D parabolic leaps over the chest along criss-crossing azimuth planes
+              sim.koiList.forEach((k) => {
+                if (!k.active) return;
+                k.spawnAlpha = Math.min(1, k.spawnAlpha + dt * 2.6);
+                const prevX = k.x, prevY = k.y;
+                const speedFactor = 0.8 + sim.charge * 1.15;
+                k.leapPhase += (dt / k.leapDuration) * speedFactor;
+                if (k.leapPhase >= 1) {
+                  k.leapPhase %= 1;
+                  k.arcYaw = Math.random() * Math.PI * 2;
+                  k.arcHeight = 1.05 + Math.random() * 0.58 + sim.charge * 0.25;
+                }
+                const u = k.leapPhase; // 0..0.72 airborne leap, 0.72..1.0 underwater return
+                const waterY = m.cy + m.ch * 0.28;
+                const cyaw = Math.cos(k.arcYaw);
+                const syaw = Math.sin(k.arcYaw);
+
+                if (u < 0.72) {
+                  const s = u / 0.72;
+                  if (!k.leapWasAir) {
+                    k.leapWasAir = true;
+                    const tx = m.cx - m.cw * k.arcSpan * cyaw;
+                    const ty = waterY - m.ch * 0.34 * syaw;
+                    addRing(tx, ty, 6, 48, 0.55, k.isWarm ? '#ffd8a8' : '#a8fff6', 0.38, true, 2.4);
+                    emitSparks(tx, ty, 6, '#e8fbff', 28, 95, 0.45, true, 85);
+                  }
+                  const horiz = -1 + s * 2;
+                  const arcY = 4 * s * (1 - s) * m.ch * k.arcHeight;
+                  k.x = m.cx + horiz * m.cw * k.arcSpan * cyaw;
+                  k.y = waterY + horiz * m.ch * 0.34 * syaw - arcY;
+                  k.z = horiz * syaw;
+                  const depth01 = (k.z + 1) * 0.5;
+                  k.scale = 0.74 + 0.4 * depth01 + (4 * s * (1 - s)) * 0.14;
+                  k.alpha = k.spawnAlpha * (0.82 + 0.18 * depth01);
+                } else {
+                  const s = (u - 0.72) / 0.28;
+                  if (k.leapWasAir) {
+                    k.leapWasAir = false;
+                    const sx = m.cx + m.cw * k.arcSpan * cyaw;
+                    const sy = waterY + m.ch * 0.34 * syaw;
+                    addRing(sx, sy, 8, 56, 0.62, '#d8f9ff', 0.36, true, 2.6);
+                    emitSparks(sx, sy, 8, '#e8fbff', 35, 115, 0.5, true, 95);
+                  }
+                  const horiz = 1 - s * 2;
+                  k.x = m.cx + horiz * m.cw * k.arcSpan * cyaw;
+                  k.y = waterY + horiz * m.ch * 0.34 * syaw + Math.sin(s * Math.PI) * 18;
+                  k.z = horiz * syaw - 0.35;
+                  k.scale = 0.68;
+                  k.alpha = k.spawnAlpha * (0.32 + 0.28 * Math.sin(s * Math.PI));
+                }
+
+                const dx = k.x - prevX, dy = k.y - prevY;
+                if (Math.hypot(dx, dy) > 0.4) k.heading = Math.atan2(dy, dx);
+                k.swimPhase += dt * (swimSpeed + (u < 0.72 ? 4 : 0));
+                pushTrailPoint(k.trail, k.x, k.y, 13);
+              });
+            } else if (currentMode === 'pointer' && sim.phase === 'charging') {
+              // Mode 3: 2D steering physics attracted to pointer/touch (or Lissajous lure if Space held)
+              const targetX = sim.pointerActive
+                ? sim.pointerX
+                : m.cx + Math.cos(sim.elapsed * 1.45) * m.cw * 0.95;
+              const targetY = sim.pointerActive
+                ? sim.pointerY
+                : m.cy + Math.sin(sim.elapsed * 2.9) * m.ch * 0.55;
+
+              if (sim.elapsed - sim.lastRippleTime > 0.24) {
+                sim.lastRippleTime = sim.elapsed;
+                addRing(targetX, targetY, 6, 62, 0.68, '#ffe69a', 0.65, true, 2.2);
+              }
+
+              sim.koiList.forEach((k, idx) => {
+                if (!k.active) return;
+                k.spawnAlpha = Math.min(1, k.spawnAlpha + dt * 2.6);
+                const dx = targetX - k.x;
+                const dy = targetY - k.y;
+                const dist = Math.max(12, Math.hypot(dx, dy));
+                const dirX = dx / dist;
+                const dirY = dy / dist;
+                // Tangential swirl around cursor
+                const spinDir = k.isWarm ? 1 : -1;
+                const desiredR = 54 + (idx % 3) * 26;
+                const radialPush = dist > desiredR ? 1.0 : -0.45;
+                let ax = dirX * 520 * radialPush - dirY * 260 * spinDir;
+                let ay = dirY * 520 * radialPush + dirX * 260 * spinDir;
+
+                // Soft separation
+                for (let j = 0; j < sim.koiList.length; j += 1) {
+                  if (j === idx || !sim.koiList[j].active) continue;
+                  const o = sim.koiList[j];
+                  const sx = k.x - o.x;
+                  const sy = k.y - o.y;
+                  const sd = Math.hypot(sx, sy);
+                  if (sd > 1 && sd < 58) {
+                    const force = (58 - sd) * 5.2;
+                    ax += (sx / sd) * force;
+                    ay += (sy / sd) * force;
+                  }
+                }
+
+                k.vx += ax * dt;
+                k.vy += ay * dt;
+                const maxSpd = 260 + sim.charge * 185;
+                const spd = Math.hypot(k.vx, k.vy);
+                if (spd > maxSpd) {
+                  k.vx = (k.vx / spd) * maxSpd;
+                  k.vy = (k.vy / spd) * maxSpd;
+                }
+                k.x += k.vx * dt;
+                k.y += k.vy * dt;
+                k.z = Math.sin(k.x * 0.015 + sim.elapsed) * 0.65 + (k.y > m.cy ? 0.45 : -0.2);
+                k.heading = Math.atan2(k.vy, k.vx);
+                k.scale = 0.78 + 0.34 * Math.min(1, Math.max(0, (k.z + 1) * 0.5));
+                k.alpha = k.spawnAlpha;
+                k.swimPhase += dt * (swimSpeed + 3);
+                pushTrailPoint(k.trail, k.x, k.y, 14);
+              });
+            } else if (currentMode === 'tiers' && sim.phase === 'charging') {
+              // Mode 4: 3 Milestones — Sóng (0-1s) -> Xoắn Ốc (1-2.2s) -> Hóa Quang (>2.2s)
+              const ht = sim.holdTime;
+              const helixMix = Math.max(0, Math.min(1, (ht - 0.9) / 0.75));
+              const spiritMix = Math.max(0, Math.min(1, (ht - 2.15) / 0.75));
+              const omega = 0.95 + Math.min(1, ht / 2.6) * 3.1;
+
+              sim.koiList.forEach((k) => {
+                if (!k.active) return;
+                k.radiusMult += (1.0 - k.radiusMult) * Math.min(1, dt * 2.4);
+                k.spawnAlpha = Math.min(1, k.spawnAlpha + dt * 2.6);
+                k.spiritMix = spiritMix;
+                k.theta += omega * (k.speedMult || 1.0) * dt;
+
+                const flatPt = computeOrbitPoint(k, undefined, undefined, undefined, undefined, (1 - Math.min(1, ht)) * m.ch * 0.28);
+                // Ascending helical tornado loop
+                const hCycle = ((sim.elapsed * 0.62 + k.helixOffset / (Math.PI * 2)) % 1);
+                const hY = m.cy + m.ch * 0.48 - hCycle * m.ch * 1.12;
+                const hR = m.cw * (1.02 - hCycle * 0.36);
+                const hZ = Math.sin(k.theta);
+                const hX = m.cx + Math.cos(k.theta) * hR;
+                const hPtY = hY + hZ * m.ch * 0.22;
+
+                const nx = flatPt.x + (hX - flatPt.x) * helixMix;
+                const ny = flatPt.y + (hPtY - flatPt.y) * helixMix;
+                const dx = nx - k.x, dy = ny - k.y;
+                if (Math.hypot(dx, dy) > 0.3) k.heading = Math.atan2(dy, dx);
+                k.x = nx;
+                k.y = ny;
+                k.z = hZ;
+                const depth01 = (k.z + 1) * 0.5;
+                k.scale = (0.68 + 0.44 * depth01) * (1 + spiritMix * 0.14);
+                k.alpha = k.spawnAlpha * (0.74 + 0.26 * depth01);
+                k.swimPhase += dt * (swimSpeed + spiritMix * 8);
+                pushTrailPoint(k.trail, k.x, k.y, spiritMix > 0.2 ? 19 : 13);
+
+                if (spiritMix > 0.25 && Math.random() < dt * 9) {
+                  sim.sparks.push({
+                    x: k.x, y: k.y,
+                    vx: (Math.random() - 0.5) * 40,
+                    vy: -(45 + Math.random() * 95),
+                    r: 1.5 + Math.random() * 2.1,
+                    color: k.isWarm ? '#fff0b8' : '#b8fff7',
+                    life: 0, maxLife: 0.45 + Math.random() * 0.25,
+                    front: k.z >= 0, star: Math.random() < 0.45,
+                  });
+                }
+              });
+            } else {
+              // Orbit modes: baseline, taiji, twobeat, combo15, and idle for all modes
+              const omega = isTaiji
+                ? 0.92 + Math.pow(sim.charge, 1.3) * 3.15
+                : 0.92 + Math.pow(sim.charge, 1.35) * 2.8;
+              const rxTaiji = 1.16 - 0.42 * sim.charge - heartbeatPulse * 0.04;
+              const ryTaiji = 0.42 + 0.2 * sim.charge;
+              const tiltTaiji = ORBIT_TILT + 0.38 * sim.charge;
+
+              sim.koiList.forEach((k) => {
+                if (!k.active) return;
+                k.radiusMult += (1.0 - k.radiusMult) * Math.min(1, dt * 2.2);
+                k.spawnAlpha = Math.min(1, k.spawnAlpha + dt * 2.6);
+                k.spiritMix = isTaiji && k.isHero ? sim.charge * 0.35 + heartbeatPulse * 0.3 : 0;
+
+                if (isTaiji && k.isHero) {
+                  // Lock hero pair strictly 180 deg apart
+                  const baseTheta = sim.koiList[0].theta;
+                  if (k.id === 0) k.theta += omega * dt;
+                  else k.theta = baseTheta + Math.PI;
+                } else {
+                  k.theta += omega * (k.speedMult || 1.0) * dt;
+                }
+
+                const useTaijiGeom = isTaiji && k.isHero;
+                const yOff = currentMode === 'leap' && sim.phase === 'idle' ? m.ch * 0.24 : 0;
+                const pt = computeOrbitPoint(
+                  k,
+                  undefined,
+                  useTaijiGeom ? rxTaiji : undefined,
+                  useTaijiGeom ? ryTaiji : undefined,
+                  useTaijiGeom ? tiltTaiji : undefined,
+                  yOff
+                );
+                k.x = pt.x; k.y = pt.y; k.z = pt.z;
+                const look = computeOrbitPoint(
+                  k,
+                  k.theta + 0.05,
+                  useTaijiGeom ? rxTaiji : undefined,
+                  useTaijiGeom ? ryTaiji : undefined,
+                  useTaijiGeom ? tiltTaiji : undefined,
+                  yOff
+                );
+                k.heading = Math.atan2(look.y - k.y, look.x - k.x);
+                const depth01 = (k.z + 1) * 0.5;
+                k.scale = 0.66 + 0.46 * depth01;
+                k.alpha = k.spawnAlpha * (0.72 + 0.28 * depth01);
+                k.swimPhase += dt * swimSpeed;
+                const maxTrail = isTaiji && k.isHero ? 24 : (sim.phase === 'charging' ? 13 : 10);
+                pushTrailPoint(k.trail, k.x, k.y, maxTrail);
+              });
+            }
+
+            backKoi.length = 0;
+            frontKoi.length = 0;
+            for (let i = 0; i < sim.koiList.length; i += 1) {
+              const k = sim.koiList[i];
+              if (!k.active || k.absorbed) continue;
+              if (k.z < 0) backKoi.push(k);
+              else frontKoi.push(k);
+            }
+            if (backKoi.length > 0) {
+              sim.backHasContent = true;
+              backKoi.sort((a, b) => a.z - b.z);
+              for (let i = 0; i < backKoi.length; i += 1) drawKoi(backCtx, backKoi[i]);
+            }
+            if (frontKoi.length > 0) {
+              sim.frontHasContent = true;
+              frontKoi.sort((a, b) => a.z - b.z);
+              for (let i = 0; i < frontKoi.length; i += 1) drawKoi(frontCtx, frontKoi[i]);
+            }
+          } else if (sim.phase === 'converging') {
+            for (let i = 0; i < sim.koiList.length; i += 1) {
+              const k = sim.koiList[i];
+              if (!k.active || k.absorbed) continue;
+              sim.frontHasContent = true;
+              drawKoi(frontCtx, k);
+            }
+          }
+
+          // 3. Shockwaves & Splash Rings
+          for (let i = sim.shockwaves.length - 1; i >= 0; i -= 1) {
+            const sw = sim.shockwaves[i];
+            sw.life += dt;
+            if (sw.life >= sw.maxLife) {
+              sim.shockwaves.splice(i, 1);
+              continue;
+            }
+            const f = sw.life / sw.maxLife;
+            const ease = 1 - Math.pow(1 - f, 3);
+            const r = sw.r + (sw.maxR - sw.r) * ease;
+            const ctx = sw.front ? frontCtx : backCtx;
+            if (sw.front) sim.frontHasContent = true;
+            else sim.backHasContent = true;
+            ctx.save();
+            ctx.strokeStyle = sw.color;
+            ctx.globalAlpha = (1 - f) * 0.72;
+            ctx.lineWidth = Math.max(1.2, (sw.width || 4.8) * (1 - f));
+            ctx.beginPath();
+            ctx.ellipse(sw.x, sw.y, r, r * (sw.aspect || 0.56), 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // 4. Sparks
+          for (let i = sim.sparks.length - 1; i >= 0; i -= 1) {
+            const p = sim.sparks[i];
+            p.life += dt;
+            if (p.life >= p.maxLife) {
+              sim.sparks.splice(i, 1);
+              continue;
+            }
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            p.vx *= 0.96;
+            p.vy *= 0.975;
+            if (p.front) sim.frontHasContent = true;
+            else sim.backHasContent = true;
+            drawSpark(p.front ? frontCtx : backCtx, p);
+          }
+
+          // 5. Update Charge HUD
+          const pct = Math.round(sim.charge * 100);
+          chargeFill.style.width = `${pct}%`;
+          const phaseLabel =
+            sim.phase === 'idle' ? 'Chờ'
+              : sim.phase === 'charging' ? 'Đang giữ'
+                : sim.phase === 'converging' ? 'Tụ khóa'
+                  : sim.phase === 'shaking' ? 'Rung hồi hộp'
+                    : 'Đã mở';
+          const tVal = sim.phase === 'charging' ? sim.holdTime : sim.phaseTime;
+          chargeMeta.textContent = `${phaseLabel} · ${tVal.toFixed(2)}s · ${pct}%`;
+
+          if (currentMode === 'tiers') {
+            ms1.classList.toggle('active', sim.phase === 'charging' && sim.holdTime < 1.0);
+            ms2.classList.toggle('active', sim.phase === 'charging' && sim.holdTime >= 1.0 && sim.holdTime < 2.2);
+            ms3.classList.toggle('active', sim.phase === 'charging' && sim.holdTime >= 2.2);
+          }
+
+          requestAnimationFrame(tick);
+        }
+
+        // ================= EVENTS =================
+        document.querySelectorAll('#modeTabs .tab-btn').forEach((btn) => {
+          btn.addEventListener('click', () => applyMode(btn.dataset.mode));
+        });
+        document.querySelectorAll('#tierGroup .tier-btn').forEach((btn) => {
+          btn.addEventListener('click', () => applyTier(btn.dataset.tier));
+        });
+        resetBtn.addEventListener('click', resetToIdle);
+
+        function onPointerDown(ev, allowStageCapture) {
+          if (ev.button !== undefined && ev.button !== 0) return;
+          if (ev.target.closest('.topbar') || ev.target.closest('.info-card')) return;
+          if (sim.phase === 'opened') {
+            if (ev.target.closest('#holdBtn')) resetToIdle();
+            return;
+          }
+          if (sim.phase !== 'idle') return;
+          ev.preventDefault();
+          sim.holdingSource = 'pointer';
+          sim.holdingPointerId = ev.pointerId ?? 'mouse';
+          sim.pointerActive = true;
+          sim.pointerX = ev.clientX;
+          sim.pointerY = ev.clientY;
+          if (allowStageCapture && ev.currentTarget.setPointerCapture && ev.pointerId != null) {
+            try { ev.currentTarget.setPointerCapture(ev.pointerId); } catch {}
+          }
+          enterCharging();
+        }
+
+        function onPointerMove(ev) {
+          if (sim.holdingSource === 'pointer' && sim.phase === 'charging') {
+            sim.pointerActive = true;
+            sim.pointerX = ev.clientX;
+            sim.pointerY = ev.clientY;
+          }
+        }
+
+        function onPointerUp(ev) {
+          if (sim.holdingSource !== 'pointer') return;
+          if (ev.pointerId != null && sim.holdingPointerId !== null && ev.pointerId !== sim.holdingPointerId) return;
+          if (sim.phase === 'charging') startConverging();
+        }
+
+        chestWrap.addEventListener('pointerdown', (e) => onPointerDown(e, true));
+        holdBtn.addEventListener('pointerdown', (e) => onPointerDown(e, true));
+        sceneEl.addEventListener('pointerdown', (e) => {
+          if (currentMode === 'pointer') onPointerDown(e, true);
+        });
+        window.addEventListener('pointermove', onPointerMove);
+        window.addEventListener('pointerup', onPointerUp);
+        window.addEventListener('pointercancel', onPointerUp);
+        window.addEventListener('contextmenu', (e) => {
+          if (e.target.closest('.chest-wrap') || e.target.closest('#holdBtn')) e.preventDefault();
+        });
+
+        window.addEventListener('keydown', (e) => {
+          if (e.repeat) return;
+          if (e.code === 'KeyR') {
+            resetToIdle();
+            return;
+          }
+          if (e.code !== 'Space') return;
+          e.preventDefault();
+          if (sim.phase === 'opened') {
+            resetToIdle();
+            return;
+          }
+          if (sim.phase === 'idle') {
+            sim.holdingSource = 'key';
+            sim.pointerActive = false;
+            enterCharging();
+          }
+        });
+        window.addEventListener('keyup', (e) => {
+          if (e.code === 'Space' && sim.holdingSource === 'key' && sim.phase === 'charging') {
+            startConverging();
+          }
+        });
+
+        requestAnimationFrame(tick);
+      })();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,1933 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Preview Rương & Mặt Nước + Font Chữ Cổ Phong · Thịnh Yến Hợp Bích</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@700;800&family=Alegreya:wght@700;800&family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Charm:wght@700&family=Chonburi&family=Maitree:wght@600;700&family=Philosopher:wght@700&family=Playfair+Display:wght@700;800&family=Readex+Pro:wght@500;600;700&family=Spectral:wght@600;700;800&family=Viaoda+Libre&display=swap"
+    />
+    <style>
+      :root {
+        --bg-deep: #061f22;
+        --cream: #fbefd2;
+        --gold: #e9c27a;
+        --gold-hi: #fff3cf;
+        --jade: #7ef0d6;
+
+        /* Active font preset variables */
+        --f-display: 'Playfair Display', Georgia, serif;
+        --f-title: 'Playfair Display', Georgia, serif;
+        --f-btn: 'Playfair Display', Georgia, serif;
+        --f-ui: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+        --f-ui-weight: 500;
+        --f-display-weight: 700;
+        --f-display-track: 0.04em;
+        --f-btn-track: 0.16em;
+        --f-title-scale: 1;
+        --f-name-scale: 1;
+        --f-ui-scale: 1;
+
+        /* Text contrast mode */
+        --txt-stroke-w: 0px;
+        --txt-stroke-c: transparent;
+        --txt-shadow-display: 0 3px 16px rgba(0, 0, 0, 0.85), 0 0 22px rgba(233, 194, 122, 0.28);
+        --txt-shadow-ui: 0 1px 6px rgba(0, 0, 0, 0.82);
+        --prize-backdrop: transparent;
+      }
+
+      /* Font preset definitions */
+      body[data-font-mode="0"] {
+        --f-display: 'Playfair Display', Georgia, serif;
+        --f-title: 'Playfair Display', Georgia, serif;
+        --f-btn: 'Playfair Display', Georgia, serif;
+        --f-ui: 'Be Vietnam Pro', system-ui, sans-serif;
+        --f-ui-weight: 400;
+        --f-display-weight: 700;
+        --f-display-track: 0.03em;
+        --f-btn-track: 0.16em;
+        --f-title-scale: 1;
+        --f-name-scale: 1;
+        --f-ui-scale: 1;
+      }
+      body[data-font-mode="1"] {
+        --f-display: 'Philosopher', Georgia, serif;
+        --f-title: 'Philosopher', Georgia, serif;
+        --f-btn: 'Philosopher', Georgia, serif;
+        --f-ui: 'Be Vietnam Pro', system-ui, sans-serif;
+        --f-ui-weight: 600;
+        --f-display-weight: 700;
+        --f-display-track: 0.05em;
+        --f-btn-track: 0.17em;
+        --f-title-scale: 1.04;
+        --f-name-scale: 1.06;
+        --f-ui-scale: 1.02;
+      }
+      body[data-font-mode="2"] {
+        --f-display: 'Chonburi', Georgia, serif;
+        --f-title: 'Maitree', Georgia, serif;
+        --f-btn: 'Maitree', Georgia, serif;
+        --f-ui: 'Be Vietnam Pro', system-ui, sans-serif;
+        --f-ui-weight: 600;
+        --f-display-weight: 400;
+        --f-display-track: 0.04em;
+        --f-btn-track: 0.14em;
+        --f-title-scale: 1.02;
+        --f-name-scale: 1.02;
+        --f-ui-scale: 1.02;
+      }
+      body[data-font-mode="3"] {
+        --f-display: 'Spectral', Georgia, serif;
+        --f-title: 'Spectral', Georgia, serif;
+        --f-btn: 'Spectral', Georgia, serif;
+        --f-ui: 'Be Vietnam Pro', system-ui, sans-serif;
+        --f-ui-weight: 600;
+        --f-display-weight: 800;
+        --f-display-track: 0.03em;
+        --f-btn-track: 0.16em;
+        --f-title-scale: 1.03;
+        --f-name-scale: 1.05;
+        --f-ui-scale: 1.02;
+      }
+      body[data-font-mode="4"] {
+        --f-display: 'Charm', 'Philosopher', cursive;
+        --f-title: 'Philosopher', Georgia, serif;
+        --f-btn: 'Philosopher', Georgia, serif;
+        --f-ui: 'Be Vietnam Pro', system-ui, sans-serif;
+        --f-ui-weight: 600;
+        --f-display-weight: 700;
+        --f-display-track: 0.02em;
+        --f-btn-track: 0.16em;
+        --f-title-scale: 1.06;
+        --f-name-scale: 1.18;
+        --f-ui-scale: 1.02;
+      }
+      body[data-font-mode="5"] {
+        --f-display: 'Alegreya', Georgia, serif;
+        --f-title: 'Alegreya SC', 'Alegreya', Georgia, serif;
+        --f-btn: 'Alegreya SC', 'Alegreya', Georgia, serif;
+        --f-ui: 'Be Vietnam Pro', system-ui, sans-serif;
+        --f-ui-weight: 600;
+        --f-display-weight: 800;
+        --f-display-track: 0.03em;
+        --f-btn-track: 0.14em;
+        --f-title-scale: 1.04;
+        --f-name-scale: 1.08;
+        --f-ui-scale: 1.02;
+      }
+      body[data-font-mode="6"] {
+        --f-display: 'Viaoda Libre', Georgia, serif;
+        --f-title: 'Philosopher', Georgia, serif;
+        --f-btn: 'Philosopher', Georgia, serif;
+        --f-ui: 'Readex Pro', 'Be Vietnam Pro', system-ui, sans-serif;
+        --f-ui-weight: 500;
+        --f-display-weight: 400;
+        --f-display-track: 0.06em;
+        --f-btn-track: 0.16em;
+        --f-title-scale: 1.1;
+        --f-name-scale: 1.15;
+        --f-ui-scale: 1.01;
+      }
+
+      /* High-contrast text boost toggle */
+      body[data-contrast="boost"] {
+        --txt-stroke-w: 3px;
+        --txt-stroke-c: rgba(3, 18, 20, 0.92);
+        --txt-shadow-display: 0 3px 12px rgba(0, 0, 0, 0.98), 0 0 22px rgba(2, 18, 20, 0.95), 0 0 28px rgba(233, 194, 122, 0.38);
+        --txt-shadow-ui: 0 2px 7px rgba(0, 0, 0, 0.96), 0 0 12px rgba(2, 16, 18, 0.92);
+        --prize-backdrop: rgba(4, 22, 25, 0.42);
+      }
+
+      *, *::before, *::after { box-sizing: border-box; }
+
+      html, body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100dvh;
+        overflow: hidden;
+        background: var(--bg-deep);
+        color: var(--cream);
+        font-family: var(--f-ui);
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+      }
+
+      /* ---------- FULLSCREEN MOONLIT LAKE BACKDROP ---------- */
+      .stage-bg {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        pointer-events: none;
+        background: url('./landing/img/gacha/stage-bg-moonlit-lotus.png') center center / cover no-repeat, #061f22;
+        transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), filter 0.4s ease;
+        transform-origin: 50% 62%;
+      }
+      body.is-zoomed .stage-bg {
+        transform: scale(1.62) translateY(-6%);
+      }
+
+      .stage-vignette {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+        background:
+          linear-gradient(90deg, rgba(4, 20, 22, 0.54) 0%, rgba(4, 20, 22, 0.26) 18%, rgba(4, 20, 22, 0) 32%, rgba(4, 20, 22, 0) 74%, rgba(4, 20, 22, 0.30) 100%),
+          linear-gradient(180deg, rgba(4, 22, 24, 0.42) 0%, rgba(4, 22, 24, 0) 18%, rgba(4, 22, 24, 0) 78%, rgba(3, 16, 18, 0.36) 100%);
+      }
+      .prize-mist {
+        position: fixed;
+        top: -40px;
+        left: -90px;
+        z-index: 2;
+        width: 460px;
+        height: 680px;
+        pointer-events: none;
+        background: radial-gradient(ellipse at 44% 46%, rgba(4, 24, 28, 0.66) 0%, rgba(4, 24, 28, 0.38) 44%, rgba(4, 24, 28, 0.1) 68%, transparent 86%);
+        transition: opacity 0.35s ease;
+      }
+      body.is-zoomed .prize-mist { opacity: 0; }
+
+      /* ---------- TOP FLOATING GLASS TOOLBAR ---------- */
+      .toolbar {
+        position: fixed;
+        top: 10px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 80;
+        width: min(98vw, 1440px);
+        padding: 7px 12px;
+        border-radius: 16px;
+        background: rgba(4, 20, 22, 0.84);
+        backdrop-filter: blur(18px) saturate(150%);
+        -webkit-backdrop-filter: blur(18px) saturate(150%);
+        border: 1px solid rgba(233, 194, 122, 0.32);
+        box-shadow: 0 14px 36px rgba(0, 0, 0, 0.52);
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .tb-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px 10px;
+      }
+      .tb-group {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 5px;
+      }
+      .tb-label {
+        font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+        font-size: 10.5px;
+        font-weight: 800;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: rgba(233, 194, 122, 0.9);
+        margin-right: 4px;
+        white-space: nowrap;
+      }
+      .pill-btn {
+        appearance: none;
+        cursor: pointer;
+        border: 1px solid rgba(233, 194, 122, 0.24);
+        background: rgba(8, 34, 34, 0.72);
+        color: rgba(251, 239, 210, 0.86);
+        font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+        font-size: 10.5px;
+        font-weight: 600;
+        padding: 4px 8.5px;
+        border-radius: 999px;
+        white-space: nowrap;
+        transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
+      }
+      .pill-btn:hover {
+        border-color: rgba(255, 226, 155, 0.65);
+        color: #fff6dc;
+        background: rgba(16, 56, 52, 0.9);
+      }
+      .pill-btn.active {
+        border-color: #ffe8a6;
+        color: #1c1205;
+        font-weight: 800;
+        background: linear-gradient(180deg, #f9df97 0%, #d49f41 100%);
+        box-shadow: 0 0 14px rgba(255, 218, 122, 0.4);
+      }
+      .pill-btn.is-rec:not(.active) {
+        border-color: rgba(255, 214, 102, 0.55);
+        color: #ffe8a6;
+      }
+      .tb-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 5px;
+      }
+      .act-btn {
+        appearance: none;
+        cursor: pointer;
+        border: 1px solid rgba(126, 240, 214, 0.35);
+        background: rgba(7, 42, 40, 0.82);
+        color: #c8fff4;
+        font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+        font-size: 10.5px;
+        font-weight: 700;
+        padding: 4px 9px;
+        border-radius: 999px;
+        white-space: nowrap;
+        transition: all 0.15s ease;
+      }
+      .act-btn:hover {
+        border-color: #7ef0d6;
+        background: rgba(14, 64, 58, 0.95);
+        color: #fff;
+      }
+      .act-btn.on {
+        border-color: #7ef0d6;
+        background: linear-gradient(180deg, #7ef0d6 0%, #2eb89b 100%);
+        color: #03211d;
+        box-shadow: 0 0 12px rgba(126, 240, 214, 0.45);
+      }
+      .act-btn.warn {
+        border-color: rgba(255, 210, 118, 0.48);
+        color: #ffe8a6;
+        background: rgba(46, 28, 8, 0.72);
+      }
+      .act-btn.warn.on {
+        background: linear-gradient(180deg, #ffe299 0%, #d49635 100%);
+        color: #1c1205;
+      }
+
+      /* ---------- REALISTIC LIVE STAGE ---------- */
+      .live-header {
+        position: fixed;
+        top: 106px;
+        left: 24px;
+        right: 24px;
+        z-index: 12;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        pointer-events: none;
+        transition: opacity 0.35s ease;
+      }
+      body.is-zoomed .live-header { opacity: 0; }
+      .lh-left {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .lh-dot {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        border: 1px solid rgba(233, 194, 122, 0.5);
+        background: rgba(8, 43, 41, 0.8);
+        display: grid;
+        place-items: center;
+        font-size: 13px;
+        color: #ffe69a;
+      }
+      .lh-title {
+        font-family: var(--f-title);
+        font-weight: var(--f-display-weight);
+        font-size: calc(17px * var(--f-title-scale));
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #fff1c9;
+        paint-order: stroke fill;
+        -webkit-text-stroke: var(--txt-stroke-w) var(--txt-stroke-c);
+        text-shadow: var(--txt-shadow-display);
+      }
+      .lh-rule {
+        width: 110px;
+        height: 1px;
+        background: linear-gradient(90deg, rgba(233, 194, 122, 0.7), transparent);
+      }
+      .lh-pills {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .lh-pill {
+        height: 30px;
+        padding: 0 12px;
+        border-radius: 999px;
+        border: 1px solid rgba(233, 194, 122, 0.48);
+        background: rgba(8, 43, 41, 0.82);
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-family: var(--f-title);
+        font-size: 12px;
+        font-weight: 700;
+        color: #fff4d6;
+        letter-spacing: 0.06em;
+      }
+      .lh-pill b {
+        font-family: var(--f-ui);
+        color: #ffe69a;
+        font-size: 11px;
+      }
+
+      /* Left floating Kho Quà */
+      .prize-panel {
+        position: fixed;
+        top: 150px;
+        left: 24px;
+        z-index: 12;
+        width: 268px;
+        padding: 10px 12px;
+        border-radius: 14px;
+        background: var(--prize-backdrop);
+        transition: opacity 0.35s ease, background 0.25s ease;
+      }
+      body.is-zoomed .prize-panel { opacity: 0; pointer-events: none; }
+      .pp-head {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+      }
+      .pp-head h2 {
+        margin: 0;
+        font-family: var(--f-title);
+        font-size: calc(15px * var(--f-title-scale));
+        font-weight: 700;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+        color: #fff2cc;
+        paint-order: stroke fill;
+        -webkit-text-stroke: var(--txt-stroke-w) var(--txt-stroke-c);
+        text-shadow: var(--txt-shadow-display);
+      }
+      .pp-head span {
+        font-size: 12px;
+        font-weight: 700;
+        color: #ffe69a;
+        text-shadow: var(--txt-shadow-ui);
+      }
+      .pp-line {
+        margin: 5px 0 10px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .pp-line i {
+        width: 5px;
+        height: 5px;
+        background: #ffe6a3;
+        transform: rotate(45deg);
+        display: block;
+      }
+      .pp-line b {
+        flex: 1;
+        height: 1px;
+        background: linear-gradient(90deg, rgba(243, 207, 124, 0.78), rgba(243, 207, 124, 0.2), transparent);
+      }
+      .tier-block { margin-bottom: 10px; }
+      .tier-top {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        font-size: 11px;
+      }
+      .tier-name {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-family: var(--f-ui);
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        paint-order: stroke fill;
+        -webkit-text-stroke: var(--txt-stroke-w) var(--txt-stroke-c);
+        text-shadow: var(--txt-shadow-ui);
+      }
+      .tier-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        display: inline-block;
+      }
+      .tier-pct {
+        font-family: var(--f-ui);
+        font-size: 17px;
+        font-weight: 800;
+        line-height: 1;
+        paint-order: stroke fill;
+        -webkit-text-stroke: var(--txt-stroke-w) var(--txt-stroke-c);
+        text-shadow: var(--txt-shadow-ui);
+      }
+      .tier-bar {
+        margin: 4px 0 5px;
+        height: 3px;
+        border-radius: 99px;
+        background: rgba(255, 255, 255, 0.18);
+        overflow: hidden;
+      }
+      .tier-bar > div { height: 100%; border-radius: 99px; }
+      .prize-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 2.5px 2px;
+        font-family: var(--f-ui);
+        font-size: calc(11.8px * var(--f-ui-scale));
+        font-weight: var(--f-ui-weight);
+        color: #f6eedc;
+        paint-order: stroke fill;
+        -webkit-text-stroke: var(--txt-stroke-w) var(--txt-stroke-c);
+        text-shadow: var(--txt-shadow-ui);
+      }
+      .prize-row .qty {
+        font-size: 10px;
+        font-weight: 700;
+        color: #f6dc96;
+        padding: 1px 5px;
+        border-radius: 4px;
+        border: 1px solid rgba(240, 207, 130, 0.34);
+        background: rgba(2, 16, 18, 0.62);
+        flex-shrink: 0;
+      }
+
+      /* Right floating Tinh Bàn mini */
+      .dock-mini {
+        position: fixed;
+        top: 52%;
+        right: 28px;
+        transform: translateY(-50%);
+        z-index: 12;
+        width: 224px;
+        height: 256px;
+        display: grid;
+        place-items: center;
+        pointer-events: none;
+        transition: opacity 0.35s ease;
+      }
+      body.is-zoomed .dock-mini { opacity: 0; }
+      .dm-bg {
+        position: absolute;
+        width: 212px;
+        height: 212px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(4, 24, 28, 0.80) 0%, rgba(4, 24, 28, 0.56) 60%, transparent 100%);
+        border: 1px dashed rgba(255, 226, 155, 0.42);
+      }
+      .dm-inner {
+        position: absolute;
+        width: 138px;
+        height: 138px;
+        border-radius: 50%;
+        border: 1px solid rgba(255, 226, 155, 0.32);
+      }
+      .dm-pill {
+        position: absolute;
+        top: 0;
+        padding: 3px 10px;
+        border-radius: 999px;
+        border: 1px solid rgba(233, 194, 122, 0.5);
+        background: rgba(4, 24, 27, 0.9);
+        font-family: var(--f-ui);
+        font-size: 9.5px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        color: #ffe69a;
+        text-transform: uppercase;
+      }
+      .dm-center {
+        position: relative;
+        z-index: 2;
+        text-align: center;
+      }
+      .dm-orb {
+        width: 68px;
+        height: 68px;
+        margin: 0 auto 7px;
+        border-radius: 50%;
+        border: 2.5px solid #fff0bd;
+        background: radial-gradient(circle at 35% 30%, #ffd98d, #9b4f18 58%, #281608 100%);
+        box-shadow: 0 0 22px rgba(255, 214, 112, 0.72), 0 6px 16px rgba(0, 0, 0, 0.78);
+        display: grid;
+        place-items: center;
+        font-family: var(--f-display);
+        font-size: 22px;
+        font-weight: 700;
+        color: #fff6dc;
+      }
+      .dm-sub {
+        font-family: var(--f-ui);
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        color: #ffe69a;
+        text-transform: uppercase;
+        text-shadow: var(--txt-shadow-ui);
+      }
+      .dm-name {
+        font-family: var(--f-display);
+        font-weight: var(--f-display-weight);
+        font-size: calc(15.5px * var(--f-title-scale));
+        color: #fff7de;
+        paint-order: stroke fill;
+        -webkit-text-stroke: var(--txt-stroke-w) var(--txt-stroke-c);
+        text-shadow: var(--txt-shadow-display);
+      }
+      .dm-next {
+        position: absolute;
+        bottom: 6px;
+        right: 2px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        border: 1px solid rgba(126, 240, 214, 0.45);
+        background: rgba(4, 22, 25, 0.88);
+      }
+      .dm-next span {
+        font-family: var(--f-ui);
+        font-size: 10px;
+        font-weight: 700;
+        color: #d6fff4;
+      }
+      .dm-next b {
+        font-size: 9px;
+        color: #7ef0d6;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+
+      /* ---------- CENTER CHEST STAGE ---------- */
+      .center-stage {
+        position: fixed;
+        inset: 0;
+        z-index: 10;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding-top: 78px;
+        padding-bottom: 72px;
+        transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+        transform-origin: 50% 62%;
+      }
+      body.is-zoomed .center-stage {
+        transform: translateY(-20%) scale(1.78);
+      }
+
+      .turn-head {
+        text-align: center;
+        margin-bottom: -6px;
+        position: relative;
+        z-index: 14;
+        transition: opacity 0.3s ease;
+      }
+      body.is-zoomed .turn-head { opacity: 0.08; }
+      .turn-kicker {
+        font-family: var(--f-ui);
+        font-size: 11.5px;
+        font-weight: 700;
+        letter-spacing: 0.24em;
+        color: #e9c27a;
+        text-transform: uppercase;
+        paint-order: stroke fill;
+        -webkit-text-stroke: var(--txt-stroke-w) var(--txt-stroke-c);
+        text-shadow: var(--txt-shadow-ui);
+      }
+      .turn-player {
+        margin: 2px 0 0;
+        font-family: var(--f-display);
+        font-weight: var(--f-display-weight);
+        font-size: calc(40px * var(--f-name-scale));
+        line-height: 1.12;
+        letter-spacing: var(--f-display-track);
+        color: #f9e6b8;
+        paint-order: stroke fill;
+        -webkit-text-stroke: var(--txt-stroke-w) var(--txt-stroke-c);
+        text-shadow: var(--txt-shadow-display);
+      }
+      .lotus-divider {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        margin-top: 6px;
+      }
+      .lotus-divider span {
+        width: 54px;
+        height: 1px;
+        background: linear-gradient(90deg, transparent, rgba(243, 207, 124, 0.85));
+      }
+      .lotus-divider span:last-child {
+        background: linear-gradient(270deg, transparent, rgba(243, 207, 124, 0.85));
+      }
+
+      /* ---------- CHEST ASSEMBLY (EXACT 768x768 GEOMETRY) ---------- */
+      /* Opaque bottom of chest-tft-closed.png is y = 92.97% (bottom: 7.03%), base width 25.26%..74.61% */
+      .chest-wrap {
+        position: relative;
+        width: min(72vw, 44vh, 380px);
+        aspect-ratio: 1 / 1;
+        margin-top: -16px;
+        margin-bottom: -6px;
+        cursor: pointer;
+      }
+
+      /* Neutral warm aura behind chest */
+      .chest-aura {
+        position: absolute;
+        top: 60%;
+        left: 50%;
+        width: 102%;
+        height: 92%;
+        transform: translate(-50%, -50%);
+        border-radius: 50%;
+        pointer-events: none;
+        z-index: 1;
+        background: radial-gradient(circle, rgba(255, 232, 175, 0.24) 0%, rgba(126, 240, 214, 0.08) 40%, transparent 72%);
+      }
+
+      /* Live animated Canvas layer for water reflection, caustics, meniscus & ripples */
+      #waterCanvasBack,
+      #waterCanvasFront {
+        position: absolute;
+        left: -48%;
+        width: 196%;
+        top: 26%;
+        height: 120%;
+        pointer-events: none;
+      }
+      #waterCanvasBack { z-index: 2; }
+      #waterCanvasFront { z-index: 12; }
+
+      /* Mode 0: Baseline shadow + 3 thin golden rings */
+      .baseline-layer {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.28s ease;
+      }
+      .chest-wrap[data-water-mode="0"] .baseline-layer { opacity: 1; }
+      .base-shadow {
+        position: absolute;
+        bottom: 4.5%;
+        left: 50%;
+        width: 70%;
+        height: 9%;
+        transform: translateX(-50%);
+        border-radius: 50%;
+        background: radial-gradient(ellipse, rgba(2, 10, 12, 0.92) 0%, rgba(2, 10, 12, 0.42) 56%, transparent 80%);
+        z-index: 3;
+      }
+      .base-ripples {
+        position: absolute;
+        bottom: -2%;
+        left: 50%;
+        width: 94%;
+        height: 24%;
+        transform: translateX(-50%);
+        z-index: 2;
+      }
+      .base-ring {
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        border: 1px solid rgba(244, 214, 138, 0.42);
+        animation: baseRipple 3.6s ease-out infinite;
+      }
+      @keyframes baseRipple {
+        0% { transform: scale(0.56); opacity: 0; }
+        22% { opacity: 0.7; }
+        100% { transform: scale(1.26); opacity: 0; }
+      }
+
+      /* Grounded wet-AO shadow pocket directly under chest base */
+      .surface-shadow {
+        position: absolute;
+        left: 50%;
+        top: 89.2%;
+        width: 58%;
+        height: 8.2%;
+        transform: translateX(-50%);
+        border-radius: 50%;
+        z-index: 4;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+      }
+
+      /* Chest floating bob */
+      .chest-bob {
+        position: relative;
+        z-index: 6;
+        width: 100%;
+        height: 100%;
+        transform-origin: 50% 90%;
+        will-change: transform;
+      }
+      /* Only baseline uses CSS bob; 1a/1b/1c are JS-locked to Canvas waterline & reflection */
+      .chest-wrap[data-water-mode="0"] .chest-bob { animation: bobFloat 3.6s ease-in-out infinite; }
+
+      @keyframes bobFloat {
+        0%, 100% { transform: translate3d(0, 0, 0); }
+        50% { transform: translate3d(0, -6px, 0); }
+      }
+
+      .chest-img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        pointer-events: none;
+        display: block;
+        transition: opacity 0.25s ease;
+      }
+      .chest-open { opacity: 0; }
+      body.is-open .chest-open { opacity: 1; }
+      body.is-open .chest-closed { opacity: 0; }
+
+      /* Tight waterline bottom feather masks (keeps physical weight of the wood base) */
+      .chest-wrap[data-water-mode="1a"] .chest-img {
+        -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 90.8%, rgba(0, 0, 0, 0.8) 91.9%, rgba(0, 0, 0, 0.25) 92.8%, transparent 93.15%);
+        mask-image: linear-gradient(180deg, #000 0%, #000 90.8%, rgba(0, 0, 0, 0.8) 91.9%, rgba(0, 0, 0, 0.25) 92.8%, transparent 93.15%);
+      }
+      .chest-wrap[data-water-mode="1b"] .chest-img {
+        -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 89.4%, rgba(0, 0, 0, 0.72) 91.0%, rgba(0, 0, 0, 0.18) 92.3%, transparent 92.85%);
+        mask-image: linear-gradient(180deg, #000 0%, #000 89.4%, rgba(0, 0, 0, 0.72) 91.0%, rgba(0, 0, 0, 0.18) 92.3%, transparent 92.85%);
+      }
+      .chest-wrap[data-water-mode="1c"] .chest-img {
+        -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 91.8%, rgba(0, 0, 0, 0.78) 92.55%, rgba(0, 0, 0, 0.2) 93.05%, transparent 93.25%);
+        mask-image: linear-gradient(180deg, #000 0%, #000 91.8%, rgba(0, 0, 0, 0.78) 92.55%, rgba(0, 0, 0, 0.2) 93.05%, transparent 93.25%);
+      }
+
+      /* Wet-absorption darkening on the submerged wood base (multiply -> natural AO merge) */
+      .chest-wet-dark {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        z-index: 7;
+        opacity: 0;
+        mix-blend-mode: multiply;
+        transition: opacity 0.3s ease;
+        background: linear-gradient(180deg, transparent 0%, transparent 82.5%, rgba(8, 34, 40, 0.28) 87.8%, rgba(4, 24, 30, 0.62) 91.2%, rgba(2, 16, 22, 0.85) 93.4%, rgba(2, 14, 18, 0.9) 100%);
+        -webkit-mask-image: url('./landing/img/gacha/chest-tft-closed.png');
+        -webkit-mask-size: contain;
+        -webkit-mask-repeat: no-repeat;
+        -webkit-mask-position: center;
+        mask-image: url('./landing/img/gacha/chest-tft-closed.png');
+        mask-size: contain;
+        mask-repeat: no-repeat;
+        mask-position: center;
+      }
+      body.is-open .chest-wet-dark {
+        -webkit-mask-image: url('./landing/img/gacha/chest-tft-open.png');
+        mask-image: url('./landing/img/gacha/chest-tft-open.png');
+      }
+
+      /* Subtle cool teal water bounce tint masked strictly to the chest opaque silhouette */
+      .chest-wet-tint {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        z-index: 8;
+        opacity: 0;
+        mix-blend-mode: color;
+        transition: opacity 0.3s ease;
+        background: linear-gradient(180deg, transparent 0%, transparent 78%, rgba(42, 152, 152, 0.45) 89%, rgba(26, 114, 122, 0.82) 93.5%, rgba(18, 86, 98, 0.9) 100%);
+        -webkit-mask-image: url('./landing/img/gacha/chest-tft-closed.png');
+        -webkit-mask-size: contain;
+        -webkit-mask-repeat: no-repeat;
+        -webkit-mask-position: center;
+        mask-image: url('./landing/img/gacha/chest-tft-closed.png');
+        mask-size: contain;
+        mask-repeat: no-repeat;
+        mask-position: center;
+      }
+      body.is-open .chest-wet-tint {
+        -webkit-mask-image: url('./landing/img/gacha/chest-tft-open.png');
+        mask-image: url('./landing/img/gacha/chest-tft-open.png');
+      }
+      .chest-wet-sheen {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        z-index: 9;
+        opacity: 0;
+        mix-blend-mode: screen;
+        transition: opacity 0.3s ease;
+        background: linear-gradient(180deg, transparent 0%, transparent 85%, rgba(132, 224, 218, 0.12) 90.2%, rgba(238, 222, 174, 0.18) 92.2%, transparent 93.5%);
+        -webkit-mask-image: url('./landing/img/gacha/chest-tft-closed.png');
+        -webkit-mask-size: contain;
+        -webkit-mask-repeat: no-repeat;
+        -webkit-mask-position: center;
+        mask-image: url('./landing/img/gacha/chest-tft-closed.png');
+        mask-size: contain;
+        mask-repeat: no-repeat;
+        mask-position: center;
+      }
+      body.is-open .chest-wet-sheen {
+        -webkit-mask-image: url('./landing/img/gacha/chest-tft-open.png');
+        mask-image: url('./landing/img/gacha/chest-tft-open.png');
+      }
+      .chest-wrap[data-water-mode="1a"] .chest-wet-dark { opacity: 0.9; }
+      .chest-wrap[data-water-mode="1b"] .chest-wet-dark { opacity: 1; }
+      .chest-wrap[data-water-mode="1c"] .chest-wet-dark { opacity: 0.85; }
+      .chest-wrap[data-water-mode="1a"] .chest-wet-tint { opacity: 0.5; }
+      .chest-wrap[data-water-mode="1b"] .chest-wet-tint { opacity: 0.58; }
+      .chest-wrap[data-water-mode="1c"] .chest-wet-tint { opacity: 0.42; }
+      .chest-wrap[data-water-mode="1a"] .chest-wet-sheen { opacity: 0.55; }
+      .chest-wrap[data-water-mode="1b"] .chest-wet-sheen { opacity: 0.72; }
+      .chest-wrap[data-water-mode="1c"] .chest-wet-sheen { opacity: 0.25; }
+
+      /* Open interior glow */
+      .open-glow {
+        position: absolute;
+        top: 46%;
+        left: 22%;
+        right: 22%;
+        height: 22%;
+        border-radius: 50%;
+        z-index: 5;
+        mix-blend-mode: screen;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+        background: radial-gradient(ellipse at 50% 60%, #fff 0%, #fff2c2 32%, rgba(255, 214, 112, 0.7) 60%, transparent 86%);
+      }
+      body.is-open .open-glow { opacity: 0.96; }
+      @keyframes altarSpin {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+      }
+
+      /* ---------- GUOFENG CTA BUTTON ---------- */
+      .gufeng-cta {
+        position: relative;
+        z-index: 16;
+        margin-top: 28px;
+        appearance: none;
+        border: 0;
+        background: transparent;
+        height: 54px;
+        min-width: 248px;
+        padding: 0 38px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        font-family: var(--f-btn);
+        font-size: calc(14px * var(--f-title-scale));
+        font-weight: 700;
+        letter-spacing: var(--f-btn-track);
+        text-transform: uppercase;
+        color: #fff3cf;
+        text-shadow: 0 2px 6px rgba(30, 5, 0, 0.8);
+        filter: drop-shadow(0 12px 26px rgba(0, 0, 0, 0.6)) drop-shadow(0 0 20px rgba(217, 69, 43, 0.3));
+        transition: opacity 0.3s ease, filter 0.15s ease, transform 0.12s ease;
+      }
+      .gufeng-cta:hover { filter: drop-shadow(0 12px 28px rgba(0,0,0,0.68)) brightness(1.08); }
+      .gufeng-cta:active { transform: scale(0.97); }
+      body.is-zoomed .gufeng-cta { opacity: 0; pointer-events: none; }
+      .gufeng-cta svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+      .gufeng-cta span { position: relative; z-index: 2; white-space: nowrap; }
+
+      /* ---------- BOTTOM INFO BAR ---------- */
+      .info-bar {
+        position: fixed;
+        bottom: 12px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 80;
+        width: min(96vw, 1140px);
+        padding: 8px 16px;
+        border-radius: 14px;
+        background: rgba(4, 20, 22, 0.84);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        border: 1px solid rgba(233, 194, 122, 0.28);
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px 18px;
+        font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+        font-size: 11.8px;
+      }
+      .info-desc {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        flex: 1;
+        min-width: 260px;
+      }
+      .info-desc strong {
+        color: #ffe8a6;
+        font-size: 12.2px;
+      }
+      .info-desc span {
+        color: rgba(251, 239, 210, 0.84);
+        line-height: 1.38;
+      }
+      .info-kbd {
+        color: rgba(126, 240, 214, 0.88);
+        font-size: 11px;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+
+      /* ---------- FULL-WEB FONT SPECIMEN OVERLAY ---------- */
+      .specimen-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 120;
+        background: rgba(3, 16, 18, 0.86);
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+      }
+      .specimen-overlay.open { display: flex; }
+      .specimen-card {
+        width: min(96vw, 1080px);
+        max-height: 88dvh;
+        overflow-y: auto;
+        border-radius: 22px;
+        border: 1px solid rgba(233, 194, 122, 0.42);
+        background:
+          linear-gradient(180deg, rgba(8, 38, 37, 0.94) 0%, rgba(4, 22, 24, 0.97) 100%),
+          url('./landing/img/gacha/stage-bg-moonlit-lotus.png') center / cover no-repeat;
+        box-shadow: 0 24px 70px rgba(0, 0, 0, 0.72);
+        padding: 22px 26px 26px;
+      }
+      .sp-top {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding-bottom: 14px;
+        border-bottom: 1px solid rgba(233, 194, 122, 0.24);
+      }
+      .sp-top h3 {
+        margin: 0;
+        font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+        font-size: 14px;
+        font-weight: 800;
+        color: #ffe8a6;
+        letter-spacing: 0.04em;
+      }
+      .sp-grid {
+        margin-top: 18px;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px;
+      }
+      .sp-box {
+        padding: 16px 18px;
+        border-radius: 16px;
+        border: 1px solid rgba(233, 194, 122, 0.2);
+        background: rgba(3, 18, 20, 0.62);
+      }
+      .sp-box.full { grid-column: 1 / -1; }
+      .sp-tag {
+        font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #7ef0d6;
+        margin-bottom: 10px;
+      }
+      .sp-hero {
+        text-align: center;
+        padding: 14px 10px;
+        background: linear-gradient(180deg, rgba(12, 48, 46, 0.45), rgba(4, 22, 24, 0.35)), url('./landing/img/gacha/stage-bg-moonlit-lotus.png') center 60% / cover;
+        border-radius: 12px;
+      }
+      .sp-hero-sub {
+        font-family: var(--f-ui);
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #ffe69a;
+        text-shadow: var(--txt-shadow-ui);
+      }
+      .sp-hero-title {
+        margin: 6px 0 8px;
+        font-family: var(--f-display);
+        font-weight: var(--f-display-weight);
+        font-size: clamp(28px, 4.4vw, 48px);
+        line-height: 1.1;
+        letter-spacing: var(--f-display-track);
+        color: #fff2cc;
+        paint-order: stroke fill;
+        -webkit-text-stroke: var(--txt-stroke-w) var(--txt-stroke-c);
+        text-shadow: var(--txt-shadow-display);
+      }
+      .sp-sec-h {
+        font-family: var(--f-title);
+        font-weight: 700;
+        font-size: calc(20px * var(--f-title-scale));
+        letter-spacing: 0.08em;
+        color: #ffe69a;
+        margin: 0 0 8px;
+        text-transform: uppercase;
+      }
+      .sp-lb-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 8px 12px;
+        margin-bottom: 6px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(233, 194, 122, 0.16);
+      }
+      .sp-lb-rank {
+        font-family: var(--f-display);
+        font-size: 18px;
+        font-weight: 700;
+        color: #ffe29b;
+        width: 32px;
+      }
+      .sp-lb-team {
+        flex: 1;
+        font-family: var(--f-title);
+        font-size: calc(15px * var(--f-title-scale));
+        font-weight: 700;
+        color: #fff7e0;
+      }
+      .sp-lb-players {
+        font-family: var(--f-ui);
+        font-size: 11.5px;
+        font-weight: var(--f-ui-weight);
+        color: rgba(251, 239, 210, 0.8);
+      }
+      .sp-lb-pts {
+        font-family: var(--f-display);
+        font-size: 18px;
+        font-weight: 700;
+        color: #7ef0d6;
+        min-width: 48px;
+        text-align: right;
+      }
+      .sp-btns {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .sp-btn-sample {
+        padding: 10px 20px;
+        border-radius: 999px;
+        border: 2px solid #e9c27a;
+        background: linear-gradient(180deg, #a8271c, #6e120b);
+        color: #fff3cf;
+        font-family: var(--f-btn);
+        font-size: calc(13px * var(--f-title-scale));
+        font-weight: 700;
+        letter-spacing: var(--f-btn-track);
+        text-transform: uppercase;
+      }
+      .sp-btn-sample.gold {
+        background: linear-gradient(180deg, #f3cf7c, #b27b25);
+        color: #1c1205;
+        border-color: #fff0bd;
+      }
+
+      @media (max-width: 1080px) {
+        .prize-panel, .dock-mini { display: none; }
+        .live-header { top: 118px; }
+        .sp-grid { grid-template-columns: 1fr; }
+      }
+      @media (max-width: 680px) {
+        .toolbar { padding: 6px 8px; gap: 5px; }
+        .pill-btn, .act-btn { font-size: 10px; padding: 3.5px 7.5px; }
+        .turn-player { font-size: calc(28px * var(--f-name-scale)); }
+        .chest-wrap { width: min(82vw, 40vh, 320px); }
+        .info-kbd { display: none; }
+      }
+    </style>
+  </head>
+  <body data-font-mode="2">
+    <div class="stage-bg"></div>
+    <div class="stage-vignette"></div>
+    <div class="prize-mist"></div>
+
+    <!-- Top Floating Switcher Toolbar -->
+    <header class="toolbar" aria-label="Bảng chọn phương án mặt nước và font chữ">
+      <div class="tb-row">
+        <div class="tb-group" id="waterBtns">
+          <span class="tb-label">Tinh chỉnh rương số 1:</span>
+          <button class="pill-btn" data-water="0">0. Hiện tại</button>
+          <button class="pill-btn is-rec active" data-water="1a">1A. Hòa Sắc Sơn Thủy ★</button>
+          <button class="pill-btn" data-water="1b">1B. Đáy Ngập Nhẹ</button>
+          <button class="pill-btn" data-water="1c">1C. Mặt Hồ Tĩnh Lặng</button>
+        </div>
+        <div class="tb-actions">
+          <button class="act-btn" id="btnZoom" type="button">Zoom mặt nước (Z)</button>
+          <button class="act-btn" id="btnOpen" type="button">Mở rương (O)</button>
+        </div>
+      </div>
+
+      <div class="tb-row">
+        <div class="tb-group" id="fontBtns">
+          <span class="tb-label">Font Cổ Phong:</span>
+          <button class="pill-btn" data-font="0">F0. Hiện tại (Playfair)</button>
+          <button class="pill-btn is-rec" data-font="1">F1. Philosopher</button>
+          <button class="pill-btn is-rec active" data-font="2">F2. Chonburi ★</button>
+          <button class="pill-btn" data-font="3">F3. Spectral</button>
+          <button class="pill-btn" data-font="4">F4. Charm + Philosopher</button>
+          <button class="pill-btn" data-font="5">F5. Alegreya Bold</button>
+          <button class="pill-btn" data-font="6">F6. Viaoda + Readex</button>
+        </div>
+        <div class="tb-actions">
+          <button class="act-btn warn on" id="btnContrast" type="button">Độ rõ: Viền mực ngọc</button>
+          <button class="act-btn" id="btnSpecimen" type="button">Xem mẫu toàn Web (W)</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Realistic Stage Header -->
+    <div class="live-header" aria-hidden="true">
+      <div class="lh-left">
+        <div class="lh-dot">←</div>
+        <span class="lh-title">Thịnh Yến Hợp Bích</span>
+        <span class="lh-rule"></span>
+      </div>
+      <div class="lh-pills">
+        <span class="lh-pill">Kho quà <b>18</b></span>
+        <span class="lh-pill">Lịch sử <b>3</b></span>
+      </div>
+    </div>
+
+    <!-- Realistic Left Floating Prize Panel -->
+    <aside class="prize-panel" aria-label="Xem trước font chữ ở Kho quà">
+      <div class="pp-head">
+        <h2>Kho quà</h2>
+        <span>18</span>
+      </div>
+      <div class="pp-line"><i></i><b></b></div>
+
+      <div class="tier-block">
+        <div class="tier-top">
+          <span class="tier-name" style="color:#ffeba8"><i class="tier-dot" style="background:#ffd97d"></i>T4 · Cực Hiếm</span>
+          <span class="tier-pct" style="color:#ffeba8">8%</span>
+        </div>
+        <div class="tier-bar"><div style="width:14%;background:linear-gradient(90deg,#ffe9a8,#e5a93b)"></div></div>
+        <div class="prize-row"><span>Bàn phím cơ Huyền Vũ Ngọc</span><span class="qty">×1</span></div>
+      </div>
+
+      <div class="tier-block">
+        <div class="tier-top">
+          <span class="tier-name" style="color:#eddfff"><i class="tier-dot" style="background:#c79cf7"></i>T3 · Hiếm</span>
+          <span class="tier-pct" style="color:#efe2ff">20%</span>
+        </div>
+        <div class="tier-bar"><div style="width:28%;background:linear-gradient(90deg,#e7c5ff,#a855f7)"></div></div>
+        <div class="prize-row"><span>Tai nghe Chu Tước không dây</span><span class="qty">×2</span></div>
+        <div class="prize-row"><span>Tượng Chibi Phượng Hoàng</span><span class="qty">×2</span></div>
+      </div>
+
+      <div class="tier-block">
+        <div class="tier-top">
+          <span class="tier-name" style="color:#c9eeff"><i class="tier-dot" style="background:#7dd3fc"></i>T2 · Khá</span>
+          <span class="tier-pct" style="color:#d4f1ff">32%</span>
+        </div>
+        <div class="tier-bar"><div style="width:45%;background:linear-gradient(90deg,#c9eeff,#38bdf8)"></div></div>
+        <div class="prize-row"><span>Lót chuột Thanh Long cỡ đại</span><span class="qty">×4</span></div>
+        <div class="prize-row"><span>Trà sen Hồ Tây thượng hạng</span><span class="qty">×3</span></div>
+      </div>
+
+      <div class="tier-block">
+        <div class="tier-top">
+          <span class="tier-name" style="color:#baf7dc"><i class="tier-dot" style="background:#6ee7b7"></i>T1 · Thường</span>
+          <span class="tier-pct" style="color:#c4fae2">40%</span>
+        </div>
+        <div class="tier-bar"><div style="width:62%;background:linear-gradient(90deg,#baf7dc,#34d399)"></div></div>
+        <div class="prize-row"><span>Thẻ quà tặng Đấu Trường</span><span class="qty">×6</span></div>
+      </div>
+    </aside>
+
+    <!-- Realistic Right Floating Tinh Bàn Mini -->
+    <aside class="dock-mini" aria-hidden="true">
+      <div class="dm-bg"></div>
+      <div class="dm-inner"></div>
+      <div class="dm-pill">Thứ tự · 3/16 ▾</div>
+      <div class="dm-center">
+        <div class="dm-orb">Q</div>
+        <div class="dm-sub">Đang mở</div>
+        <div class="dm-name">Nguyễn Minh Quân</div>
+      </div>
+      <div class="dm-next">
+        <b>Sắp mở</b>
+        <span>Trần Hoàng Nam</span>
+      </div>
+    </aside>
+
+    <!-- Main Center Chest Stage -->
+    <main class="center-stage">
+      <div class="turn-head">
+        <div class="turn-kicker">Lượt 3/16 · Còn 2 lượt</div>
+        <h1 class="turn-player">Nguyễn Minh Quân</h1>
+        <div class="lotus-divider" aria-hidden="true">
+          <span></span>
+          <svg viewBox="0 0 32 18" width="24" height="14" style="color:#ffe6a3">
+            <path d="M16 1 C13.6 5.2 13.6 10.6 16 15 C18.4 10.6 18.4 5.2 16 1 Z" fill="currentColor" />
+            <path d="M15.4 14.8 C11.2 13.8 8.2 9.8 7.8 5.4 C11.4 6.6 13.8 9.8 15.4 14.8 Z" fill="currentColor" opacity="0.86" />
+            <path d="M16.6 14.8 C20.8 13.8 23.8 9.8 24.2 5.4 C20.6 6.6 18.2 9.8 16.6 14.8 Z" fill="currentColor" opacity="0.86" />
+            <circle cx="16" cy="16.2" r="1.2" fill="#fff5cc" />
+          </svg>
+          <span></span>
+        </div>
+      </div>
+
+      <!-- Interactive Chest + Water Integration Stack -->
+      <div class="chest-wrap" id="chestWrap" data-water-mode="1a" title="Nhấp để mở / đóng rương">
+        <div class="chest-aura"></div>
+
+        <!-- Live Water Canvas (back layer: AO pocket, soft reflection, broken painted ripple arcs) -->
+        <canvas id="waterCanvasBack" aria-hidden="true"></canvas>
+
+        <!-- MODE 0: EXACT CURRENT BASELINE -->
+        <div class="baseline-layer" aria-hidden="true">
+          <div class="base-ripples">
+            <div class="base-ring" style="animation-delay:0s"></div>
+            <div class="base-ring" style="animation-delay:1.2s"></div>
+            <div class="base-ring" style="animation-delay:2.4s"></div>
+          </div>
+          <div class="base-shadow"></div>
+        </div>
+
+        <!-- Grounded contact shadow placeholder (unused by canvas modes) -->
+        <div class="surface-shadow" aria-hidden="true"></div>
+
+        <!-- THE REAL 3D CHEST -->
+        <div class="chest-bob" id="chestBob">
+          <div class="open-glow"></div>
+          <img src="./landing/img/gacha/chest-tft-open.png" alt="" draggable="false" class="chest-img chest-open" />
+          <img src="./landing/img/gacha/chest-tft-closed.png" alt="Rương báu Thịnh Yến" draggable="false" class="chest-img chest-closed" />
+          <!-- Wet-absorption darkening + cool teal bounce tint + faint sheen -->
+          <div class="chest-wet-dark" aria-hidden="true"></div>
+          <div class="chest-wet-tint" aria-hidden="true"></div>
+          <div class="chest-wet-sheen" aria-hidden="true"></div>
+        </div>
+
+        <!-- Live Water Canvas (front layer: ultra-soft feathered water wisps, ZERO cartoon strokes) -->
+        <canvas id="waterCanvasFront" aria-hidden="true"></canvas>
+      </div>
+
+      <!-- Guofeng CTA Button -->
+      <button type="button" class="gufeng-cta" id="ctaBtn">
+        <svg viewBox="0 0 320 60" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="btnCrimson" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#a8271c" />
+              <stop offset="52%" stop-color="#821912" />
+              <stop offset="100%" stop-color="#63100a" />
+            </linearGradient>
+          </defs>
+          <path
+            d="M19 5 H301 A12 12 0 0 0 313 17 L318 30 L313 43 A12 12 0 0 0 301 55 H19 A12 12 0 0 0 7 43 L2 30 L7 17 A12 12 0 0 0 19 5 Z"
+            fill="url(#btnCrimson)"
+            stroke="#e9c27a"
+            stroke-width="2.6"
+          />
+          <path
+            d="M21 10 H299 A8 8 0 0 0 307 18 L310 30 L307 42 A8 8 0 0 0 299 50 H21 A8 8 0 0 0 13 42 L10 30 L13 18 A8 8 0 0 0 21 10 Z"
+            fill="none"
+            stroke="#f7dc96"
+            stroke-opacity="0.48"
+            stroke-width="1"
+          />
+        </svg>
+        <span>Nhấn giữ rương</span>
+      </button>
+    </main>
+
+    <!-- Bottom Rationale Bar -->
+    <footer class="info-bar">
+      <div class="info-desc">
+        <strong id="infoTitle">1A. Hòa Sắc Sơn Thủy ★  ·  F2. Chonburi + Maitree ★</strong>
+        <span id="infoText">Bỏ hoàn toàn nét viền vẽ cứng: làm sẫm ướt phần đáy gỗ + bóng AO xanh đen mềm + phản chiếu mờ bị cắt lớp bởi gợn nước ngang + gợn sóng đứt quãng đồng điệu nền hồ.</span>
+      </div>
+      <div class="info-kbd">Phím tắt: 0 Hiện tại · 1/2/3 Tinh chỉnh · Z Zoom · O Mở rương · W Mẫu toàn web</div>
+    </footer>
+
+    <!-- Full-Web Font Specimen Overlay -->
+    <div class="specimen-overlay" id="specimenOverlay" role="dialog" aria-modal="true" aria-label="Xem mẫu font trên toàn bộ trang web">
+      <div class="specimen-card">
+        <div class="sp-top">
+          <h3 id="spHeading">Xem mẫu bộ font trên toàn Web · F1. Philosopher ★</h3>
+          <button class="act-btn on" id="btnCloseSpecimen" type="button">Đóng (Esc / W)</button>
+        </div>
+
+        <div class="sp-grid">
+          <div class="sp-box full">
+            <div class="sp-tag">Hero &amp; Tiêu đề chính</div>
+            <div class="sp-hero">
+              <div class="sp-hero-sub">Đấu Trường Chân Lý · Giải Đấu Mùa Xuân 2026</div>
+              <div class="sp-hero-title">THỊNH YẾN HỢP BÍCH</div>
+              <div class="sp-btns" style="justify-content:center;margin-top:12px;">
+                <span class="sp-btn-sample">Đăng ký ngay</span>
+                <span class="sp-btn-sample gold">Khai bảo</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="sp-box">
+            <div class="sp-tag">Tiêu đề mục &amp; Bảng điểm</div>
+            <h4 class="sp-sec-h">Thể thức thi đấu · Bảng xếp hạng</h4>
+            <div class="sp-lb-row">
+              <span class="sp-lb-rank">01</span>
+              <div>
+                <div class="sp-lb-team">Phượng Hoàng Lửa</div>
+                <div class="sp-lb-players">Nguyễn Minh Quân · Trần Hoàng Nam</div>
+              </div>
+              <span class="sp-lb-pts">48đ</span>
+            </div>
+            <div class="sp-lb-row">
+              <span class="sp-lb-rank">02</span>
+              <div>
+                <div class="sp-lb-team">Bạch Hổ Đạp Nguyệt</div>
+                <div class="sp-lb-players">Lê Đức Thịnh · Phạm Thảo Vy</div>
+              </div>
+              <span class="sp-lb-pts">43đ</span>
+            </div>
+            <div class="sp-lb-row">
+              <span class="sp-lb-rank">03</span>
+              <div>
+                <div class="sp-lb-team">Thanh Long Ẩn Vân</div>
+                <div class="sp-lb-players">Đặng Quốc Huy · Vũ Ngọc Anh</div>
+              </div>
+              <span class="sp-lb-pts">39đ</span>
+            </div>
+          </div>
+
+          <div class="sp-box">
+            <div class="sp-tag">Kiểm tra dấu tiếng Việt &amp; Nội dung nhỏ</div>
+            <h4 class="sp-sec-h">Cơ cấu giải thưởng</h4>
+            <p style="margin:0 0 10px;font-family:var(--f-ui);font-size:13.5px;font-weight:var(--f-ui-weight);line-height:1.58;color:#f6eedc;">
+              Vòng bảng gồm <strong>8 đội</strong> song đấu. Tổng kết điểm theo thứ hạng 1–8 mỗi trận. Chữ mẫu dấu: <em>“Đặng, Nguyễn, Phượng, Thịnh Yến, Hợp Bích, Lượt Mở Quà, Rương Báu Huyền Vũ, Khởi Đầu Mùa Xuân.”</em>
+            </p>
+            <div class="sp-btns">
+              <span class="sp-btn-sample">Nhấn giữ rương</span>
+              <span class="sp-btn-sample gold">Lượt tiếp</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const WATER_META = {
+        '0': {
+          title: '0. Hiện tại (Baseline)',
+          desc: 'Bóng bầu dục đen nằm thấp dưới chân rương (bottom: 4.5%) kèm 3 vòng viền vàng 1px phẳng — thiếu phản chiếu nên trông như rương nổi trước phông nền nước.',
+        },
+        '1a': {
+          title: '1A. Hòa Sắc Sơn Thủy ★',
+          desc: 'Bỏ hoàn toàn nét viền vẽ cứng: làm sẫm ướt đáy gỗ + bóng AO xanh đen mềm + phản chiếu mờ cắt lớp bởi dải nước hồ + 3 cung gợn đứt quãng đồng điệu tranh sơn thủy + dải sương nước mỏng.',
+        },
+        '1b': {
+          title: '1B. Đáy Ngập Nhẹ',
+          desc: 'Đáy rương ngập sâu hơn ~4% vào mặt nước, lớp nước ngọc mềm ôm nhẹ lên viền gỗ dưới + ánh trăng phản xạ mảnh liếm nhẹ lên góc đồng + phản chiếu sâu và êm hơn.',
+        },
+        '1c': {
+          title: '1C. Mặt Hồ Tĩnh Lặng',
+          desc: 'Tối giản tuyệt đối, không có vệt nước đè lên gỗ: đáy gỗ sẫm ướt + bóng AO sâu + phản chiếu mờ lăn tăn nhẹ + 2 cung gợn siêu mảnh ẩn ở rìa ngoài.',
+        },
+      };
+
+      const FONT_META = {
+        '0': { name: 'F0. Hiện tại (Playfair Display)', note: 'Nét thanh mảnh kiểu phương Tây, dễ tệp vào nền hồ nhiều chi tiết.' },
+        '1': { name: 'F1. Philosopher', note: 'Đầu nét loe nhẹ mang chất Á Đông/Cổ phong, độ dày đều, dấu tiếng Việt sắc nét và rõ.' },
+        '2': { name: 'F2. Chonburi + Maitree ★', note: 'Chân chữ loe đậm kiểu khắc gỗ/Minh triều cổ điển, cực kỳ nổi bật trên nền ảnh bận rộn.' },
+        '3': { name: 'F3. Spectral Bold', note: 'Serif góc cạnh kiểu kiếm hiệp/RPG hiện đại, thanh ngang dày dễ đọc ở mọi kích cỡ.' },
+        '4': { name: 'F4. Charm + Philosopher', note: 'Tên chính & tiêu đề dùng nét bút lông mềm mại kiểu thư pháp, nút & UI gọn gàng.' },
+        '5': { name: 'F5. Alegreya SC + Bold', note: 'Dáng chữ thư pháp châu Á–Âu khỏe khoắn, nét đậm, tạo độ sang trọng rõ rệt.' },
+        '6': { name: 'F6. Viaoda Libre + Readex Pro', note: 'Font hiển thị lấy cảm hứng văn hóa Á Đông kết hợp chữ UI Readex Pro tròn đậm, dễ đọc.' },
+      };
+
+      let waterMode = '1a';
+      let fontMode = '2';
+      let isOpen = false;
+      let isZoomed = false;
+      let boostContrast = true;
+
+      const chestWrap = document.getElementById('chestWrap');
+      const chestBob = document.getElementById('chestBob');
+      const backCanvas = document.getElementById('waterCanvasBack');
+      const frontCanvas = document.getElementById('waterCanvasFront');
+      const bCtx = backCanvas.getContext('2d');
+      const fCtx = frontCanvas.getContext('2d');
+
+      const closedImg = new Image();
+      closedImg.onload = () => { lastInvOpen = null; };
+      closedImg.onerror = () => { console.warn('Không tải được ảnh rương đóng:', closedImg.src); };
+      closedImg.src = './landing/img/gacha/chest-tft-closed.png';
+      const openImg = new Image();
+      openImg.onload = () => { lastInvOpen = null; };
+      openImg.onerror = () => { console.warn('Không tải được ảnh rương mở:', openImg.src); };
+      openImg.src = './landing/img/gacha/chest-tft-open.png';
+
+      function updateInfo() {
+        const w = WATER_META[waterMode];
+        const f = FONT_META[fontMode];
+        document.getElementById('infoTitle').textContent = `${w.title}  ·  ${f.name}`;
+        document.getElementById('infoText').textContent = `${w.desc} | Font: ${f.note}`;
+        document.getElementById('spHeading').textContent = `Xem mẫu bộ font trên toàn Web · ${f.name}`;
+      }
+
+      function setWater(mode) {
+        waterMode = String(mode);
+        chestWrap.dataset.waterMode = waterMode;
+        document.querySelectorAll('#waterBtns .pill-btn').forEach((b) => {
+          b.classList.toggle('active', b.dataset.water === waterMode);
+        });
+        updateInfo();
+      }
+
+      function setFont(mode) {
+        fontMode = String(mode);
+        document.body.dataset.fontMode = fontMode;
+        document.querySelectorAll('#fontBtns .pill-btn').forEach((b) => {
+          b.classList.toggle('active', b.dataset.font === fontMode);
+        });
+        updateInfo();
+      }
+
+      function toggleZoom() {
+        isZoomed = !isZoomed;
+        document.body.classList.toggle('is-zoomed', isZoomed);
+        document.getElementById('btnZoom').classList.toggle('on', isZoomed);
+      }
+
+      function toggleOpen() {
+        isOpen = !isOpen;
+        document.body.classList.toggle('is-open', isOpen);
+        document.getElementById('btnOpen').classList.toggle('on', isOpen);
+      }
+
+      function toggleContrast() {
+        boostContrast = !boostContrast;
+        document.body.dataset.contrast = boostContrast ? 'boost' : 'std';
+        const btn = document.getElementById('btnContrast');
+        btn.classList.toggle('on', boostContrast);
+        btn.textContent = boostContrast ? 'Độ rõ: Viền mực ngọc' : 'Độ rõ: Chuẩn (không viền)';
+      }
+
+      function toggleSpecimen(force) {
+        const el = document.getElementById('specimenOverlay');
+        const next = typeof force === 'boolean' ? force : !el.classList.contains('open');
+        el.classList.toggle('open', next);
+        document.getElementById('btnSpecimen').classList.toggle('on', next);
+      }
+
+      // Wire buttons
+      document.querySelectorAll('#waterBtns .pill-btn').forEach((b) => {
+        b.addEventListener('click', () => setWater(b.dataset.water));
+      });
+      document.querySelectorAll('#fontBtns .pill-btn').forEach((b) => {
+        b.addEventListener('click', () => setFont(b.dataset.font));
+      });
+      document.getElementById('btnZoom').addEventListener('click', toggleZoom);
+      document.getElementById('btnOpen').addEventListener('click', toggleOpen);
+      document.getElementById('btnContrast').addEventListener('click', toggleContrast);
+      document.getElementById('btnSpecimen').addEventListener('click', () => toggleSpecimen());
+      document.getElementById('btnCloseSpecimen').addEventListener('click', () => toggleSpecimen(false));
+      document.getElementById('specimenOverlay').addEventListener('click', (e) => {
+        if (e.target.id === 'specimenOverlay') toggleSpecimen(false);
+      });
+      chestWrap.addEventListener('click', toggleOpen);
+      document.getElementById('ctaBtn').addEventListener('click', toggleOpen);
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === '0') setWater('0');
+        else if (e.key === '1') setWater('1a');
+        else if (e.key === '2') setWater('1b');
+        else if (e.key === '3') setWater('1c');
+        else if (e.key === 'z' || e.key === 'Z') toggleZoom();
+        else if (e.key === 'o' || e.key === 'O') toggleOpen();
+        else if (e.key === 'w' || e.key === 'W') toggleSpecimen();
+        else if (e.key === 'Escape') toggleSpecimen(false);
+      });
+
+      // Soft painterly inverted reflection buffer: row y=0 is chest feet, y=200 fades deep into lake
+      const invBuf = document.createElement('canvas');
+      invBuf.width = 256;
+      invBuf.height = 200;
+      const iCtx = invBuf.getContext('2d');
+      const tmpBuf = document.createElement('canvas');
+      tmpBuf.width = 128;
+      tmpBuf.height = 100;
+      const tCtx = tmpBuf.getContext('2d');
+      let lastInvOpen = null;
+
+      function ensureInvBuffer(wantOpen) {
+        if (lastInvOpen === wantOpen) return true;
+        const img = wantOpen ? openImg : closedImg;
+        if (!img.complete || img.naturalWidth === 0) return false;
+        const srcW = img.naturalWidth;
+        const srcH = img.naturalHeight;
+        const syBottom = srcH * 0.9297;
+        const syTop = srcH * 0.35;
+        const cropH = syBottom - syTop;
+
+        iCtx.clearRect(0, 0, 256, 200);
+        // Downscale-upscale fallback softens pixels even if ctx.filter is unsupported (e.g. older Safari)
+        tCtx.clearRect(0, 0, 128, 100);
+        tCtx.save();
+        tCtx.translate(0, 100);
+        tCtx.scale(1, -1);
+        tCtx.drawImage(img, 0, syTop, srcW, cropH, 0, 0, 128, 100);
+        tCtx.restore();
+
+        iCtx.save();
+        if ('filter' in iCtx) iCtx.filter = 'blur(1.6px)';
+        iCtx.drawImage(tmpBuf, 0, 0, 128, 100, 0, 0, 256, 200);
+        iCtx.filter = 'none';
+        iCtx.restore();
+
+        // Grade strictly onto reflection silhouette using moonlit lake-teal palette
+        iCtx.save();
+        iCtx.globalCompositeOperation = 'source-atop';
+        const tint = iCtx.createLinearGradient(0, 0, 0, 185);
+        tint.addColorStop(0, 'rgba(14, 64, 70, 0.38)');
+        tint.addColorStop(0.45, 'rgba(12, 54, 64, 0.58)');
+        tint.addColorStop(1, 'rgba(6, 32, 40, 0.84)');
+        iCtx.fillStyle = tint;
+        iCtx.fillRect(0, 0, 256, 200);
+        iCtx.restore();
+
+        lastInvOpen = wantOpen;
+        return true;
+      }
+
+      // Helper to draw a tapered, broken painterly ripple arc (no unbroken geometric circles!)
+      function drawBrokenArc(ctx, cx, cy, rx, ry, aStart, aEnd, colorRgb, alpha, lw) {
+        const x1 = cx + Math.cos(aStart) * rx;
+        const y1 = cy + Math.sin(aStart) * ry;
+        const x2 = cx + Math.cos(aEnd) * rx;
+        const y2 = cy + Math.sin(aEnd) * ry;
+        const g = ctx.createLinearGradient(x1, y1, x2, y2);
+        g.addColorStop(0, `rgba(${colorRgb}, 0)`);
+        g.addColorStop(0.28, `rgba(${colorRgb}, ${alpha})`);
+        g.addColorStop(0.5, `rgba(${colorRgb}, ${Math.min(1, alpha * 1.15)})`);
+        g.addColorStop(0.72, `rgba(${colorRgb}, ${alpha})`);
+        g.addColorStop(1, `rgba(${colorRgb}, 0)`);
+        ctx.strokeStyle = g;
+        ctx.lineWidth = lw;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rx, ry, 0, aStart, aEnd);
+        ctx.stroke();
+      }
+
+      // Resize canvases cleanly to match CSS container
+      let cw = 720;
+      let ch = 440;
+      function resizeCanvases() {
+        const rect = backCanvas.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        cw = Math.max(1, Math.round(rect.width));
+        ch = Math.max(1, Math.round(rect.height));
+        backCanvas.width = Math.round(cw * dpr);
+        backCanvas.height = Math.round(ch * dpr);
+        frontCanvas.width = Math.round(cw * dpr);
+        frontCanvas.height = Math.round(ch * dpr);
+        bCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        fCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      resizeCanvases();
+      window.addEventListener('resize', resizeCanvases);
+      if (typeof ResizeObserver !== 'undefined') {
+        new ResizeObserver(resizeCanvases).observe(backCanvas);
+      }
+
+      // Helper to map chestWrap coordinates (0..1) into canvas local pixels
+      // Canvas covers left:-48%, width:196%, top:26%, height:120% of chestWrap
+      function mapX(cxPct) {
+        return ((cxPct + 0.48) / 1.96) * cw;
+      }
+      function mapY(cyPct) {
+        return ((cyPct - 0.26) / 1.20) * ch;
+      }
+
+      function renderWater(now) {
+        const t = now * 0.001;
+        bCtx.clearRect(0, 0, cw, ch);
+        fCtx.clearRect(0, 0, cw, ch);
+
+        if (waterMode === '0') {
+          chestBob.style.transform = '';
+          requestAnimationFrame(renderWater);
+          return;
+        }
+
+        // Frame-locked gentle floating bob so chest, reflection & waterline never drift apart
+        const bobAmp = waterMode === '1c' ? 1.0 : 1.7;
+        const bobY = Math.sin(t * 1.35) * bobAmp;
+        chestBob.style.transform = `translate3d(0, ${bobY.toFixed(2)}px, 0)`;
+
+        const chestLeft = mapX(0);
+        const chestW = mapX(1) - chestLeft;
+        const centerX = mapX(0.5);
+        // 1B sits slightly deeper in the water (~1.5% lower seam)
+        const baseWaterPct = waterMode === '1b' ? 0.916 : waterMode === '1c' ? 0.928 : 0.924;
+        const waterlineY = mapY(baseWaterPct);
+        const reflAnchorY = waterlineY - bobY * 0.82;
+
+        // 1) Multi-layered soft dark-teal Ambient Occlusion pocket right at the chest footprint
+        bCtx.save();
+        const aoLayers = [
+          { rx: chestW * 0.38, ry: chestW * 0.052, yOff: 2, a: waterMode === '1c' ? 0.66 : 0.58 },
+          { rx: chestW * 0.29, ry: chestW * 0.028, yOff: 1, a: waterMode === '1b' ? 0.78 : 0.70 },
+          { rx: chestW * 0.48, ry: chestW * 0.072, yOff: 6, a: 0.26 },
+        ];
+        aoLayers.forEach((l) => {
+          bCtx.save();
+          bCtx.translate(centerX, waterlineY + l.yOff);
+          bCtx.scale(1, l.ry / l.rx);
+          const g = bCtx.createRadialGradient(0, 0, l.rx * 0.14, 0, 0, l.rx);
+          g.addColorStop(0, `rgba(3, 20, 26, ${l.a})`);
+          g.addColorStop(0.55, `rgba(5, 32, 38, ${l.a * 0.5})`);
+          g.addColorStop(1, 'rgba(5, 32, 38, 0)');
+          bCtx.fillStyle = g;
+          bCtx.beginPath();
+          bCtx.arc(0, 0, l.rx, 0, Math.PI * 2);
+          bCtx.fill();
+          bCtx.restore();
+        });
+        bCtx.restore();
+
+        // 2) Softened inverted chest reflection clipped strictly BELOW waterlineY
+        if (ensureInvBuffer(isOpen)) {
+          const reflH =
+            waterMode === '1b' ? chestW * 0.44 :
+            waterMode === '1c' ? chestW * 0.34 :
+            chestW * 0.38;
+          const reflAlpha =
+            waterMode === '1b' ? 0.56 :
+            waterMode === '1c' ? 0.46 :
+            0.52;
+          const stripPx = 2;
+          const waveAmp = waterMode === '1c' ? 1.8 : waterMode === '1b' ? 3.2 : 2.6;
+
+          bCtx.save();
+          bCtx.beginPath();
+          bCtx.rect(0, waterlineY - 1, cw, ch - waterlineY + 1);
+          bCtx.clip();
+
+          for (let y = 0; y < reflH; y += stripPx) {
+            const p = y / reflH;
+            const srcY = p * 200;
+            const srcH = Math.max(1, (stripPx / reflH) * 200);
+            const disp =
+              Math.sin(t * 1.9 - p * 14.5) * waveAmp * (0.14 + p * 0.92) +
+              Math.cos(t * 1.25 - p * 8.2) * (waveAmp * 0.42) * p;
+            const alpha = reflAlpha * Math.pow(1 - p, 1.5) * (0.88 + 0.12 * Math.sin(t * 2.4 - p * 11));
+            if (alpha <= 0.008) continue;
+            bCtx.globalAlpha = alpha;
+            const spreadW = chestW * (1 + p * 0.05);
+            bCtx.drawImage(
+              invBuf,
+              0, srcY, 256, srcH,
+              centerX - spreadW * 0.5 + disp,
+              reflAnchorY + y,
+              spreadW,
+              stripPx + 0.7
+            );
+          }
+
+          // Painterly horizontal lake-water wash bands slicing across the reflection so it merges into the painted pond
+          const bandCount = waterMode === '1c' ? 4 : 6;
+          for (let i = 0; i < bandCount; i += 1) {
+            const frac = (i + 0.5) / bandCount;
+            const by = waterlineY + 4 + frac * reflH * 0.85 + Math.sin(t * 0.9 + i * 1.8) * 2;
+            const bw = chestW * (0.48 + (i % 3) * 0.14);
+            const bx = centerX + Math.sin(t * 0.7 + i * 2.3) * 16;
+            const bh = 2.6 + frac * 3.8;
+            bCtx.save();
+            bCtx.translate(bx, by);
+            bCtx.scale(1, bh / (bw * 0.5));
+            const wg = bCtx.createRadialGradient(0, 0, bw * 0.08, 0, 0, bw * 0.5);
+            wg.addColorStop(0, `rgba(22, 86, 92, ${0.20 - frac * 0.08})`);
+            wg.addColorStop(0.65, `rgba(18, 76, 84, ${0.12 - frac * 0.05})`);
+            wg.addColorStop(1, 'rgba(18, 76, 84, 0)');
+            bCtx.fillStyle = wg;
+            bCtx.beginPath();
+            bCtx.arc(0, 0, bw * 0.5, 0, Math.PI * 2);
+            bCtx.fill();
+            bCtx.restore();
+          }
+
+          bCtx.restore();
+        }
+
+        // 3) Subtle warm moonlit bounce pooling in the water right under center chest
+        bCtx.save();
+        bCtx.globalCompositeOperation = 'screen';
+        for (let i = 0; i < 4; i += 1) {
+          const wy = waterlineY + 12 + i * 13;
+          const ww = chestW * (0.24 + i * 0.08) + Math.sin(t * 1.4 + i * 1.5) * 9;
+          const wx = centerX + Math.sin(t * 1.0 + i * 1.9) * 8;
+          const a = (waterMode === '1c' ? 0.09 : 0.13) - i * 0.022;
+          if (a <= 0.008) continue;
+          bCtx.save();
+          bCtx.translate(wx, wy);
+          bCtx.scale(1, (3.2 + i * 0.9) / (ww * 0.5));
+          const g = bCtx.createRadialGradient(0, 0, 2, 0, 0, ww * 0.5);
+          g.addColorStop(0, `rgba(248, 232, 182, ${a})`);
+          g.addColorStop(0.55, `rgba(116, 206, 204, ${a * 0.45})`);
+          g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          bCtx.fillStyle = g;
+          bCtx.beginPath();
+          bCtx.arc(0, 0, ww * 0.5, 0, Math.PI * 2);
+          bCtx.fill();
+          bCtx.restore();
+        }
+        bCtx.restore();
+
+        // 4) Broken, tapered painterly ripple arcs (matches hand-painted lake style, NO full geometric ellipses!)
+        const ringDefs =
+          waterMode === '1c'
+            ? [
+                { rx: 0.42, phaseOff: 0.0, segs: [[0.18, 0.44], [0.58, 0.84], [1.14, 1.42]] },
+                { rx: 0.56, phaseOff: 0.5, segs: [[0.08, 0.32], [0.68, 0.92], [1.56, 1.84]] },
+              ]
+            : [
+                { rx: 0.38, phaseOff: 0.0, segs: [[0.14, 0.42], [0.56, 0.88], [1.12, 1.40], [1.62, 1.88]] },
+                { rx: 0.50, phaseOff: 0.34, segs: [[0.06, 0.30], [0.46, 0.72], [0.82, 0.96], [1.26, 1.56]] },
+                { rx: 0.62, phaseOff: 0.68, segs: [[0.20, 0.48], [0.62, 0.88], [1.16, 1.48], [1.70, 1.92]] },
+              ];
+
+        bCtx.save();
+        ringDefs.forEach((def, idx) => {
+          const phase = (t * 0.14 + def.phaseOff) % 1;
+          const rx = chestW * (def.rx + phase * 0.36);
+          const ry = rx * 0.165;
+          const env = Math.sin(phase * Math.PI);
+          const alphaDark = env * (waterMode === '1c' ? 0.24 : 0.32);
+          const alphaHi = env * (waterMode === '1c' ? 0.16 : 0.24);
+          if (env <= 0.03) return;
+          const drift = Math.sin(t * 0.6 + idx * 2.1) * 0.05;
+
+          def.segs.forEach(([s0, s1]) => {
+            const a0 = (s0 + drift) * Math.PI;
+            const a1 = (s1 + drift) * Math.PI;
+            // Subtle dark trough shadow arc
+            drawBrokenArc(bCtx, centerX, waterlineY + 1.2, rx, ry, a0, a1, '6, 36, 44', alphaDark, 1.35);
+            // Soft painted moonlight highlight ONLY along upper-center facing broken segments
+            drawBrokenArc(bCtx, centerX, waterlineY, rx, ry, a0 + 0.03, a1 - 0.03, '178, 232, 224', alphaHi, 0.85);
+          });
+        });
+        bCtx.restore();
+
+        // 5) Foreground ultra-soft horizontal feathered water wisps (ZERO cartoon sine strokes!)
+        if (waterMode === '1a' || waterMode === '1b') {
+          const isDeep = waterMode === '1b';
+          const wispCount = isDeep ? 8 : 6;
+          fCtx.save();
+          for (let i = 0; i < wispCount; i += 1) {
+            const spread = (i / (wispCount - 1)) - 0.5; // -0.5 .. +0.5
+            const wx = centerX + spread * chestW * 0.52 + Math.sin(t * 0.9 + i * 1.7) * 5;
+            const wy = waterlineY + (isDeep ? -1.5 : 0.4) + Math.sin(t * 1.3 + i * 2.1) * 1.1 + (Math.abs(spread) * -2.2);
+            const rx = chestW * (0.065 + (i % 3) * 0.025);
+            const ry = isDeep ? 2.8 + (i % 2) * 1.4 : 1.7 + (i % 2) * 1.0;
+            const a = isDeep ? 0.22 - Math.abs(spread) * 0.1 : 0.14 - Math.abs(spread) * 0.06;
+
+            fCtx.save();
+            fCtx.translate(wx, wy);
+            fCtx.scale(1, ry / rx);
+            const wg = fCtx.createRadialGradient(0, 0, rx * 0.08, 0, 0, rx);
+            wg.addColorStop(0, `rgba(20, 82, 88, ${a})`);
+            wg.addColorStop(0.55, `rgba(14, 64, 72, ${a * 0.45})`);
+            wg.addColorStop(1, 'rgba(14, 64, 72, 0)');
+            fCtx.fillStyle = wg;
+            fCtx.beginPath();
+            fCtx.arc(0, 0, rx, 0, Math.PI * 2);
+            fCtx.fill();
+            fCtx.restore();
+          }
+
+          // Whisper-faint warm moonlit glints feathering near waterline edges (no unbroken line!)
+          fCtx.globalCompositeOperation = 'screen';
+          const glints = isDeep
+            ? [
+                { ox: -0.14, oy: -2.2, rx: 0.075, a: 0.16 },
+                { ox: 0.02, oy: -0.6, rx: 0.095, a: 0.19 },
+                { ox: 0.16, oy: -1.8, rx: 0.065, a: 0.14 },
+              ]
+            : [
+                { ox: -0.05, oy: 0.2, rx: 0.082, a: 0.14 },
+                { ox: 0.09, oy: 0.8, rx: 0.068, a: 0.12 },
+              ];
+          glints.forEach((gl, idx) => {
+            const gx = centerX + gl.ox * chestW + Math.sin(t * 1.15 + idx * 2.4) * 5;
+            const gy = waterlineY + gl.oy + Math.cos(t * 0.9 + idx * 1.8) * 0.7;
+            const grx = chestW * gl.rx;
+            const pulse = 0.72 + 0.28 * Math.sin(t * 1.9 + idx * 1.6);
+            fCtx.save();
+            fCtx.translate(gx, gy);
+            fCtx.scale(1, 1.8 / grx);
+            const gg = fCtx.createRadialGradient(0, 0, 1, 0, 0, grx);
+            gg.addColorStop(0, `rgba(246, 232, 188, ${gl.a * pulse})`);
+            gg.addColorStop(0.5, `rgba(142, 224, 218, ${gl.a * 0.45 * pulse})`);
+            gg.addColorStop(1, 'rgba(142, 224, 218, 0)');
+            fCtx.fillStyle = gg;
+            fCtx.beginPath();
+            fCtx.arc(0, 0, grx, 0, Math.PI * 2);
+            fCtx.fill();
+            fCtx.restore();
+          });
+          fCtx.restore();
+        } else if (waterMode === '1c') {
+          // Minimalist: keep chest wood completely clean, only 2 whisper outer edge glints
+          fCtx.save();
+          fCtx.globalCompositeOperation = 'screen';
+          [-0.24, 0.24].forEach((ox, idx) => {
+            const gx = centerX + ox * chestW;
+            const grx = chestW * 0.055;
+            fCtx.save();
+            fCtx.translate(gx, waterlineY + 1.5);
+            fCtx.scale(1, 1.4 / grx);
+            const gg = fCtx.createRadialGradient(0, 0, 1, 0, 0, grx);
+            gg.addColorStop(0, 'rgba(168, 228, 222, 0.11)');
+            gg.addColorStop(1, 'rgba(168, 228, 222, 0)');
+            fCtx.fillStyle = gg;
+            fCtx.beginPath();
+            fCtx.arc(0, 0, grx, 0, Math.PI * 2);
+            fCtx.fill();
+            fCtx.restore();
+          });
+          fCtx.restore();
+        }
+
+        requestAnimationFrame(renderWater);
+      }
+
+      document.body.dataset.contrast = 'boost';
+      updateInfo();
+      requestAnimationFrame(renderWater);
+    </script>
+  </body>
+</html>

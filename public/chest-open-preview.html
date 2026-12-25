@@ -1,0 +1,2490 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Song Ngư Hợp Bích — Interactive Chest Preview</title>
+    <style>
+      @font-face {
+        font-family: 'Display';
+        font-weight: 700;
+        font-display: swap;
+        src: url('./landing/fonts/cinzel-latin-700-normal.woff2') format('woff2');
+        unicode-range: U+0000-00FF, U+2000-206F;
+      }
+      @font-face {
+        font-family: 'Display';
+        font-weight: 700;
+        font-display: swap;
+        src: url('./landing/fonts/cinzel-latin-ext-700-normal.woff2') format('woff2');
+        unicode-range: U+0100-02AF, U+1E00-1EFF;
+      }
+      @font-face {
+        font-family: 'Sans';
+        font-weight: 400;
+        font-display: swap;
+        src: url('./landing/fonts/be-vietnam-pro-vietnamese-400-normal.woff2') format('woff2');
+        unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+      }
+      @font-face {
+        font-family: 'Sans';
+        font-weight: 400;
+        font-display: swap;
+        src: url('./landing/fonts/be-vietnam-pro-latin-400-normal.woff2') format('woff2');
+        unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+      }
+      @font-face {
+        font-family: 'Sans';
+        font-weight: 600;
+        font-display: swap;
+        src: url('./landing/fonts/be-vietnam-pro-vietnamese-600-normal.woff2') format('woff2');
+        unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+      }
+      @font-face {
+        font-family: 'Sans';
+        font-weight: 600;
+        font-display: swap;
+        src: url('./landing/fonts/be-vietnam-pro-latin-600-normal.woff2') format('woff2');
+        unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+      }
+      @font-face {
+        font-family: 'Sans';
+        font-weight: 800;
+        font-display: swap;
+        src: url('./landing/fonts/be-vietnam-pro-vietnamese-800-normal.woff2') format('woff2');
+        unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+      }
+      @font-face {
+        font-family: 'Sans';
+        font-weight: 800;
+        font-display: swap;
+        src: url('./landing/fonts/be-vietnam-pro-latin-800-normal.woff2') format('woff2');
+        unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+      }
+
+      :root {
+        --bg-deep: #061a18;
+        --bg-teal: #0b2b27;
+        --cream: #fbefd2;
+        --gold: #e9c27a;
+        --gold-hi: #fff1be;
+        --tier-main: #c084fc;
+        --tier-deep: #a855f7;
+        --tier-light: #f5d0fe;
+        --tier-rgb: 192, 132, 252;
+        --charge: 0;
+      }
+
+      *, *::before, *::after {
+        box-sizing: border-box;
+      }
+
+      html, body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100dvh;
+        overflow: hidden;
+        background: var(--bg-deep);
+        color: var(--cream);
+        font-family: 'Sans', system-ui, -apple-system, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+      }
+
+      .scene {
+        position: relative;
+        width: 100%;
+        height: 100dvh;
+        overflow: hidden;
+        background: radial-gradient(ellipse at 50% 48%, #0f3a35 0%, #092421 48%, #041312 100%);
+      }
+
+      /* Layered canvases: bg (0), koiBack (10), chest (20), koiFront (30), flash (40), ui (50) */
+      #bgCanvas, #koiBack, #koiFront {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        pointer-events: none;
+      }
+      #bgCanvas { z-index: 1; }
+      #koiBack  { z-index: 10; }
+      #koiFront { z-index: 30; }
+
+      .vignette {
+        position: fixed;
+        inset: 0;
+        z-index: 5;
+        pointer-events: none;
+        background:
+          radial-gradient(ellipse at 50% 50%, rgba(233, 194, 122, 0.06) 0%, transparent 48%, rgba(2, 10, 9, 0.56) 100%),
+          linear-gradient(180deg, rgba(2, 12, 11, 0.55) 0%, rgba(2, 12, 11, 0) 20%, rgba(2, 12, 11, 0) 76%, rgba(2, 10, 9, 0.62) 100%);
+      }
+
+      /* Screen flash on chest burst */
+      .screen-flash {
+        position: fixed;
+        inset: 0;
+        z-index: 42;
+        pointer-events: none;
+        opacity: 0;
+        background: radial-gradient(circle at 50% 52%, #ffffff 8%, var(--tier-light) 38%, rgba(var(--tier-rgb), 0.45) 70%, transparent 100%);
+      }
+      .screen-flash.is-flashing {
+        animation: flashBurst 0.72s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      }
+      @keyframes flashBurst {
+        0%   { opacity: 0.92; }
+        25%  { opacity: 0.62; }
+        100% { opacity: 0; }
+      }
+
+      /* ================= TOP HEADER ================= */
+      .hud-header {
+        position: fixed;
+        top: clamp(18px, 3.6vh, 42px);
+        left: 0;
+        right: 0;
+        z-index: 50;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        pointer-events: none;
+        padding: 0 56px;
+      }
+
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 14px;
+        font-family: 'Sans', system-ui, sans-serif;
+        font-size: clamp(10px, 0.95vw, 12px);
+        font-weight: 800;
+        letter-spacing: 0.3em;
+        color: rgba(233, 194, 122, 0.9);
+        text-transform: uppercase;
+        text-shadow: 0 2px 10px rgba(0, 0, 0, 0.75);
+      }
+      .eyebrow::before,
+      .eyebrow::after {
+        content: '';
+        width: clamp(22px, 3.8vw, 48px);
+        height: 1px;
+        background: linear-gradient(90deg, transparent, rgba(233, 194, 122, 0.78));
+      }
+      .eyebrow::after {
+        background: linear-gradient(90deg, rgba(233, 194, 122, 0.78), transparent);
+      }
+
+      .stage-title {
+        margin: clamp(6px, 1vh, 10px) 0 0;
+        font-family: 'Playfair Display', Georgia, 'Times New Roman', serif;
+        font-size: clamp(28px, 4.4vw, 56px);
+        font-weight: 700;
+        line-height: 1.12;
+        letter-spacing: 0.04em;
+        color: #f9ebc6;
+        text-shadow:
+          0 4px 22px rgba(0, 0, 0, 0.82),
+          0 0 28px rgba(233, 194, 122, 0.24);
+        transition: color 0.35s ease, text-shadow 0.35s ease, transform 0.35s cubic-bezier(0.2, 0.9, 0.25, 1), opacity 0.28s ease;
+      }
+      .stage-title.is-pulse {
+        animation: titlePop 0.46s cubic-bezier(0.2, 0.9, 0.25, 1);
+      }
+      .stage-title.is-tier {
+        color: #fffaf0;
+        text-shadow:
+          0 4px 20px rgba(0, 0, 0, 0.86),
+          0 0 32px rgba(var(--tier-rgb), 0.78),
+          0 0 64px rgba(var(--tier-rgb), 0.42);
+      }
+      @keyframes titlePop {
+        0%   { opacity: 0.3; transform: translateY(6px) scale(0.95); }
+        65%  { opacity: 1; transform: translateY(-1px) scale(1.03); }
+        100% { opacity: 1; transform: translateY(0) scale(1); }
+      }
+
+      .stage-sub {
+        margin: 4px 0 0;
+        font-size: clamp(11px, 1vw, 13px);
+        font-weight: 600;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: var(--tier-light);
+        opacity: 0;
+        transform: translateY(4px);
+        transition: opacity 0.35s ease, transform 0.35s ease, color 0.3s ease;
+        text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+      }
+      .stage-sub.is-visible {
+        opacity: 0.92;
+        transform: translateY(0);
+      }
+
+      /* ================= CHEST STAGE (z-index 20 — sandwiched between koiBack 10 & koiFront 30) ================= */
+      .chest-stage {
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        pointer-events: none;
+        padding-top: clamp(32px, 5vh, 56px);
+        padding-bottom: clamp(104px, 14vh, 138px);
+      }
+
+      .chest-wrap {
+        position: relative;
+        width: clamp(275px, 35vw, 415px);
+        aspect-ratio: 1 / 1;
+        cursor: pointer;
+        pointer-events: auto;
+        touch-action: none;
+        -webkit-tap-highlight-color: transparent;
+        transform-origin: 50% 78%;
+        transition: filter 0.3s ease;
+      }
+
+      .chest-wrap[data-state="idle"] .chest-bob {
+        animation: chestFloat 3.6s ease-in-out infinite;
+      }
+      .chest-wrap[data-state="charging"] .chest-bob {
+        transform: translateY(calc(var(--charge) * 4px)) scale(calc(1 + var(--charge) * 0.045));
+        transition: transform 0.08s linear;
+      }
+      .chest-wrap[data-state="converging"] .chest-bob {
+        animation: chestGather 0.72s cubic-bezier(0.3, 0, 0.6, 1) forwards;
+      }
+      .chest-wrap[data-state="opened"] .chest-bob {
+        animation: chestOpenRecoil 0.56s cubic-bezier(0.2, 1.15, 0.32, 1) forwards;
+      }
+
+      @keyframes chestFloat {
+        0%, 100% { transform: translateY(0px); }
+        50%      { transform: translateY(-7px); }
+      }
+      @keyframes chestGather {
+        0%   { transform: translateY(4px) scale(1.04); }
+        70%  { transform: translateY(6px) scale(0.97); }
+        100% { transform: translateY(8px) scale(0.95); }
+      }
+      @keyframes chestOpenRecoil {
+        0%   { transform: translateY(10px) scale(1.06, 0.94); }
+        45%  { transform: translateY(-6px) scale(0.99, 1.03); }
+        100% { transform: translateY(0px) scale(1); }
+      }
+
+      .chest-bob {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        transform-origin: 50% 82%;
+      }
+
+      /* Soft atmospheric halo behind chest body (neutral warm gold until shaking reveals tier!) */
+      .chest-aura {
+        position: absolute;
+        left: 50%;
+        top: 63%;
+        width: 122%;
+        height: 110%;
+        transform: translate(-50%, -50%);
+        border-radius: 50%;
+        pointer-events: none;
+        background: radial-gradient(
+          circle,
+          rgba(255, 232, 175, 0.26) 0%,
+          rgba(233, 194, 122, 0.11) 38%,
+          transparent 68%
+        );
+        filter: blur(26px);
+        opacity: calc(0.42 + var(--charge) * 0.46);
+        transition: opacity 0.32s ease, transform 0.35s ease, background 0.32s ease;
+      }
+      .chest-wrap[data-state="shaking"] .chest-aura {
+        opacity: calc(var(--leak, 0) * 0.96);
+        transform: translate(-50%, -52%) scale(1.26);
+        background: radial-gradient(
+          circle,
+          rgba(var(--tier-rgb), 0.44) 0%,
+          rgba(var(--tier-rgb), 0.18) 42%,
+          transparent 72%
+        );
+      }
+      .chest-wrap[data-state="opened"] .chest-aura {
+        opacity: 0.98;
+        transform: translate(-50%, -62%) scale(1.32);
+        background: radial-gradient(
+          circle,
+          rgba(255, 255, 255, 0.42) 0%,
+          rgba(var(--tier-rgb), 0.54) 28%,
+          rgba(var(--tier-rgb), 0.16) 54%,
+          transparent 76%
+        );
+      }
+
+      /* Water ripples beneath the 3D chest base (botPct ≈ 93%) */
+      .water-ripples {
+        position: absolute;
+        left: 50%;
+        bottom: -2%;
+        width: 96%;
+        height: 24%;
+        transform: translateX(-50%);
+        pointer-events: none;
+      }
+      .ripple-ring {
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        border: 1.5px solid rgba(244, 214, 138, 0.42);
+        box-shadow: 0 0 18px rgba(244, 214, 138, 0.24);
+        opacity: 0;
+        animation: waterRipple 3.6s ease-out infinite;
+      }
+      .ripple-ring:nth-child(2) { animation-delay: 1.2s; }
+      .ripple-ring:nth-child(3) { animation-delay: 2.4s; }
+      .chest-wrap[data-state="charging"] .ripple-ring {
+        animation-duration: 1.6s;
+        border-color: rgba(255, 232, 160, 0.65);
+      }
+      .chest-wrap[data-state="shaking"] .ripple-ring {
+        animation-duration: 1.2s;
+        border-color: rgba(var(--tier-rgb), calc(0.28 + var(--leak, 0) * 0.42));
+        box-shadow: 0 0 24px rgba(var(--tier-rgb), calc(var(--leak, 0) * 0.42));
+      }
+      .chest-wrap[data-state="opened"] .ripple-ring {
+        border-color: rgba(var(--tier-rgb), 0.68);
+        box-shadow: 0 0 26px rgba(var(--tier-rgb), 0.45);
+      }
+      @keyframes waterRipple {
+        0%   { transform: scale(0.56); opacity: 0; }
+        22%  { opacity: 0.72; }
+        100% { transform: scale(1.28); opacity: 0; }
+      }
+
+      /* Contact shadow directly under 3D chest feet */
+      .chest-shadow {
+        position: absolute;
+        left: 50%;
+        bottom: 4.5%;
+        width: 64%;
+        height: 9%;
+        transform: translateX(-50%);
+        border-radius: 50%;
+        background: radial-gradient(ellipse, rgba(2, 10, 12, 0.86) 0%, rgba(2, 10, 12, 0.36) 55%, transparent 80%);
+        pointer-events: none;
+      }
+
+      /* Upward volumetric god rays emerging from inside the open 3D chest */
+      .god-rays {
+        position: absolute;
+        left: 50%;
+        bottom: 33%;
+        width: 155%;
+        height: 118%;
+        z-index: 4;
+        transform: translateX(-50%) scaleY(0.12);
+        transform-origin: 50% 100%;
+        opacity: 0;
+        pointer-events: none;
+        background:
+          conic-gradient(
+            from 180deg at 50% 100%,
+            transparent 0deg,
+            transparent 138deg,
+            rgba(var(--tier-rgb), 0.24) 150deg,
+            rgba(255, 255, 255, 0.38) 160deg,
+            rgba(var(--tier-rgb), 0.12) 168deg,
+            rgba(var(--tier-light), 0.48) 177deg,
+            #ffffff 180deg,
+            rgba(var(--tier-light), 0.48) 183deg,
+            rgba(var(--tier-rgb), 0.12) 192deg,
+            rgba(255, 255, 255, 0.38) 200deg,
+            rgba(var(--tier-rgb), 0.24) 210deg,
+            transparent 222deg,
+            transparent 360deg
+          );
+        filter: blur(8px);
+        mix-blend-mode: screen;
+        transition: opacity 0.42s ease, transform 0.56s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      .chest-wrap[data-state="opened"] .god-rays {
+        opacity: 0.94;
+        transform: translateX(-50%) scaleY(1);
+        animation: raysBreathe 3.2s ease-in-out infinite 0.5s;
+      }
+      @keyframes raysBreathe {
+        0%, 100% { opacity: 0.82; transform: translateX(-50%) scale(0.98, 1); }
+        50%      { opacity: 1;    transform: translateX(-50%) scale(1.06, 1.04); }
+      }
+
+      /* Real 3D Painted Chest PNG Layers (aligned 768x768) */
+      .chest-layer {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        user-select: none;
+        -webkit-user-drag: none;
+      }
+
+      .chest-3d-img {
+        object-fit: contain;
+        display: block;
+      }
+
+      /* Open chest full layer (sits BEHIND god-rays and crystal) */
+      .chest-3d-open-back {
+        z-index: 2;
+        opacity: 0;
+        transform: scale(0.96);
+        transform-origin: 50% 82%;
+        transition: opacity 0.12s ease, transform 0.44s cubic-bezier(0.16, 1.16, 0.3, 1);
+        filter: drop-shadow(0 16px 26px rgba(0, 0, 0, 0.58));
+      }
+      .chest-wrap[data-state="opened"] .chest-3d-open-back {
+        opacity: 1;
+        transform: scale(1);
+        transition: opacity 0.08s ease, transform 0.48s cubic-bezier(0.16, 1.16, 0.3, 1);
+      }
+
+      /* Soft tier-tinted light pool filling the hollow interior mouth of the open chest */
+      .chest-mouth-glow {
+        position: absolute;
+        left: 22%;
+        right: 22%;
+        top: 50%;
+        height: 22%;
+        z-index: 3;
+        pointer-events: none;
+        border-radius: 50%;
+        background: radial-gradient(
+          ellipse at 50% 62%,
+          #ffffff 0%,
+          var(--tier-light) 28%,
+          rgba(var(--tier-rgb), 0.78) 58%,
+          transparent 84%
+        );
+        filter: blur(8px);
+        mix-blend-mode: screen;
+        opacity: 0;
+        transition: opacity 0.36s ease;
+      }
+      .chest-wrap[data-state="opened"] .chest-mouth-glow {
+        opacity: 0.96;
+      }
+
+      /* Floating Tier Crystal + Golden Lotus Wings emerging from inside the open chest */
+      .reveal-crystal {
+        position: absolute;
+        left: 50%;
+        top: 12%;
+        width: 46%;
+        aspect-ratio: 1 / 1;
+        z-index: 5;
+        pointer-events: none;
+        opacity: 0;
+        transform: translate(-50%, 62%) scale(0.32);
+        transition: opacity 0.25s ease, transform 0.58s cubic-bezier(0.16, 1.18, 0.3, 1);
+        filter: drop-shadow(0 0 22px rgba(var(--tier-rgb), 0.85)) drop-shadow(0 10px 22px rgba(0, 0, 0, 0.48));
+      }
+      .chest-wrap[data-state="opened"] .reveal-crystal {
+        opacity: 1;
+        transform: translate(-50%, 0%) scale(1);
+        transition: opacity 0.38s ease 0.24s, transform 0.72s cubic-bezier(0.16, 1.2, 0.3, 1) 0.22s;
+      }
+      .chest-wrap[data-state="opened"] .reveal-crystal-inner {
+        animation: crystalFloat 2.8s ease-in-out infinite 0.96s;
+      }
+      .reveal-crystal-inner {
+        width: 100%;
+        height: 100%;
+      }
+      @keyframes crystalFloat {
+        0%, 100% { transform: translateY(0px); }
+        50%      { transform: translateY(-9px); }
+      }
+
+      /* Clipped front wall of OPEN chest (sits IN FRONT of bottom of crystal & god-rays!) */
+      .chest-3d-open-front {
+        z-index: 6;
+        opacity: 0;
+        clip-path: polygon(0% 60%, 24% 60%, 30% 68%, 38% 68%, 41% 65%, 50% 69%, 59% 65%, 62% 68%, 70% 68%, 76% 60%, 100% 60%, 100% 100%, 0% 100%);
+        transform: scale(0.96);
+        transform-origin: 50% 82%;
+        transition: opacity 0.12s ease, transform 0.44s cubic-bezier(0.16, 1.16, 0.3, 1);
+      }
+      .chest-wrap[data-state="opened"] .chest-3d-open-front {
+        opacity: 1;
+        transform: scale(1);
+        transition: opacity 0.08s ease, transform 0.48s cubic-bezier(0.16, 1.16, 0.3, 1);
+      }
+
+      /* Closed 3D chest (neutral gold glow while charging; rarity glow only on shaking!) */
+      .chest-3d-closed {
+        z-index: 7;
+        opacity: 1;
+        filter: drop-shadow(0 16px 26px rgba(0, 0, 0, 0.62)) drop-shadow(0 0 calc(var(--charge) * 24px) rgba(255, 234, 176, calc(var(--charge) * 0.42)));
+        transition: opacity 0.1s ease, filter 0.16s ease;
+      }
+      .chest-wrap[data-state="shaking"] .chest-3d-closed {
+        filter: drop-shadow(0 16px 26px rgba(0, 0, 0, 0.62)) drop-shadow(0 0 calc(var(--leak, 0) * 32px) rgba(var(--tier-rgb), calc(var(--leak, 0) * 0.72))) brightness(calc(1 + var(--leak, 0) * 0.1));
+      }
+      .chest-wrap[data-state="opened"] .chest-3d-closed {
+        opacity: 0;
+        transition: opacity 0.06s ease;
+      }
+
+      /* Glowing neon seam & hole contour SVG overlay — hidden until shaking reveals true rarity! */
+      .seam-crack-svg {
+        z-index: 8;
+        opacity: 0;
+        filter: drop-shadow(0 0 5px var(--tier-main)) drop-shadow(0 0 12px var(--tier-main));
+        transition: opacity 0.16s ease;
+        mix-blend-mode: screen;
+      }
+      .chest-wrap[data-state="shaking"] .seam-crack-svg {
+        opacity: var(--leak, 0);
+        filter: drop-shadow(0 0 7px var(--tier-light)) drop-shadow(0 0 18px var(--tier-main)) drop-shadow(0 0 28px var(--tier-deep));
+      }
+      .chest-wrap[data-state="opened"] .seam-crack-svg {
+        opacity: 0;
+        transition: opacity 0.08s ease;
+      }
+      .crack-outer {
+        fill: none;
+        stroke: var(--tier-main);
+        stroke-width: 1.9;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        opacity: 0.85;
+      }
+      .crack-core {
+        fill: none;
+        stroke: #ffffff;
+        stroke-width: 0.75;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .hole-glow {
+        fill: var(--tier-light);
+        opacity: calc(0.15 + var(--leak, 0) * 0.72);
+      }
+
+      /* Exact Sapphire Keyhole Anchor (no lotus emblem) */
+      .lock-anchor {
+        position: absolute;
+        left: 50%;
+        top: 63.2%;
+        width: 15%;
+        aspect-ratio: 1 / 1;
+        transform: translate(-50%, -50%);
+        z-index: 9;
+        pointer-events: none;
+        display: grid;
+        place-items: center;
+      }
+      .lock-flare {
+        position: absolute;
+        inset: -95%;
+        border-radius: 50%;
+        background: radial-gradient(
+          circle,
+          rgba(255, 255, 255, 0.92) 0%,
+          rgba(255, 238, 185, 0.62) 22%,
+          rgba(233, 194, 122, 0.22) 48%,
+          transparent 70%
+        );
+        mix-blend-mode: screen;
+        opacity: calc(0.06 + var(--charge) * 0.42);
+        transform: scale(calc(0.45 + var(--charge) * 0.55));
+        transition: opacity 0.18s ease, transform 0.18s ease;
+      }
+      .chest-wrap[data-state="converging"] .lock-flare {
+        opacity: 0.68;
+        transform: scale(1.05);
+      }
+      .chest-wrap[data-state="shaking"] .lock-flare {
+        background: radial-gradient(
+          circle,
+          rgba(255, 255, 255, 0.9) 0%,
+          rgba(var(--tier-rgb), 0.65) 26%,
+          rgba(var(--tier-rgb), 0.22) 52%,
+          transparent 74%
+        );
+        opacity: calc(var(--leak, 0) * 0.78);
+        transform: scale(1.22);
+        animation: lockPulse 0.16s ease-in-out infinite alternate;
+      }
+      .chest-wrap[data-state="opened"] .lock-flare {
+        opacity: 0;
+        transform: scale(2.2);
+        transition: opacity 0.4s ease, transform 0.45s ease;
+      }
+      @keyframes lockPulse {
+        from { transform: scale(1.15); }
+        to   { transform: scale(1.42); }
+      }
+
+      /* Subtle glint cross accentuating the keyhole during shaking */
+      .lock-cross {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 240%;
+        height: 3.5px;
+        transform: translate(-50%, -50%) scaleX(0);
+        background: linear-gradient(90deg, transparent, var(--tier-light), #ffffff, var(--tier-light), transparent);
+        box-shadow: 0 0 14px var(--tier-main);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s ease, transform 0.28s ease;
+      }
+      .lock-cross.vert {
+        width: 3.5px;
+        height: 210%;
+        transform: translate(-50%, -50%) scaleY(0);
+        background: linear-gradient(180deg, transparent, var(--tier-light), #ffffff, var(--tier-light), transparent);
+      }
+      .chest-wrap[data-state="shaking"] .lock-cross {
+        opacity: calc(var(--leak, 0) * 0.72);
+        transform: translate(-50%, -50%) scaleX(1);
+      }
+      .chest-wrap[data-state="shaking"] .lock-cross.vert {
+        opacity: calc(var(--leak, 0) * 0.72);
+        transform: translate(-50%, -50%) scaleY(1);
+      }
+
+      /* ================= BOTTOM CONTROLS ================= */
+      .hud-bottom {
+        position: fixed;
+        bottom: clamp(16px, 3vh, 32px);
+        left: 0;
+        right: 0;
+        z-index: 50;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: clamp(10px, 1.5vh, 14px);
+        pointer-events: none;
+        padding: 0 16px;
+      }
+
+      /* Gufeng crimson-and-gold action button */
+      .action-btn {
+        pointer-events: auto;
+        touch-action: none;
+        -webkit-tap-highlight-color: transparent;
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        height: clamp(46px, 6.2vh, 54px);
+        min-width: clamp(210px, 22vw, 250px);
+        padding: 0 34px;
+        border: 0;
+        background: transparent;
+        cursor: pointer;
+        font-family: 'Sans', system-ui, sans-serif;
+        font-size: clamp(13px, 1.05vw, 14.5px);
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        color: #fff3cf;
+        text-shadow: 0 2px 6px rgba(30, 5, 0, 0.78);
+        filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.6)) drop-shadow(0 0 18px rgba(217, 69, 43, 0.3));
+        transition: transform 0.14s ease, filter 0.2s ease, opacity 0.25s ease;
+      }
+      .action-btn:hover:not(:disabled) {
+        filter: drop-shadow(0 12px 26px rgba(0, 0, 0, 0.65)) drop-shadow(0 0 26px rgba(233, 194, 122, 0.45)) brightness(1.08);
+      }
+      .action-btn:active:not(:disabled),
+      .action-btn.is-holding {
+        transform: scale(0.96);
+        filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.6)) drop-shadow(0 0 28px rgba(255, 224, 130, 0.65)) brightness(1.14);
+      }
+      .action-btn:disabled {
+        opacity: 0.48;
+        cursor: default;
+      }
+      .action-btn svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+      .action-btn span {
+        position: relative;
+        z-index: 1;
+        white-space: nowrap;
+      }
+
+      /* Tier selector pills (T1 - T4) */
+      .tier-bar {
+        pointer-events: auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px;
+        border-radius: 999px;
+        background: rgba(5, 22, 20, 0.45);
+        border: 1px solid rgba(233, 194, 122, 0.16);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+      }
+      .tier-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 6px 14px;
+        border-radius: 999px;
+        border: 1px solid transparent;
+        background: transparent;
+        color: rgba(251, 239, 210, 0.6);
+        font-family: 'Display', 'Sans', sans-serif;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        cursor: pointer;
+        transition: all 0.2s ease;
+      }
+      .tier-pill:hover {
+        color: #fff6dc;
+        background: rgba(255, 255, 255, 0.06);
+      }
+      .tier-pill .dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--pill-color);
+        box-shadow: 0 0 8px var(--pill-color);
+        opacity: 0.72;
+        transition: opacity 0.2s ease, transform 0.2s ease;
+      }
+      .tier-pill.is-active {
+        color: #fffaf0;
+        background: rgba(var(--pill-rgb), 0.18);
+        border-color: rgba(var(--pill-rgb), 0.68);
+        box-shadow: 0 0 14px rgba(var(--pill-rgb), 0.34), inset 0 0 10px rgba(var(--pill-rgb), 0.15);
+      }
+      .tier-pill.is-active .dot {
+        opacity: 1;
+        transform: scale(1.2);
+      }
+
+      /* Tiny hint under idle */
+      .hint-text {
+        font-size: 11px;
+        letter-spacing: 0.12em;
+        color: rgba(251, 239, 210, 0.52);
+        text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8);
+        height: 16px;
+        transition: opacity 0.25s ease;
+      }
+      .hint-text.is-hidden { opacity: 0; }
+
+      /* Mobile refinements */
+      @media (max-width: 640px) {
+        .chest-wrap {
+          width: clamp(250px, 78vw, 340px);
+        }
+        .tier-pill {
+          padding: 6px 11px;
+          font-size: 11px;
+          gap: 5px;
+        }
+        .hud-header {
+          padding: 0 48px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="scene" id="scene">
+      <!-- Procedural nocturnal jade lake background -->
+      <canvas id="bgCanvas" aria-hidden="true"></canvas>
+      <div class="vignette" aria-hidden="true"></div>
+
+      <!-- Back koi layer (depth z < 0, occluded behind chest) -->
+      <canvas id="koiBack" aria-hidden="true"></canvas>
+
+      <!-- Top Header -->
+      <header class="hud-header">
+        <div class="eyebrow">Thịnh Yến Hợp Bích</div>
+        <h1 class="stage-title" id="stageTitle">Song Ngư Hợp Bích</h1>
+        <p class="stage-sub" id="stageSub">T3 · Hiếm</p>
+      </header>
+
+      <!-- Center Chest Stage (z-index: 20) -->
+      <main class="chest-stage">
+        <div
+          class="chest-wrap"
+          id="chestWrap"
+          data-state="idle"
+          role="button"
+          tabindex="0"
+          aria-label="Nhấn giữ rương để tích tụ năng lượng và thả để mở"
+        >
+          <div class="chest-aura" aria-hidden="true"></div>
+
+          <!-- Water ripples -->
+          <div class="water-ripples" aria-hidden="true">
+            <div class="ripple-ring"></div>
+            <div class="ripple-ring"></div>
+            <div class="ripple-ring"></div>
+          </div>
+
+          <div class="chest-shadow" aria-hidden="true"></div>
+
+          <div class="chest-bob" id="chestBob">
+            <!-- LAYER 2: Real 3D Open Chest (full render, sits BEHIND god-rays & rising crystal) -->
+            <img
+              src="./landing/img/gacha/chest-tft-open.png"
+              alt=""
+              draggable="false"
+              class="chest-layer chest-3d-img chest-3d-open-back"
+              aria-hidden="true"
+            />
+
+            <!-- LAYER 3: Dynamic tier-tinted magic glow inside open hollow cavity -->
+            <div class="chest-mouth-glow" aria-hidden="true"></div>
+
+            <!-- LAYER 4: Upward volumetric god rays (inside open chest mouth) -->
+            <div class="god-rays" aria-hidden="true"></div>
+
+            <!-- LAYER 5: Floating Faceted Tier Crystal + Golden Lotus Wings -->
+            <div class="reveal-crystal" aria-hidden="true">
+              <div class="reveal-crystal-inner">
+                <svg viewBox="0 0 220 220" width="100%" height="100%">
+                  <defs>
+                    <linearGradient id="crysLeft" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" id="cL1" stop-color="#f7dfff" />
+                      <stop offset="100%" id="cL2" stop-color="#9333ea" />
+                    </linearGradient>
+                    <linearGradient id="crysCenter" x1="20%" y1="0%" x2="80%" y2="100%">
+                      <stop offset="0%" stop-color="#ffffff" />
+                      <stop offset="45%" id="cC1" stop-color="#d8b4fe" />
+                      <stop offset="100%" id="cC2" stop-color="#7e22ce" />
+                    </linearGradient>
+                    <linearGradient id="crysRight" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" id="cR1" stop-color="#a855f7" />
+                      <stop offset="100%" id="cR2" stop-color="#4c1d95" />
+                    </linearGradient>
+                    <linearGradient id="crysBotLeft" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" id="cBL1" stop-color="#a855f7" />
+                      <stop offset="100%" id="cBL2" stop-color="#3b0764" />
+                    </linearGradient>
+                    <linearGradient id="crysBotRight" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" id="cBR1" stop-color="#7e22ce" />
+                      <stop offset="100%" id="cBR2" stop-color="#2e1065" />
+                    </linearGradient>
+                    <linearGradient id="lotusWingGrad" x1="0%" y1="100%" x2="0%" y2="0%">
+                      <stop offset="0%" stop-color="#b9751b" />
+                      <stop offset="55%" stop-color="#f5c95e" />
+                      <stop offset="100%" stop-color="#fff4c4" />
+                    </linearGradient>
+                  </defs>
+
+                  <!-- Soft halo circle behind crystal -->
+                  <circle cx="110" cy="108" r="68" id="crysHalo" fill="#c084fc" opacity="0.28" />
+
+                  <!-- Golden lotus petal cradle wings -->
+                  <g fill="url(#lotusWingGrad)" stroke="#5c3305" stroke-width="1.6" stroke-linejoin="round">
+                    <path d="M110 156 C86 150 56 130 40 94 C60 112 80 124 96 140 Z" />
+                    <path d="M110 156 C82 158 46 152 24 128 C52 132 76 138 98 148 Z" />
+                    <path d="M110 158 C92 162 64 166 42 158 C66 152 86 150 102 152 Z" opacity="0.9" />
+                    <path d="M110 156 C134 150 164 130 180 94 C160 112 140 124 124 140 Z" />
+                    <path d="M110 156 C138 158 174 152 196 128 C168 132 144 138 122 148 Z" />
+                    <path d="M110 158 C128 162 156 166 178 158 C154 152 134 150 118 152 Z" opacity="0.9" />
+                  </g>
+
+                  <!-- Faceted diamond crystal -->
+                  <g stroke="#ffffff" stroke-opacity="0.55" stroke-width="1.2" stroke-linejoin="round">
+                    <polygon points="110,20 76,86 58,92" fill="url(#crysLeft)" />
+                    <polygon points="110,20 144,86 76,86" fill="url(#crysCenter)" />
+                    <polygon points="110,20 162,92 144,86" fill="url(#crysRight)" />
+                    <polygon points="58,92 76,86 110,164" fill="url(#crysBotLeft)" />
+                    <polygon points="76,86 144,86 110,164" fill="url(#crysLeft)" opacity="0.92" />
+                    <polygon points="144,86 162,92 110,164" fill="url(#crysBotRight)" />
+                  </g>
+                  <!-- Specular glint lines -->
+                  <line x1="110" y1="22" x2="77" y2="86" stroke="#ffffff" stroke-width="2" stroke-opacity="0.85" />
+                  <polygon points="110,20 96,74 112,86 122,52" fill="#ffffff" opacity="0.34" />
+                  <!-- Tiny 4-point star sparkle -->
+                  <path d="M148 48 L151 56 L159 59 L151 62 L148 70 L145 62 L137 59 L145 56 Z" fill="#ffffff" opacity="0.95" />
+                </svg>
+              </div>
+            </div>
+
+            <!-- LAYER 6: Clipped Front Wall of Open 3D Chest (occludes bottom tip of crystal & rays) -->
+            <img
+              src="./landing/img/gacha/chest-tft-open.png"
+              alt=""
+              draggable="false"
+              class="chest-layer chest-3d-img chest-3d-open-front"
+              aria-hidden="true"
+            />
+
+            <!-- LAYER 7: Real 3D Closed Chest (idle, charging, converging, shaking) -->
+            <img
+              src="./landing/img/gacha/chest-tft-closed.png"
+              alt="Rương báu Thịnh Yến"
+              draggable="false"
+              class="chest-layer chest-3d-img chest-3d-closed"
+            />
+
+            <!-- LAYER 8: Glowing seam & upper-hole contour SVG overlay -->
+            <svg class="chest-layer seam-crack-svg" viewBox="0 0 100 100" aria-hidden="true">
+              <!-- Soft tier glow filling keyhole & dark upper shoulder holes -->
+              <path class="hole-glow" d="M 44 66 L 46.8 57.5 L 53.2 57.5 L 56 66 L 50 69 Z" />
+              <path class="hole-glow" d="M 14.2 54.5 L 18.6 43.2 L 22.2 44.5 L 18.2 55.2 Z" />
+              <path class="hole-glow" d="M 85.8 54.5 L 81.4 43.2 L 77.8 44.5 L 81.8 55.2 Z" />
+              <!-- Outer tier glow strokes -->
+              <path class="crack-outer" d="M 15.5 61.5 L 22 62.5 L 37.5 63 L 41.5 69.5 L 50 67.2 L 58.5 69.5 L 62.5 63 L 78 62.5 L 84.5 61.5" />
+              <path class="crack-outer" d="M 44 66 L 46.8 57.5 L 53.2 57.5 L 56 66 L 50 69 Z" />
+              <path class="crack-outer" d="M 14.6 54.2 L 18.6 43.5 L 21.8 44.8" />
+              <path class="crack-outer" d="M 85.4 54.2 L 81.4 43.5 L 78.2 44.8" />
+              <path class="crack-outer" d="M 38.5 46 L 44.2 43.8 L 55.8 43.8 L 61.5 46" />
+              <!-- White-hot inner seam core -->
+              <path class="crack-core" d="M 15.5 61.5 L 22 62.5 L 37.5 63 L 41.5 69.5 L 50 67.2 L 58.5 69.5 L 62.5 63 L 78 62.5 L 84.5 61.5" />
+              <path class="crack-core" d="M 44 66 L 46.8 57.5 L 53.2 57.5 L 56 66 L 50 69 Z" />
+              <path class="crack-core" d="M 14.6 54.2 L 18.6 43.5 L 21.8 44.8" />
+              <path class="crack-core" d="M 85.4 54.2 L 81.4 43.5 L 78.2 44.8" />
+              <path class="crack-core" d="M 38.5 46 L 44.2 43.8 L 55.8 43.8 L 61.5 46" />
+            </svg>
+
+            <!-- LAYER 9: Sapphire Keyhole Anchor & Flare (clean keyhole, no lotus emblem) -->
+            <div class="lock-anchor" id="lockAnchor" aria-hidden="true">
+              <div class="lock-flare"></div>
+              <div class="lock-cross"></div>
+              <div class="lock-cross vert"></div>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <!-- Front koi layer (depth z >= 0, vortex sparks, upward leak beams, shockwave, sparkles) -->
+      <canvas id="koiFront" aria-hidden="true"></canvas>
+
+      <!-- Screen burst flash -->
+      <div class="screen-flash" id="screenFlash" aria-hidden="true"></div>
+
+      <!-- Bottom Controls -->
+      <footer class="hud-bottom">
+        <!-- Gufeng Crimson & Gold Hold Button -->
+        <button type="button" class="action-btn" id="actionBtn">
+          <svg viewBox="0 0 280 58" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="btnCrimsonGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#b52d20" />
+                <stop offset="52%" stop-color="#871a12" />
+                <stop offset="100%" stop-color="#600e09" />
+              </linearGradient>
+              <linearGradient id="btnGoldGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#f7d887" />
+                <stop offset="52%" stop-color="#d6a042" />
+                <stop offset="100%" stop-color="#ad7420" />
+              </linearGradient>
+            </defs>
+            <path
+              id="actionBtnBg"
+              d="M15 3 H265 A10 10 0 0 0 275 13 L278 29 L275 45 A10 10 0 0 0 265 55 H15 A10 10 0 0 0 5 45 L2 29 L5 13 A10 10 0 0 0 15 3 Z"
+              fill="url(#btnCrimsonGrad)"
+              stroke="#e9c27a"
+              stroke-width="2.4"
+            />
+            <path
+              d="M17 8 H263 A6 6 0 0 0 269 14 L272 29 L269 44 A6 6 0 0 0 263 50 H17 A6 6 0 0 0 11 44 L8 29 L11 14 A6 6 0 0 0 17 8 Z"
+              fill="none"
+              stroke="#f9dfa0"
+              stroke-opacity="0.46"
+              stroke-width="1"
+            />
+          </svg>
+          <span id="actionBtnLabel">Nhấn giữ rương</span>
+        </button>
+
+        <!-- Tier Selector Pills T1 - T4 -->
+        <div class="tier-bar" role="group" aria-label="Chọn phẩm chất T1 đến T4">
+          <button type="button" class="tier-pill" data-tier="T1" style="--pill-color:#7dd3fc; --pill-rgb:125,211,252">
+            <span class="dot"></span><span>T1</span>
+          </button>
+          <button type="button" class="tier-pill" data-tier="T2" style="--pill-color:#6ee7b7; --pill-rgb:110,231,183">
+            <span class="dot"></span><span>T2</span>
+          </button>
+          <button type="button" class="tier-pill is-active" data-tier="T3" style="--pill-color:#c084fc; --pill-rgb:192,132,252">
+            <span class="dot"></span><span>T3</span>
+          </button>
+          <button type="button" class="tier-pill" data-tier="T4" style="--pill-color:#ffe29b; --pill-rgb:255,226,155">
+            <span class="dot"></span><span>T4</span>
+          </button>
+        </div>
+
+        <div class="hint-text" id="hintText">Giữ trên rương, nút hoặc phím Space để tụ lực · Thả để mở</div>
+      </footer>
+    </div>
+
+    <script>
+      (() => {
+        'use strict';
+
+        // ================= TIER PALETTES (aligned with src/utils/gachaGiveaway.js) =================
+        const TIERS = {
+          T1: {
+            key: 'T1',
+            name: 'Thanh Ngọc',
+            sub: 'T1 · Thường',
+            main: '#7dd3fc',
+            deep: '#38bdf8',
+            light: '#e0f2fe',
+            rgb: '125, 211, 252',
+            crystal: {
+              l1: '#e0f2fe', l2: '#0284c7',
+              c1: '#bae6fd', c2: '#0369a1',
+              r1: '#38bdf8', r2: '#0c4a6e',
+              bl1: '#38bdf8', bl2: '#082f49',
+              br1: '#0284c7', br2: '#062134',
+            },
+          },
+          T2: {
+            key: 'T2',
+            name: 'Bích Ngọc',
+            sub: 'T2 · Khá',
+            main: '#6ee7b7',
+            deep: '#34d399',
+            light: '#d1fae5',
+            rgb: '110, 231, 183',
+            crystal: {
+              l1: '#d1fae5', l2: '#059669',
+              c1: '#a7f3d0', c2: '#047857',
+              r1: '#34d399', r2: '#064e3b',
+              bl1: '#10b981', bl2: '#022c22',
+              br1: '#059669', br2: '#011e18',
+            },
+          },
+          T3: {
+            key: 'T3',
+            name: 'Tử Ngọc',
+            sub: 'T3 · Hiếm',
+            main: '#c084fc',
+            deep: '#a855f7',
+            light: '#f5d0fe',
+            rgb: '192, 132, 252',
+            crystal: {
+              l1: '#f7dfff', l2: '#9333ea',
+              c1: '#d8b4fe', c2: '#7e22ce',
+              r1: '#a855f7', r2: '#4c1d95',
+              bl1: '#a855f7', bl2: '#3b0764',
+              br1: '#7e22ce', br2: '#2e1065',
+            },
+          },
+          T4: {
+            key: 'T4',
+            name: 'Hoàng Kim',
+            sub: 'T4 · Cực Hiếm',
+            main: '#ffe29b',
+            deep: '#ffd24d',
+            light: '#fff6cc',
+            rgb: '255, 226, 155',
+            crystal: {
+              l1: '#fffbe0', l2: '#d97706',
+              c1: '#fde68a', c2: '#b45309',
+              r1: '#f59e0b', r2: '#78350f',
+              bl1: '#fbbf24', bl2: '#451a03',
+              br1: '#d97706', br2: '#2e1002',
+            },
+          },
+        };
+
+        // ================= DOM REFS =================
+        const root = document.documentElement;
+        const bgCanvas = document.getElementById('bgCanvas');
+        const koiBack = document.getElementById('koiBack');
+        const koiFront = document.getElementById('koiFront');
+        const bgCtx = bgCanvas.getContext('2d');
+        const backCtx = koiBack.getContext('2d');
+        const frontCtx = koiFront.getContext('2d');
+
+        const chestWrap = document.getElementById('chestWrap');
+        const chestBob = document.getElementById('chestBob');
+        const lockAnchor = document.getElementById('lockAnchor');
+        const stageTitle = document.getElementById('stageTitle');
+        const stageSub = document.getElementById('stageSub');
+        const actionBtn = document.getElementById('actionBtn');
+        const actionBtnLabel = document.getElementById('actionBtnLabel');
+        const screenFlash = document.getElementById('screenFlash');
+        const hintText = document.getElementById('hintText');
+        const tierPills = Array.from(document.querySelectorAll('.tier-pill'));
+
+        // ================= STATE =================
+        let currentTier = 'T3';
+        let phase = 'idle'; // 'idle' | 'charging' | 'converging' | 'shaking' | 'opened'
+        let charge = 0; // 0..1
+        let phaseTime = 0;
+        let holdingPointerId = null;
+        let holdingSource = null; // 'pointer' | 'key'
+        let lastTitleText = 'Song Ngư Hợp Bích';
+        let lastSpawnedCount = 2;
+
+        let W = window.innerWidth;
+        let H = window.innerHeight;
+        let DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+        // Chest geometry cache (updated on resize / frame)
+        const anchor = { cx: W * 0.5, cy: H * 0.5, cw: 300, ch: 258, lx: W * 0.5, ly: H * 0.5 };
+
+        function updateAnchors() {
+          const rect = chestWrap.getBoundingClientRect();
+          // Visual chest body spans ~35%..93% vertically inside the 1:1 aligned PNG canvas
+          anchor.cx = rect.left + rect.width * 0.5;
+          anchor.cy = rect.top + rect.height * 0.64;
+          anchor.cw = Math.max(180, rect.width * 0.78);
+          anchor.ch = Math.max(150, rect.height * 0.58);
+          const lRect = lockAnchor.getBoundingClientRect();
+          anchor.lx = lRect.left + lRect.width * 0.5;
+          anchor.ly = lRect.top + lRect.height * 0.5;
+        }
+
+        function resizeAll() {
+          W = window.innerWidth;
+          H = window.innerHeight;
+          DPR = Math.min(window.devicePixelRatio || 1, 2);
+          [bgCanvas, koiBack, koiFront].forEach((c) => {
+            c.width = Math.round(W * DPR);
+            c.height = Math.round(H * DPR);
+          });
+          bgCtx.setTransform(DPR, 0, 0, DPR, 0, 0);
+          backCtx.setTransform(DPR, 0, 0, DPR, 0, 0);
+          frontCtx.setTransform(DPR, 0, 0, DPR, 0, 0);
+          buildBackgroundCache();
+          updateAnchors();
+        }
+
+        // ================= TIER APPLICATION =================
+        function applyTier(tierKey) {
+          currentTier = TIERS[tierKey] ? tierKey : 'T3';
+          const t = TIERS[currentTier];
+          root.style.setProperty('--tier-main', t.main);
+          root.style.setProperty('--tier-deep', t.deep);
+          root.style.setProperty('--tier-light', t.light);
+          root.style.setProperty('--tier-rgb', t.rgb);
+
+          // Update SVG crystal & cavity gradients
+          const c = t.crystal;
+          document.getElementById('cL1').setAttribute('stop-color', c.l1);
+          document.getElementById('cL2').setAttribute('stop-color', c.l2);
+          document.getElementById('cC1').setAttribute('stop-color', c.c1);
+          document.getElementById('cC2').setAttribute('stop-color', c.c2);
+          document.getElementById('cR1').setAttribute('stop-color', c.r1);
+          document.getElementById('cR2').setAttribute('stop-color', c.r2);
+          document.getElementById('cBL1').setAttribute('stop-color', c.bl1);
+          document.getElementById('cBL2').setAttribute('stop-color', c.bl2);
+          document.getElementById('cBR1').setAttribute('stop-color', c.br1);
+          document.getElementById('cBR2').setAttribute('stop-color', c.br2);
+          document.getElementById('crysHalo').setAttribute('fill', t.main);
+
+          tierPills.forEach((p) => {
+            p.classList.toggle('is-active', p.dataset.tier === currentTier);
+          });
+
+          if (phase === 'opened') {
+            setTitle(`${t.name} · ${t.key}`, true);
+            stageSub.textContent = t.sub;
+            stageSub.classList.add('is-visible');
+          }
+        }
+
+        function setTitle(text, isTier = false) {
+          if (text !== lastTitleText) {
+            lastTitleText = text;
+            stageTitle.textContent = text;
+            stageTitle.classList.remove('is-pulse');
+            void stageTitle.offsetWidth;
+            stageTitle.classList.add('is-pulse');
+          }
+          stageTitle.classList.toggle('is-tier', isTier);
+        }
+
+        // ================= BACKGROUND: NOCTURNAL JADE MOUNTAIN LAKE =================
+        const bgCache = document.createElement('canvas');
+        const bgCacheCtx = bgCache.getContext('2d');
+        const fireflies = Array.from({ length: 34 }, () => ({
+          x: Math.random(),
+          y: 0.12 + Math.random() * 0.78,
+          r: 0.9 + Math.random() * 2.1,
+          speed: 0.006 + Math.random() * 0.014,
+          drift: Math.random() * Math.PI * 2,
+          phase: Math.random() * Math.PI * 2,
+        }));
+
+        function drawMountainRange(ctx, w, h, baseY, peakList, fillStyle) {
+          ctx.beginPath();
+          ctx.moveTo(0, h);
+          ctx.lineTo(0, baseY - peakList[0][1] * h);
+          for (let i = 1; i < peakList.length; i++) {
+            const [px, py] = peakList[i];
+            const [prevX, prevY] = peakList[i - 1];
+            const cx = ((prevX + px) * 0.5) * w;
+            const cy = baseY - (prevY + py) * 0.5 * h;
+            ctx.quadraticCurveTo(prevX * w, baseY - prevY * h, cx, cy);
+          }
+          const last = peakList[peakList.length - 1];
+          ctx.lineTo(w, baseY - last[1] * h);
+          ctx.lineTo(w, h);
+          ctx.closePath();
+          ctx.fillStyle = fillStyle;
+          ctx.fill();
+        }
+
+        function drawLotusFlower(ctx, cx, cy, scale, angle = 0) {
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(angle);
+          ctx.scale(scale, scale);
+
+          // Soft ivory halo
+          const hg = ctx.createRadialGradient(0, -4, 4, 0, -4, 54);
+          hg.addColorStop(0, 'rgba(255, 240, 198, 0.34)');
+          hg.addColorStop(1, 'rgba(255, 240, 198, 0)');
+          ctx.fillStyle = hg;
+          ctx.beginPath();
+          ctx.arc(0, -4, 54, 0, Math.PI * 2);
+          ctx.fill();
+
+          const drawPetal = (deg, len, wid, c1, c2) => {
+            ctx.save();
+            ctx.rotate((deg * Math.PI) / 180);
+            const g = ctx.createLinearGradient(0, 0, 0, -len);
+            g.addColorStop(0, c1);
+            g.addColorStop(1, c2);
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.bezierCurveTo(-wid, -len * 0.35, -wid * 0.72, -len * 0.82, 0, -len);
+            ctx.bezierCurveTo(wid * 0.72, -len * 0.82, wid, -len * 0.35, 0, 0);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+          };
+
+          // Back outer petals
+          [-72, -46, -20, 20, 46, 72].forEach((a) => drawPetal(a, 34, 11, '#a99778', '#f8ebd0'));
+          // Mid petals
+          [-54, -28, 0, 28, 54].forEach((a) => drawPetal(a, 30, 10, '#d8c29a', '#fff8e8'));
+          // Front inner petals
+          [-26, 0, 26].forEach((a) => drawPetal(a, 22, 8, '#f0d8a8', '#ffffff'));
+
+          // Warm golden center
+          const cg = ctx.createRadialGradient(0, -4, 1, 0, -4, 10);
+          cg.addColorStop(0, '#fff4b0');
+          cg.addColorStop(1, '#d99a26');
+          ctx.fillStyle = cg;
+          ctx.beginPath();
+          ctx.ellipse(0, -4, 9, 5, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.restore();
+        }
+
+        function drawLilyPad(ctx, cx, cy, rx, ry, rot = 0) {
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(rot);
+          const g = ctx.createRadialGradient(-rx * 0.2, -ry * 0.2, 2, 0, 0, rx);
+          g.addColorStop(0, '#275c50');
+          g.addColorStop(0.68, '#133830');
+          g.addColorStop(1, '#0a201c');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.ellipse(0, 0, rx, ry, 0, 0.22, Math.PI * 2 - 0.22);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(130, 198, 172, 0.22)';
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        function buildBackgroundCache() {
+          bgCache.width = Math.round(W * DPR);
+          bgCache.height = Math.round(H * DPR);
+          const ctx = bgCacheCtx;
+          ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+          const horizonY = H * 0.62;
+
+          // Sky gradient
+          const sky = ctx.createLinearGradient(0, 0, 0, horizonY);
+          sky.addColorStop(0, '#041413');
+          sky.addColorStop(0.45, '#0b2b27');
+          sky.addColorStop(0.82, '#13403b');
+          sky.addColorStop(1, '#1c534c');
+          ctx.fillStyle = sky;
+          ctx.fillRect(0, 0, W, H);
+
+          // Soft pale moonlit haze behind center
+          const haze = ctx.createRadialGradient(W * 0.5, H * 0.34, 10, W * 0.5, H * 0.34, Math.max(W, H) * 0.44);
+          haze.addColorStop(0, 'rgba(165, 224, 210, 0.14)');
+          haze.addColorStop(0.55, 'rgba(72, 145, 134, 0.06)');
+          haze.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = haze;
+          ctx.fillRect(0, 0, W, horizonY + 80);
+
+          // Faint stars
+          for (let i = 0; i < 65; i++) {
+            const sx = ((i * 197.3) % 1000) / 1000 * W;
+            const sy = ((i * 89.7) % 1000) / 1000 * (horizonY * 0.62);
+            const sr = 0.5 + (i % 3) * 0.42;
+            ctx.fillStyle = `rgba(255, 248, 224, ${0.14 + (i % 5) * 0.08})`;
+            ctx.beginPath();
+            ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Distant misty mountain range
+          const m1 = ctx.createLinearGradient(0, horizonY * 0.32, 0, horizonY);
+          m1.addColorStop(0, '#0f3632');
+          m1.addColorStop(1, '#16453f');
+          drawMountainRange(ctx, W, H, horizonY, [
+            [0.0, 0.28], [0.09, 0.36], [0.19, 0.22], [0.3, 0.34], [0.42, 0.14],
+            [0.54, 0.25], [0.66, 0.18], [0.76, 0.33], [0.88, 0.24], [1.0, 0.42],
+          ], m1);
+
+          // Mid mist band
+          const mist1 = ctx.createLinearGradient(0, horizonY - 90, 0, horizonY + 20);
+          mist1.addColorStop(0, 'rgba(130, 198, 184, 0)');
+          mist1.addColorStop(0.6, 'rgba(120, 190, 176, 0.16)');
+          mist1.addColorStop(1, 'rgba(130, 198, 184, 0)');
+          ctx.fillStyle = mist1;
+          ctx.fillRect(0, horizonY - 90, W, 110);
+
+          // Closer dark-jade mountain silhouettes framing left & right
+          const m2 = ctx.createLinearGradient(0, horizonY * 0.2, 0, horizonY + 25);
+          m2.addColorStop(0, '#061c1a');
+          m2.addColorStop(1, '#0c2e2a');
+          drawMountainRange(ctx, W, H, horizonY + 12, [
+            [0.0, 0.48], [0.07, 0.44], [0.15, 0.28], [0.24, 0.18], [0.31, 0.08],
+            [0.44, 0.03], [0.58, 0.05], [0.68, 0.14], [0.74, 0.21], [0.805, 0.21],
+            [0.855, 0.16], [0.92, 0.26], [1.0, 0.46],
+          ], m2);
+
+          // Subtle low valley mist draping over mountain base
+          const mist2 = ctx.createLinearGradient(0, horizonY - 46, 0, horizonY + 18);
+          mist2.addColorStop(0, 'rgba(130, 200, 186, 0)');
+          mist2.addColorStop(0.55, 'rgba(110, 184, 170, 0.13)');
+          mist2.addColorStop(1, 'rgba(110, 184, 170, 0)');
+          ctx.fillStyle = mist2;
+          ctx.fillRect(0, horizonY - 46, W, 64);
+
+          // Illuminated distant pavilion seated firmly on right cliff ledge
+          const pavX = W * 0.778;
+          const pavY = horizonY - H * 0.205;
+          const ps = Math.min(1.02, Math.max(0.58, W / 1380));
+          ctx.save();
+          ctx.translate(pavX, pavY);
+          ctx.scale(ps, ps);
+          // Dark rock cliff extending solidly down into the lake waterline
+          const cliffBottom = (horizonY + 16 - pavY) / ps;
+          ctx.fillStyle = '#071d1a';
+          ctx.beginPath();
+          ctx.moveTo(-64, 14);
+          ctx.lineTo(66, 14);
+          ctx.lineTo(94, Math.min(cliffBottom, 68));
+          ctx.lineTo(132, cliffBottom);
+          ctx.lineTo(-148, cliffBottom);
+          ctx.lineTo(-102, Math.min(cliffBottom, 70));
+          ctx.closePath();
+          ctx.fill();
+          // Tiny pine silhouettes flanking pavilion
+          const drawPine = (px, py, sc) => {
+            ctx.fillStyle = '#051614';
+            ctx.fillRect(px - 2 * sc, py, 4 * sc, 16 * sc);
+            for (let tier = 0; tier < 3; tier++) {
+              ctx.beginPath();
+              ctx.moveTo(px, py - (26 - tier * 7) * sc);
+              ctx.lineTo(px - (11 + tier * 3) * sc, py - (10 - tier * 7) * sc);
+              ctx.lineTo(px + (11 + tier * 3) * sc, py - (10 - tier * 7) * sc);
+              ctx.closePath();
+              ctx.fill();
+            }
+          };
+          drawPine(-48, 4, 0.95);
+          drawPine(50, 6, 0.82);
+          // Warm ambient glow tightly hugging pavilion windows
+          const pg = ctx.createRadialGradient(0, -14, 4, 0, -14, 62);
+          pg.addColorStop(0, 'rgba(255, 200, 108, 0.34)');
+          pg.addColorStop(0.5, 'rgba(255, 174, 78, 0.1)');
+          pg.addColorStop(1, 'rgba(255, 174, 78, 0)');
+          ctx.fillStyle = pg;
+          ctx.beginPath();
+          ctx.arc(0, -14, 62, 0, Math.PI * 2);
+          ctx.fill();
+          // Grounded wooden platform
+          ctx.fillStyle = '#09221e';
+          ctx.fillRect(-38, 8, 76, 10);
+          ctx.fillStyle = '#123630';
+          ctx.fillRect(-40, 10, 80, 3);
+          // Pillars & warm lit lattice windows
+          ctx.fillStyle = '#071b18';
+          ctx.fillRect(-26, -12, 52, 22);
+          ctx.fillStyle = '#ffda7d';
+          ctx.globalAlpha = 0.88;
+          ctx.fillRect(-21, -9, 10, 16);
+          ctx.fillRect(-5, -9, 10, 16);
+          ctx.fillRect(11, -9, 10, 16);
+          ctx.fillRect(-13, -34, 9, 12);
+          ctx.fillRect(4, -34, 9, 12);
+          ctx.globalAlpha = 1;
+          // Curved two-tier pagoda roofs with gold corner hints
+          ctx.fillStyle = '#0b2823';
+          ctx.beginPath();
+          ctx.moveTo(-48, -10);
+          ctx.quadraticCurveTo(-24, -18, -10, -24);
+          ctx.lineTo(10, -24);
+          ctx.quadraticCurveTo(24, -18, 48, -10);
+          ctx.quadraticCurveTo(38, -5, 32, -6);
+          ctx.lineTo(-32, -6);
+          ctx.quadraticCurveTo(-38, -5, -48, -10);
+          ctx.closePath();
+          ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(-36, -33);
+          ctx.quadraticCurveTo(-18, -42, -5, -48);
+          ctx.lineTo(0, -56);
+          ctx.lineTo(5, -48);
+          ctx.quadraticCurveTo(18, -42, 36, -33);
+          ctx.lineTo(25, -29);
+          ctx.lineTo(-25, -29);
+          ctx.closePath();
+          ctx.fill();
+          // Faint warm lantern dots at lower eaves
+          ctx.fillStyle = '#ffd175';
+          ctx.beginPath();
+          ctx.arc(-34, -4, 2.6, 0, Math.PI * 2);
+          ctx.arc(34, -4, 2.6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          // Soft organic layered waterfall flowing down the right cliff face
+          const wfX = W * 0.858;
+          const wfTop = horizonY - H * 0.125;
+          const wfH = horizonY - wfTop + 8;
+          ctx.save();
+          // Secondary misty side ribbons
+          [-14, 0, 11].forEach((offset, idx) => {
+            const rw = (idx === 1 ? 14 : 7) * ps;
+            const wfG = ctx.createLinearGradient(0, wfTop, 0, horizonY + 10);
+            wfG.addColorStop(0, `rgba(205, 245, 236, ${idx === 1 ? 0.24 : 0.11})`);
+            wfG.addColorStop(0.55, `rgba(148, 218, 206, ${idx === 1 ? 0.14 : 0.06})`);
+            wfG.addColorStop(1, 'rgba(180, 235, 224, 0.0)');
+            ctx.fillStyle = wfG;
+            ctx.beginPath();
+            ctx.moveTo(wfX + offset * ps - rw * 0.35, wfTop + (idx * 6));
+            ctx.quadraticCurveTo(wfX + offset * ps + (idx === 0 ? -4 : 5) * ps, wfTop + wfH * 0.52, wfX + offset * ps - rw * 0.72, horizonY + 10);
+            ctx.lineTo(wfX + offset * ps + rw * 0.72, horizonY + 10);
+            ctx.quadraticCurveTo(wfX + offset * ps + (idx === 0 ? 4 : 9) * ps, wfTop + wfH * 0.52, wfX + offset * ps + rw * 0.35, wfTop + (idx * 6));
+            ctx.closePath();
+            ctx.fill();
+          });
+          // Wide soft spray mist at waterfall base
+          const wfm = ctx.createRadialGradient(wfX, horizonY + 4, 2, wfX, horizonY + 4, 62 * ps);
+          wfm.addColorStop(0, 'rgba(200, 242, 232, 0.22)');
+          wfm.addColorStop(0.55, 'rgba(140, 208, 198, 0.08)');
+          wfm.addColorStop(1, 'rgba(140, 208, 198, 0)');
+          ctx.fillStyle = wfm;
+          ctx.beginPath();
+          ctx.ellipse(wfX, horizonY + 4, 68 * ps, 22 * ps, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          // Dark emerald lake water
+          const water = ctx.createLinearGradient(0, horizonY, 0, H);
+          water.addColorStop(0, '#0f3834');
+          water.addColorStop(0.28, '#0a2925');
+          water.addColorStop(0.75, '#051a18');
+          water.addColorStop(1, '#020e0d');
+          ctx.fillStyle = water;
+          ctx.fillRect(0, horizonY, W, H - horizonY);
+
+          // Soft horizon sheen
+          const sheen = ctx.createLinearGradient(0, horizonY - 2, 0, horizonY + 55);
+          sheen.addColorStop(0, 'rgba(182, 234, 220, 0.18)');
+          sheen.addColorStop(1, 'rgba(182, 234, 220, 0)');
+          ctx.fillStyle = sheen;
+          ctx.fillRect(0, horizonY - 2, W, 57);
+
+          // Subtle pavilion reflection shimmer
+          const refl = ctx.createRadialGradient(pavX, horizonY + 60, 8, pavX, horizonY + 60, 95 * ps);
+          refl.addColorStop(0, 'rgba(255, 200, 110, 0.18)');
+          refl.addColorStop(1, 'rgba(255, 200, 110, 0)');
+          ctx.fillStyle = refl;
+          ctx.fillRect(pavX - 110, horizonY, 220, 160);
+
+          // Foreground lily pads & ivory lotus flowers (left & right lower corners)
+          const fs = Math.min(1.18, Math.max(0.68, W / 1280));
+          drawLilyPad(ctx, W * 0.08, H * 0.89, 86 * fs, 26 * fs, 0.06);
+          drawLilyPad(ctx, W * 0.17, H * 0.94, 62 * fs, 18 * fs, -0.05);
+          drawLilyPad(ctx, W * 0.03, H * 0.96, 68 * fs, 21 * fs, 0.1);
+          drawLotusFlower(ctx, W * 0.11, H * 0.865, 1.05 * fs, -0.08);
+          drawLotusFlower(ctx, W * 0.21, H * 0.945, 0.62 * fs, 0.12);
+
+          drawLilyPad(ctx, W * 0.91, H * 0.9, 88 * fs, 27 * fs, -0.08);
+          drawLilyPad(ctx, W * 0.82, H * 0.95, 58 * fs, 17 * fs, 0.06);
+          drawLilyPad(ctx, W * 0.97, H * 0.97, 66 * fs, 20 * fs, -0.1);
+          drawLotusFlower(ctx, W * 0.885, H * 0.875, 1.02 * fs, 0.07);
+          drawLotusFlower(ctx, W * 0.785, H * 0.95, 0.58 * fs, -0.1);
+        }
+
+        function drawLantern(ctx, x, y, scale, t, swayOffset) {
+          const sway = Math.sin(t * 0.85 + swayOffset) * 0.045;
+          ctx.save();
+          ctx.translate(x, 0);
+          ctx.rotate(sway);
+          ctx.scale(scale, scale);
+
+          // Hanging cord
+          ctx.strokeStyle = 'rgba(220, 170, 92, 0.55)';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(0, y / scale);
+          ctx.stroke();
+
+          ctx.translate(0, y / scale);
+          // Warm ambient glow
+          const glow = ctx.createRadialGradient(0, 22, 4, 0, 22, 82);
+          glow.addColorStop(0, 'rgba(255, 178, 86, 0.42)');
+          glow.addColorStop(0.55, 'rgba(225, 108, 42, 0.14)');
+          glow.addColorStop(1, 'rgba(225, 108, 42, 0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(0, 22, 82, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Caps
+          ctx.fillStyle = '#3d2108';
+          ctx.fillRect(-10, -2, 20, 5);
+          ctx.fillRect(-9, 41, 18, 5);
+          // Lantern body
+          const lg = ctx.createRadialGradient(0, 20, 3, 0, 20, 22);
+          lg.addColorStop(0, '#fff3bf');
+          lg.addColorStop(0.45, '#ff9a3c');
+          lg.addColorStop(1, '#a62614');
+          ctx.fillStyle = lg;
+          ctx.beginPath();
+          ctx.ellipse(0, 21, 17, 21, 0, 0, Math.PI * 2);
+          ctx.fill();
+          // Gold ribs
+          ctx.strokeStyle = 'rgba(255, 224, 150, 0.48)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.ellipse(0, 21, 8, 21, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          // Tassel
+          ctx.strokeStyle = '#d94c2e';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(0, 46);
+          ctx.lineTo(Math.sin(t * 1.4 + swayOffset) * 3, 66);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        function renderBackground(t) {
+          bgCtx.drawImage(bgCache, 0, 0, W, H);
+
+          // Gentle horizontal water shimmer lines
+          const horizonY = H * 0.62;
+          bgCtx.save();
+          bgCtx.strokeStyle = 'rgba(182, 232, 218, 0.08)';
+          bgCtx.lineWidth = 1.2;
+          for (let i = 0; i < 16; i++) {
+            const py = horizonY + 18 + i * ((H - horizonY - 24) / 16);
+            const len = 40 + ((i * 53) % 130);
+            const px = ((i * 191) % Math.max(200, W)) + Math.sin(t * 0.45 + i) * 24;
+            bgCtx.beginPath();
+            bgCtx.moveTo(px - len * 0.5, py);
+            bgCtx.lineTo(px + len * 0.5, py);
+            bgCtx.stroke();
+          }
+          bgCtx.restore();
+
+          // Soft hanging palace lanterns framing the stage
+          const ls = Math.min(1.08, Math.max(0.68, W / 1280));
+          drawLantern(bgCtx, W * 0.075, H * 0.095, ls, t, 0.2);
+          drawLantern(bgCtx, W * 0.145, H * 0.055, ls * 0.72, t, 1.9);
+          drawLantern(bgCtx, W * 0.915, H * 0.09, ls * 0.92, t, 3.1);
+
+          // Floating warm firefly motes
+          for (let i = 0; i < fireflies.length; i++) {
+            const f = fireflies[i];
+            f.y -= f.speed * 0.016;
+            if (f.y < 0.06) {
+              f.y = 0.92;
+              f.x = Math.random();
+            }
+            const fx = f.x * W + Math.sin(t * 0.8 + f.drift) * 18;
+            const fy = f.y * H;
+            const alpha = 0.18 + 0.48 * (0.5 + 0.5 * Math.sin(t * 1.9 + f.phase));
+            bgCtx.fillStyle = `rgba(255, 232, 165, ${alpha.toFixed(3)})`;
+            bgCtx.beginPath();
+            bgCtx.arc(fx, fy, f.r, 0, Math.PI * 2);
+            bgCtx.fill();
+          }
+        }
+
+        // ================= DUAL-CANVAS DEPTH-SORTED KOI SYSTEM (2 -> 12) =================
+        // Tilted diagonal plane (-25 deg) so koi sweep behind upper-right -> around left -> across front diagonally
+        const ORBIT_TILT = -0.44;
+        const MAX_KOI = 12;
+
+        // Spawn helper: index 0..11 alternating Hồng Kim (warm) and Ngọc Bích (jade)
+        function createKoi(index, isInitial) {
+          const isWarm = index % 2 === 0;
+          // Initial pair starts symmetrically on opposite sides of the diagonal orbit
+          // Additional koi (#3..#12) ALWAYS spawn behind the chest (z < 0), spread across the back arc
+          // so the entire diagonal ellipse fills gracefully instead of bunching at one point
+          const backOffsets = [-0.95, 0.05, -0.52, 0.48, -0.74, 0.26, -0.32, 0.68, -0.14, 0.85];
+          const backAngle = -Math.PI * 0.5 + (backOffsets[(index - 2) % backOffsets.length] || 0);
+          const theta = isInitial
+            ? (index === 0 ? -0.35 : Math.PI - 0.35)
+            : backAngle;
+
+          const laneJitter = isInitial ? 0 : (Math.random() - 0.5) * 0.18;
+          return {
+            id: index,
+            isWarm,
+            theta,
+            tiltOffset: laneJitter,
+            rxFactor: isInitial ? 1.1 : 0.94 + Math.random() * 0.32,
+            ryFactor: isInitial ? 0.44 : 0.34 + Math.random() * 0.22,
+            speedMult: isInitial ? 1.0 : 0.86 + Math.random() * 0.3,
+            size: isInitial ? 1.06 : 0.74 + Math.random() * 0.34,
+            swimPhase: Math.random() * Math.PI * 2,
+            // Spawn transition: emerge smoothly from behind chest
+            radiusMult: isInitial ? 1.0 : 1.48,
+            spawnAlpha: isInitial ? 1.0 : 0.0,
+            active: isInitial,
+            // Converging vortex state
+            startAngle: 0,
+            startDist: 0,
+            absorbed: false,
+            // Screen-space spine trail for flowing ribbons
+            trail: [],
+            x: 0,
+            y: 0,
+            z: -1,
+            scale: 1,
+            heading: 0,
+            alpha: 1,
+          };
+        }
+
+        const koiList = Array.from({ length: MAX_KOI }, (_, i) => createKoi(i, i < 2));
+
+        // Particle & shockwave pools
+        const sparks = [];
+        const shockwaves = [];
+
+        function emitSparks(x, y, count, color, speedMin = 40, speedMax = 210, lifeMax = 0.85, frontLayer = true, upBias = 0) {
+          for (let i = 0; i < count; i++) {
+            const ang = Math.random() * Math.PI * 2;
+            const spd = speedMin + Math.random() * (speedMax - speedMin);
+            sparks.push({
+              x, y,
+              vx: Math.cos(ang) * spd,
+              vy: Math.sin(ang) * spd - upBias,
+              r: 1.5 + Math.random() * 3.0,
+              color,
+              life: 0,
+              maxLife: 0.35 + Math.random() * (lifeMax - 0.35),
+              front: frontLayer,
+              star: Math.random() < 0.35,
+            });
+          }
+        }
+
+        function emitOpenedMotes(dt) {
+          if (Math.random() > dt * 28) return;
+          const t = TIERS[currentTier];
+          const spread = anchor.cw * 0.52;
+          const sx = anchor.cx + (Math.random() - 0.5) * spread * 1.4;
+          const sy = anchor.cy + anchor.ch * 0.06 + (Math.random() - 0.5) * 16;
+          sparks.push({
+            x: sx,
+            y: sy,
+            vx: (Math.random() - 0.5) * 42,
+            vy: -(65 + Math.random() * 145),
+            r: 1.4 + Math.random() * 2.8,
+            color: Math.random() < 0.45 ? '#ffffff' : (Math.random() < 0.5 ? t.light : t.main),
+            life: 0,
+            maxLife: 1.1 + Math.random() * 1.1,
+            front: Math.random() < 0.65,
+            star: Math.random() < 0.42,
+          });
+        }
+
+        function computeOrbitPoint(k, thetaOverride, radiusMultOverride) {
+          const theta = thetaOverride !== undefined ? thetaOverride : k.theta;
+          const rMult = radiusMultOverride !== undefined ? radiusMultOverride : k.radiusMult;
+          const rx = anchor.cw * k.rxFactor * rMult;
+          const ry = anchor.ch * k.ryFactor * rMult;
+          const z = Math.sin(theta); // -1 (far behind chest) .. +1 (front sweeping past chest)
+          const x0 = Math.cos(theta) * rx;
+          const y0 = z * ry;
+          const tilt = ORBIT_TILT + k.tiltOffset;
+          const ct = Math.cos(tilt);
+          const st = Math.sin(tilt);
+          return {
+            x: anchor.cx + x0 * ct - y0 * st,
+            y: anchor.cy + x0 * st + y0 * ct,
+            z,
+          };
+        }
+
+        function drawKoi(ctx, k) {
+          if (!k.active || k.alpha <= 0.02 || k.trail.length < 2) return;
+
+          const warm = k.isWarm;
+          const bodyPrimary = warm ? '#ff7a3c' : '#58e3d6';
+          const bodyDeep    = warm ? '#d94520' : '#1b9e96';
+          const bodyCream   = warm ? '#fff4d6' : '#eafffc';
+          const glowColor   = warm ? 'rgba(255, 148, 72, 0.72)' : 'rgba(96, 240, 224, 0.72)';
+
+          // Flowing translucent ribbon wake along smoothed spline trail
+          ctx.save();
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          for (let i = 1; i < k.trail.length - 1; i++) {
+            const p0 = k.trail[i - 1];
+            const p1 = k.trail[i];
+            const p2 = k.trail[i + 1];
+            const mx1 = (p0.x + p1.x) * 0.5;
+            const my1 = (p0.y + p1.y) * 0.5;
+            const mx2 = (p1.x + p2.x) * 0.5;
+            const my2 = (p1.y + p2.y) * 0.5;
+            const frac = 1 - i / k.trail.length;
+            ctx.strokeStyle = i < 4 ? bodyCream : glowColor;
+            ctx.lineWidth = Math.max(0.8, 12 * k.scale * frac * k.size);
+            ctx.globalAlpha = k.alpha * 0.3 * frac;
+            ctx.beginPath();
+            ctx.moveTo(mx1, my1);
+            ctx.quadraticCurveTo(p1.x, p1.y, mx2, my2);
+            ctx.stroke();
+          }
+          ctx.restore();
+
+          // Articulated koi body in local coordinates aligned to heading
+          const s = 18 * k.scale * k.size;
+          const wag = Math.sin(k.swimPhase);
+          const wag2 = Math.sin(k.swimPhase - 1.0);
+
+          ctx.save();
+          ctx.translate(k.x, k.y);
+          ctx.rotate(k.heading);
+          ctx.globalAlpha = k.alpha;
+
+          // Subtle luminous aura around each spirit koi
+          const aura = ctx.createRadialGradient(0, 0, 2, 0, 0, s * 1.9);
+          aura.addColorStop(0, glowColor);
+          aura.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = aura;
+          ctx.beginPath();
+          ctx.arc(0, 0, s * 1.9, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Flowing forked veil tail
+          const tailBaseX = -s * 1.05;
+          const tailBaseY = wag * s * 0.16;
+          const tipShift = wag2 * s * 0.56;
+          ctx.save();
+          const tg = ctx.createLinearGradient(tailBaseX, tailBaseY, -s * 2.55, tipShift);
+          tg.addColorStop(0, bodyCream);
+          tg.addColorStop(0.55, warm ? '#ffad66' : '#8ef5eb');
+          tg.addColorStop(1, warm ? 'rgba(255,120,60,0.08)' : 'rgba(90,235,220,0.08)');
+          ctx.fillStyle = tg;
+          ctx.beginPath();
+          ctx.moveTo(tailBaseX, tailBaseY);
+          ctx.quadraticCurveTo(-s * 1.72, tailBaseY - s * 0.55 + tipShift * 0.35, -s * 2.55, -s * 0.62 + tipShift);
+          ctx.quadraticCurveTo(-s * 2.02, tipShift * 0.72, -s * 1.82, tipShift * 0.62);
+          ctx.quadraticCurveTo(-s * 2.02, tipShift * 0.72, -s * 2.55, s * 0.62 + tipShift);
+          ctx.quadraticCurveTo(-s * 1.72, tailBaseY + s * 0.55 + tipShift * 0.35, tailBaseX, tailBaseY);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+
+          // Translucent side pectoral fins
+          ctx.save();
+          ctx.fillStyle = warm ? 'rgba(255, 224, 172, 0.78)' : 'rgba(210, 255, 248, 0.78)';
+          const finFlutter = wag * 0.18;
+          // Left fin
+          ctx.save();
+          ctx.translate(s * 0.32, -s * 0.24);
+          ctx.rotate(-0.48 + finFlutter);
+          ctx.beginPath();
+          ctx.ellipse(-s * 0.28, -s * 0.36, s * 0.56, s * 0.22, -0.4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+          // Right fin
+          ctx.save();
+          ctx.translate(s * 0.32, s * 0.24);
+          ctx.rotate(0.48 - finFlutter);
+          ctx.beginPath();
+          ctx.ellipse(-s * 0.28, s * 0.36, s * 0.56, s * 0.22, 0.4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+          ctx.restore();
+
+          // Tapered curved koi body
+          ctx.beginPath();
+          ctx.moveTo(s * 1.15, 0);
+          ctx.bezierCurveTo(s * 0.92, -s * 0.44, s * 0.18, -s * 0.46, -s * 0.35, -s * 0.26 + wag * s * 0.08);
+          ctx.quadraticCurveTo(-s * 0.78, -s * 0.14 + wag * s * 0.14, tailBaseX, tailBaseY - s * 0.07);
+          ctx.lineTo(tailBaseX, tailBaseY + s * 0.07);
+          ctx.quadraticCurveTo(-s * 0.78, s * 0.14 + wag * s * 0.14, -s * 0.35, s * 0.26 + wag * s * 0.08);
+          ctx.bezierCurveTo(s * 0.18, s * 0.46, s * 0.92, s * 0.44, s * 1.15, 0);
+          ctx.closePath();
+
+          const bg = ctx.createLinearGradient(s * 1.1, -s * 0.2, -s * 1.0, s * 0.2);
+          bg.addColorStop(0, bodyCream);
+          bg.addColorStop(0.32, bodyPrimary);
+          bg.addColorStop(0.8, bodyDeep);
+          bg.addColorStop(1, bodyCream);
+          ctx.fillStyle = bg;
+          ctx.fill();
+
+          // Authentic mottled koi spots (Kohaku / Jade-White)
+          ctx.fillStyle = warm ? '#ff5722' : '#0f8c8c';
+          ctx.beginPath();
+          ctx.ellipse(s * 0.38, -s * 0.06, s * 0.32, s * 0.19, 0.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = warm ? '#fff5dc' : '#f0fffe';
+          ctx.beginPath();
+          ctx.ellipse(-s * 0.12, s * 0.06, s * 0.28, s * 0.16, -0.15, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = warm ? '#ffd166' : '#7ef5e8';
+          ctx.beginPath();
+          ctx.ellipse(s * 0.76, 0, s * 0.18, s * 0.13, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Dorsal spine highlight
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.68)';
+          ctx.lineWidth = Math.max(1, s * 0.08);
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(s * 0.65, 0);
+          ctx.quadraticCurveTo(0, wag * s * 0.06, -s * 0.85, tailBaseY);
+          ctx.stroke();
+
+          // Tiny dark eyes
+          ctx.fillStyle = '#0d1d24';
+          ctx.beginPath();
+          ctx.arc(s * 0.78, -s * 0.2, Math.max(1.1, s * 0.075), 0, Math.PI * 2);
+          ctx.arc(s * 0.78,  s * 0.2, Math.max(1.1, s * 0.075), 0, Math.PI * 2);
+          ctx.fill();
+
+          // Delicate koi whiskers (barbels)
+          ctx.strokeStyle = bodyCream;
+          ctx.lineWidth = Math.max(0.8, s * 0.045);
+          ctx.beginPath();
+          ctx.moveTo(s * 1.05, -s * 0.12);
+          ctx.quadraticCurveTo(s * 1.32, -s * 0.28, s * 1.48, -s * 0.42);
+          ctx.moveTo(s * 1.05,  s * 0.12);
+          ctx.quadraticCurveTo(s * 1.32,  s * 0.28, s * 1.48,  s * 0.42);
+          ctx.stroke();
+
+          ctx.restore();
+        }
+
+        function drawSpark(ctx, p) {
+          const frac = 1 - p.life / p.maxLife;
+          if (frac <= 0) return;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.globalAlpha = Math.max(0, frac * (p.star ? 0.95 : 0.85));
+          ctx.fillStyle = p.color;
+          if (p.star) {
+            const r = p.r * (0.8 + frac * 1.3);
+            ctx.beginPath();
+            ctx.moveTo(0, -r * 1.7);
+            ctx.lineTo(r * 0.35, -r * 0.35);
+            ctx.lineTo(r * 1.7, 0);
+            ctx.lineTo(r * 0.35, r * 0.35);
+            ctx.lineTo(0, r * 1.7);
+            ctx.lineTo(-r * 0.35, r * 0.35);
+            ctx.lineTo(-r * 1.7, 0);
+            ctx.lineTo(-r * 0.35, -r * 0.35);
+            ctx.closePath();
+            ctx.fill();
+          } else {
+            ctx.beginPath();
+            ctx.arc(0, 0, p.r * (0.5 + frac * 0.7), 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        function updateKoiUI() {
+          root.style.setProperty('--charge', charge.toFixed(3));
+        }
+
+        // Broad, physically-angled, soft-feathered volumetric light sheets flaring from each real chest aperture
+        const SHAKE_DURATION = 1.65;
+        const LIGHT_APERTURES = [
+          // Center keyhole & lock arch opening (fans broadly straight upward)
+          { p1: [0.455, 0.615], p2: [0.545, 0.615], ang1: -114, ang2: -66,  lenMul: 0.96, delay: 0.00, str: 1.00 },
+          // Left lid-base horizontal seam slit (fans outward-left & upward)
+          { p1: [0.17,  0.618], p2: [0.38,  0.630], ang1: -162, ang2: -124, lenMul: 0.90, delay: 0.04, str: 0.92 },
+          // Right lid-base horizontal seam slit (fans outward-right & upward)
+          { p1: [0.62,  0.630], p2: [0.83,  0.618], ang1: -56,  ang2: -18,  lenMul: 0.90, delay: 0.04, str: 0.92 },
+          // Left upper shoulder arch window (angled recessed cutout)
+          { p1: [0.195, 0.445], p2: [0.158, 0.540], ang1: -156, ang2: -124, lenMul: 0.86, delay: 0.14, str: 0.88 },
+          // Right upper shoulder arch window (angled recessed cutout)
+          { p1: [0.805, 0.445], p2: [0.842, 0.540], ang1: -56,  ang2: -24,  lenMul: 0.86, delay: 0.14, str: 0.88 },
+          // Top blue stepped crest gap (soft upward curtain)
+          { p1: [0.41,  0.445], p2: [0.59,  0.445], ang1: -106, ang2: -74,  lenMul: 0.82, delay: 0.24, str: 0.82 },
+        ];
+
+        function drawFlaringSheet(ctx, sx1, sy1, sx2, sy2, a1, a2, len, stops) {
+          const fx1 = sx1 + Math.cos(a1) * len;
+          const fy1 = sy1 + Math.sin(a1) * len;
+          const fx2 = sx2 + Math.cos(a2) * len;
+          const fy2 = sy2 + Math.sin(a2) * len;
+          const mx0 = (sx1 + sx2) * 0.5;
+          const my0 = (sy1 + sy2) * 0.5;
+          const mx1 = (fx1 + fx2) * 0.5;
+          const my1 = (fy1 + fy2) * 0.5;
+          const grad = ctx.createLinearGradient(mx0, my0, mx1, my1);
+          for (let i = 0; i < stops.length; i++) grad.addColorStop(stops[i][0], stops[i][1]);
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.moveTo(sx1, sy1);
+          ctx.lineTo(fx1, fy1);
+          ctx.lineTo(fx2, fy2);
+          ctx.lineTo(sx2, sy2);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        function drawChestLeakBeams(ctx, intensity, time) {
+          if (intensity <= 0.01) return;
+          const rect = chestWrap.getBoundingClientRect();
+          const t = TIERS[currentTier];
+          const maxLen = Math.max(W, H) * 0.94;
+          const deg2rad = Math.PI / 180;
+
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+
+          LIGHT_APERTURES.forEach((ap, idx) => {
+            const localP = Math.max(0, Math.min(1, (intensity - ap.delay) / Math.max(0.28, 1 - ap.delay)));
+            if (localP <= 0.01) return;
+            const ease = localP * localP * (3 - 2 * localP);
+            const flicker = 0.88 + 0.12 * Math.sin(time * (13 + idx * 2.7) + idx * 1.9);
+            const a = Math.min(1, ease * flicker * ap.str);
+
+            const sx1 = rect.left + rect.width * ap.p1[0];
+            const sy1 = rect.top + rect.height * ap.p1[1];
+            const sx2 = rect.left + rect.width * ap.p2[0];
+            const sy2 = rect.top + rect.height * ap.p2[1];
+
+            // Guarantee ordered outer fan angle span
+            const minDeg = Math.min(ap.ang1, ap.ang2);
+            const maxDeg = Math.max(ap.ang1, ap.ang2);
+            const angL = ap.ang1 * deg2rad;
+            const angR = ap.ang2 * deg2rad;
+            const padRad = 9 * deg2rad;
+            const wide1 = (ap.ang1 <= ap.ang2 ? angL - padRad : angL + padRad);
+            const wide2 = (ap.ang1 <= ap.ang2 ? angR + padRad : angR - padRad);
+            const len = maxLen * ap.lenMul * (0.32 + ease * 0.68);
+
+            // PASS 1: Wide soft atmospheric mist fan
+            ctx.filter = 'blur(16px)';
+            drawFlaringSheet(ctx, sx1, sy1, sx2, sy2, wide1, wide2, len * 1.04, [
+              [0,    `rgba(${t.rgb}, ${(0.34 * a).toFixed(3)})`],
+              [0.45, `rgba(${t.rgb}, ${(0.16 * a).toFixed(3)})`],
+              [1,    `rgba(${t.rgb}, 0)`],
+            ]);
+
+            // PASS 2: Primary translucent light sheet ("cán mỏng, càng rộng ra về xa")
+            ctx.filter = 'blur(5px)';
+            drawFlaringSheet(ctx, sx1, sy1, sx2, sy2, angL, angR, len, [
+              [0,    `rgba(255, 255, 255, ${(0.56 * a).toFixed(3)})`],
+              [0.14, `rgba(${t.rgb}, ${(0.50 * a).toFixed(3)})`],
+              [0.54, `rgba(${t.rgb}, ${(0.24 * a).toFixed(3)})`],
+              [1,    `rgba(${t.rgb}, 0)`],
+            ]);
+
+            // PASS 3: Thin inner light veil emerging cleanly right from the aperture + drifting filaments
+            const inset = 0.2;
+            const in1 = angL + (angR - angL) * inset;
+            const in2 = angR - (angR - angL) * inset;
+            ctx.filter = 'blur(1.5px)';
+            drawFlaringSheet(ctx,
+              sx1 + (sx2 - sx1) * inset, sy1 + (sy2 - sy1) * inset,
+              sx2 - (sx2 - sx1) * inset, sy2 - (sy2 - sy1) * inset,
+              in1, in2, len * 0.54, [
+                [0,    `rgba(255, 255, 255, ${(0.62 * a).toFixed(3)})`],
+                [0.34, `rgba(${t.rgb}, ${(0.20 * a).toFixed(3)})`],
+                [1,    `rgba(${t.rgb}, 0)`],
+              ]
+            );
+
+            // Subtle drifting volumetric filaments inside the wide sheet
+            for (let f = 0; f < 3; f++) {
+              const drift = Math.sin(time * (1.8 + f * 0.7) + idx * 2.1 + f * 2.4) * 0.06;
+              const u0 = Math.max(0.06, Math.min(0.84, 0.16 + f * 0.28 + drift));
+              const u1 = Math.min(0.96, u0 + 0.14);
+              const fa1 = (minDeg + (maxDeg - minDeg) * u0) * deg2rad;
+              const fa2 = (minDeg + (maxDeg - minDeg) * u1) * deg2rad;
+              drawFlaringSheet(ctx,
+                sx1 + (sx2 - sx1) * u0, sy1 + (sy2 - sy1) * u0,
+                sx1 + (sx2 - sx1) * u1, sy1 + (sy2 - sy1) * u1,
+                ap.ang1 <= ap.ang2 ? fa1 : fa2,
+                ap.ang1 <= ap.ang2 ? fa2 : fa1,
+                len * (0.72 + f * 0.08), [
+                  [0,    `rgba(255, 255, 255, ${(0.28 * a).toFixed(3)})`],
+                  [0.32, `rgba(${t.rgb}, ${(0.18 * a).toFixed(3)})`],
+                  [1,    `rgba(${t.rgb}, 0)`],
+                ]
+              );
+            }
+          });
+
+          ctx.filter = 'none';
+          ctx.restore();
+        }
+
+        // ================= PHASE TRANSITIONS =================
+        function enterCharging() {
+          if (phase !== 'idle') return;
+          phase = 'charging';
+          phaseTime = 0;
+          chestWrap.dataset.state = 'charging';
+          chestBob.style.transform = '';
+          actionBtn.classList.add('is-holding');
+          hintText.classList.add('is-hidden');
+          stageSub.classList.remove('is-visible');
+          setTitle('Thả để mở', false);
+        }
+
+        function releaseToOpen() {
+          if (phase !== 'charging') return;
+          phase = 'converging';
+          phaseTime = 0;
+          actionBtn.classList.remove('is-holding');
+          actionBtn.disabled = true;
+          chestWrap.dataset.state = 'converging';
+          chestBob.style.transform = '';
+          setTitle('Hợp Bích', false);
+
+          updateAnchors();
+          koiList.forEach((k) => {
+            if (!k.active) return;
+            const dx = k.x - anchor.lx;
+            const dy = k.y - anchor.ly;
+            k.startAngle = Math.atan2(dy, dx);
+            k.startDist = Math.hypot(dx, dy);
+            k.absorbed = false;
+          });
+        }
+
+        function enterShaking() {
+          phase = 'shaking';
+          phaseTime = 0;
+          chestWrap.dataset.state = 'shaking';
+          root.style.setProperty('--leak', '0.04');
+          updateAnchors();
+          // Start with neutral warm starlight sparks; rarity hue blooms organically as sp > 0.08
+          emitSparks(anchor.lx, anchor.ly, 22, '#fff3d6', 45, 210, 0.56, true, 90);
+        }
+
+        function enterOpened() {
+          phase = 'opened';
+          phaseTime = 0;
+          chestWrap.dataset.state = 'opened';
+          chestBob.style.transform = '';
+          root.style.setProperty('--leak', '0');
+          actionBtn.disabled = false;
+          actionBtnLabel.textContent = 'Mở lại';
+          hintText.classList.add('is-hidden');
+
+          const t = TIERS[currentTier];
+          setTitle(`${t.name} · ${t.key}`, true);
+          stageSub.textContent = t.sub;
+          stageSub.classList.add('is-visible');
+
+          // Screen flash
+          screenFlash.classList.remove('is-flashing');
+          void screenFlash.offsetWidth;
+          screenFlash.classList.add('is-flashing');
+
+          // Expanding shockwave rings + burst sparks
+          updateAnchors();
+          shockwaves.push({ x: anchor.cx, y: anchor.cy - anchor.ch * 0.04, r: 24, maxR: Math.max(W, H) * 0.44, life: 0, maxLife: 0.78, color: t.light });
+          shockwaves.push({ x: anchor.cx, y: anchor.cy - anchor.ch * 0.04, r: 16, maxR: Math.max(W, H) * 0.34, life: 0, maxLife: 0.62, color: t.main });
+          emitSparks(anchor.cx, anchor.cy - anchor.ch * 0.08, 64, t.light, 90, 440, 1.3, true, 120);
+          emitSparks(anchor.cx, anchor.cy - anchor.ch * 0.08, 42, t.main, 70, 330, 1.45, false, 100);
+          emitSparks(anchor.cx, anchor.cy - anchor.ch * 0.08, 28, '#ffffff', 60, 380, 0.95, true, 150);
+        }
+
+        function resetToIdle() {
+          phase = 'idle';
+          phaseTime = 0;
+          charge = 0;
+          lastSpawnedCount = 2;
+          chestWrap.dataset.state = 'idle';
+          chestBob.style.transform = '';
+          root.style.setProperty('--leak', '0');
+          actionBtn.disabled = false;
+          actionBtn.classList.remove('is-holding');
+          actionBtnLabel.textContent = 'Nhấn giữ rương';
+          stageSub.classList.remove('is-visible');
+          hintText.classList.remove('is-hidden');
+          setTitle('Song Ngư Hợp Bích', false);
+          updateKoiUI();
+
+          // Reset koi pool cleanly to 2 hero koi
+          for (let i = 0; i < MAX_KOI; i++) {
+            koiList[i] = createKoi(i, i < 2);
+          }
+        }
+
+        // ================= INPUT HANDLERS (UNIFIED POINTER + TOUCH + KEYBOARD) =================
+        function onHoldStart(ev) {
+          if (ev.button !== undefined && ev.button !== 0) return;
+          if (phase === 'opened') {
+            resetToIdle();
+            return;
+          }
+          if (phase !== 'idle') return;
+          ev.preventDefault();
+          holdingPointerId = ev.pointerId ?? 'mouse';
+          holdingSource = 'pointer';
+          if (ev.currentTarget.setPointerCapture && ev.pointerId != null) {
+            try { ev.currentTarget.setPointerCapture(ev.pointerId); } catch {}
+          }
+          enterCharging();
+        }
+
+        function onHoldEnd(ev) {
+          if (holdingSource !== 'pointer') return;
+          if (ev.pointerId != null && holdingPointerId !== null && ev.pointerId !== holdingPointerId) return;
+          holdingPointerId = null;
+          holdingSource = null;
+          if (phase === 'charging') {
+            releaseToOpen();
+          }
+        }
+
+        [chestWrap, actionBtn].forEach((el) => {
+          el.addEventListener('pointerdown', onHoldStart);
+          el.addEventListener('pointerup', onHoldEnd);
+          el.addEventListener('pointercancel', onHoldEnd);
+          el.addEventListener('contextmenu', (e) => e.preventDefault());
+        });
+
+        window.addEventListener('keydown', (e) => {
+          if (e.repeat) return;
+          if (e.code === 'Space' || e.code === 'Enter') {
+            if (document.activeElement && document.activeElement.classList.contains('tier-pill')) return;
+            e.preventDefault();
+            if (phase === 'opened') {
+              resetToIdle();
+            } else if (phase === 'idle') {
+              holdingSource = 'key';
+              enterCharging();
+            }
+          }
+        });
+        window.addEventListener('keyup', (e) => {
+          if ((e.code === 'Space' || e.code === 'Enter') && holdingSource === 'key') {
+            holdingSource = null;
+            if (phase === 'charging') releaseToOpen();
+          }
+        });
+
+        tierPills.forEach((pill) => {
+          pill.addEventListener('click', () => {
+            applyTier(pill.dataset.tier);
+          });
+        });
+
+        window.addEventListener('resize', resizeAll);
+
+        // ================= MAIN ANIMATION LOOP =================
+        let lastTime = performance.now();
+        let elapsed = 0;
+
+        function tick(now) {
+          const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+          lastTime = now;
+          elapsed += dt;
+          phaseTime += dt;
+
+          // Update anchor gently to track chest bobbing/layout
+          updateAnchors();
+
+          // Render background scene
+          renderBackground(elapsed);
+
+          // Clear koi layers
+          backCtx.clearRect(0, 0, W, H);
+          frontCtx.clearRect(0, 0, W, H);
+
+          // Update phase progression
+          let targetCount = 2;
+          let omega = 0.9; // rad/s
+
+          if (phase === 'idle') {
+            charge = Math.max(0, charge - dt * 1.4);
+            omega = 0.92;
+            targetCount = 2;
+          } else if (phase === 'charging') {
+            charge = Math.min(1, charge + dt / 2.6);
+            omega = 0.9 + Math.pow(charge, 1.35) * 2.8; // 0.9 -> 3.7 rad/s
+            targetCount = Math.min(MAX_KOI, 2 + Math.floor(charge * 10 + 0.0001));
+
+            // Spawn newly unlocked koi STRICTLY from behind the chest
+            if (targetCount > lastSpawnedCount) {
+              for (let i = lastSpawnedCount; i < targetCount; i++) {
+                const k = createKoi(i, false);
+                k.active = true;
+                const pt = computeOrbitPoint(k);
+                k.x = pt.x;
+                k.y = pt.y;
+                k.z = pt.z;
+                koiList[i] = k;
+                // Small back glow ripple puff behind chest
+                emitSparks(pt.x, pt.y, 6, k.isWarm ? '#ffbb77' : '#8cf5e8', 18, 70, 0.55, false, 15);
+              }
+              lastSpawnedCount = targetCount;
+            }
+            updateKoiUI();
+
+            // Soft charge sparks pulled inward occasionally
+            if (Math.random() < dt * (8 + charge * 26)) {
+              const ang = Math.random() * Math.PI * 2;
+              const dist = anchor.cw * (0.65 + Math.random() * 0.4);
+              const px = anchor.lx + Math.cos(ang) * dist;
+              const py = anchor.ly + Math.sin(ang) * dist * 0.6;
+              sparks.push({
+                x: px, y: py,
+                vx: (anchor.lx - px) * 1.6,
+                vy: (anchor.ly - py) * 1.6,
+                r: 1.5 + Math.random() * 1.8,
+                color: charge > 0.7 ? '#ffffff' : '#ffe69a',
+                life: 0, maxLife: 0.45,
+                front: true, star: false,
+              });
+            }
+          } else if (phase === 'converging') {
+            const p = Math.min(1, phaseTime / 0.72);
+            const ease = p * p * (3 - 2 * p);
+            koiList.forEach((k) => {
+              if (!k.active || k.absorbed) return;
+              // Sample multiple micro-steps per frame so fast spiral trails remain silky curves
+              const prevP = Math.max(0, (phaseTime - dt) / 0.72);
+              const subSteps = 3;
+              for (let s = 1; s <= subSteps; s++) {
+                const sp = prevP + (p - prevP) * (s / subSteps);
+                const se = sp * sp * (3 - 2 * sp);
+                const sDist = k.startDist * Math.pow(1 - se, 1.35);
+                const sAng = k.startAngle + se * Math.PI * 2.1 * (k.isWarm ? 1 : -1);
+                const sx = anchor.lx + Math.cos(sAng) * sDist;
+                const sy = anchor.ly + Math.sin(sAng) * sDist * 0.72;
+                if (s === subSteps) {
+                  const dx = sx - k.x;
+                  const dy = sy - k.y;
+                  if (Math.hypot(dx, dy) > 0.5) k.heading = Math.atan2(dy, dx);
+                  k.x = sx;
+                  k.y = sy;
+                }
+                k.trail.unshift({ x: sx, y: sy });
+                while (k.trail.length > 24) k.trail.pop();
+              }
+              k.z = 1; // Render on front layer sweeping right into lotus lock
+              k.scale = Math.max(0.28, (1 - ease * 0.55));
+              k.alpha = Math.min(1, (1 - ease * 0.42));
+              k.swimPhase += dt * 18;
+              if (p >= 0.94 && !k.absorbed) {
+                k.absorbed = true;
+                emitSparks(anchor.lx, anchor.ly, 8, k.isWarm ? '#ffd280' : '#9cf8ef', 55, 220, 0.48, true, 0);
+              }
+            });
+            if (p >= 1) {
+              enterShaking();
+            }
+          } else if (phase === 'shaking') {
+            const sp = Math.min(1, phaseTime / SHAKE_DURATION);
+            root.style.setProperty('--leak', Math.min(1, 0.15 + Math.pow(sp, 1.15) * 0.95).toFixed(3));
+
+            // Escalating tremor -> rattle -> frantic hops -> anticipation squash
+            if (sp < 0.94) {
+              const amp = Math.pow(sp / 0.94, 1.55);
+              const freq = 26 + amp * 34;
+              const jx = Math.sin(elapsed * freq * 1.13) * (1.4 + amp * 8.2);
+              const jy = Math.cos(elapsed * freq * 1.41) * (0.9 + amp * 4.5) - Math.abs(Math.sin(elapsed * (6 + amp * 14))) * (amp * 6.5);
+              const rot = Math.sin(elapsed * freq * 0.92) * (0.45 + amp * 3.1);
+              const sx = 1 + Math.sin(elapsed * freq * 1.6) * (amp * 0.032);
+              const sy = 1 - Math.sin(elapsed * freq * 1.6) * (amp * 0.028);
+              chestBob.style.transform = `translate(${jx.toFixed(2)}px, ${jy.toFixed(2)}px) rotate(${rot.toFixed(2)}deg) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`;
+            } else {
+              // Brief crouch compression right before burst
+              const cp = (sp - 0.94) / 0.06;
+              const sx = 1 + cp * 0.065;
+              const sy = 1 - cp * 0.08;
+              chestBob.style.transform = `translate(0px, ${(cp * 9).toFixed(2)}px) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`;
+            }
+
+            // Upward piercing tier-colored light beams through seams & upper holes
+            drawChestLeakBeams(frontCtx, sp, elapsed);
+
+            // Streaming upward sparks escaping out of the seam cracks & holes
+            if (Math.random() < dt * (20 + sp * 78)) {
+              const rect = chestWrap.getBoundingClientRect();
+              const pick = Math.random();
+              const sx = rect.left + rect.width * (pick < 0.35 ? 0.5 + (Math.random() - 0.5) * 0.14 : (pick < 0.68 ? 0.22 + Math.random() * 0.56 : (Math.random() < 0.5 ? 0.18 : 0.82)));
+              const sy = rect.top + rect.height * (pick < 0.68 ? 0.625 : 0.495);
+              sparks.push({
+                x: sx, y: sy,
+                vx: (sx - anchor.cx) * 1.1 + (Math.random() - 0.5) * 65,
+                vy: -(90 + Math.random() * (140 + sp * 190)),
+                r: 1.4 + Math.random() * 2.4,
+                color: sp > 0.08 ? (Math.random() < 0.4 ? '#ffffff' : TIERS[currentTier].light) : '#fff3d6',
+                life: 0, maxLife: 0.42 + Math.random() * 0.35,
+                front: true, star: Math.random() < 0.38,
+              });
+            }
+
+            if (phaseTime >= SHAKE_DURATION) {
+              enterOpened();
+            }
+          } else if (phase === 'opened') {
+            // Brief fading echo of the piercing leak beams right after lid bursts open
+            if (phaseTime < 0.36) {
+              drawChestLeakBeams(frontCtx, 1 - phaseTime / 0.36, elapsed);
+            }
+            emitOpenedMotes(dt);
+          }
+
+          // Orbit update for idle & charging
+          if (phase === 'idle' || phase === 'charging') {
+            const swimSpeed = 6.2 + charge * 13.5;
+            koiList.forEach((k) => {
+              if (!k.active) return;
+              // Ease newly spawned koi from farther behind chest into their orbit lane
+              k.radiusMult += (1.0 - k.radiusMult) * Math.min(1, dt * 2.2);
+              k.spawnAlpha = Math.min(1, k.spawnAlpha + dt * 2.6);
+
+              const prevPt = { x: k.x, y: k.y };
+              k.theta += omega * (k.speedMult || 1.0) * dt;
+              const pt = computeOrbitPoint(k);
+              k.x = pt.x;
+              k.y = pt.y;
+              k.z = pt.z;
+
+              // Tangent heading from short step along orbit
+              const look = computeOrbitPoint(k, k.theta + 0.05);
+              if (k.trail.length > 0 && Math.hypot(k.x - prevPt.x, k.y - prevPt.y) > 0.3) {
+                k.heading = Math.atan2(look.y - k.y, look.x - k.x);
+              } else {
+                k.heading = Math.atan2(look.y - k.y, look.x - k.x);
+              }
+
+              const depth01 = (k.z + 1) * 0.5; // 0 (back) .. 1 (front)
+              k.scale = 0.66 + 0.46 * depth01;
+              k.alpha = k.spawnAlpha * (0.72 + 0.28 * depth01);
+              k.swimPhase += dt * swimSpeed;
+
+              k.trail.unshift({ x: k.x, y: k.y });
+              const maxTrail = phase === 'charging' ? 14 : 11;
+              while (k.trail.length > maxTrail) k.trail.pop();
+            });
+          }
+
+          // Depth-sort koi cleanly: z < 0 -> backCtx (behind chest), z >= 0 -> frontCtx (in front of chest)
+          if (phase !== 'shaking' && phase !== 'opened') {
+            const backKoi = [];
+            const frontKoi = [];
+            koiList.forEach((k) => {
+              if (!k.active || k.absorbed) return;
+              if (k.z < 0) backKoi.push(k);
+              else frontKoi.push(k);
+            });
+            backKoi.sort((a, b) => a.z - b.z);
+            frontKoi.sort((a, b) => a.z - b.z);
+            backKoi.forEach((k) => drawKoi(backCtx, k));
+            frontKoi.forEach((k) => drawKoi(frontCtx, k));
+          }
+
+          // Shockwave rings
+          for (let i = shockwaves.length - 1; i >= 0; i--) {
+            const sw = shockwaves[i];
+            sw.life += dt;
+            if (sw.life >= sw.maxLife) {
+              shockwaves.splice(i, 1);
+              continue;
+            }
+            const f = sw.life / sw.maxLife;
+            const ease = 1 - Math.pow(1 - f, 3);
+            const r = sw.r + (sw.maxR - sw.r) * ease;
+            frontCtx.save();
+            frontCtx.strokeStyle = sw.color;
+            frontCtx.globalAlpha = (1 - f) * 0.72;
+            frontCtx.lineWidth = Math.max(1.2, 6 * (1 - f));
+            frontCtx.beginPath();
+            frontCtx.ellipse(sw.x, sw.y, r, r * 0.56, 0, 0, Math.PI * 2);
+            frontCtx.stroke();
+            frontCtx.restore();
+          }
+
+          // Update & draw sparks
+          for (let i = sparks.length - 1; i >= 0; i--) {
+            const p = sparks[i];
+            p.life += dt;
+            if (p.life >= p.maxLife) {
+              sparks.splice(i, 1);
+              continue;
+            }
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            p.vx *= 0.96;
+            p.vy *= 0.975;
+            drawSpark(p.front ? frontCtx : backCtx, p);
+          }
+
+          requestAnimationFrame(tick);
+        }
+
+        // ================= BOOT =================
+        resizeAll();
+        applyTier('T3');
+        // Seed initial koi positions & short trails so frame 1 looks alive immediately
+        koiList.forEach((k) => {
+          if (!k.active) return;
+          for (let s = 10; s >= 0; s--) {
+            const pt = computeOrbitPoint(k, k.theta - s * 0.06);
+            k.trail.unshift({ x: pt.x, y: pt.y });
+          }
+          const pt = computeOrbitPoint(k);
+          k.x = pt.x; k.y = pt.y; k.z = pt.z;
+          const look = computeOrbitPoint(k, k.theta + 0.05);
+          k.heading = Math.atan2(look.y - k.y, look.x - k.x);
+        });
+        updateKoiUI();
+        requestAnimationFrame(tick);
+      })();
+    </script>
+  </body>
+</html>

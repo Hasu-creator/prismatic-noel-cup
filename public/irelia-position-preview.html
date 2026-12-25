@@ -1,0 +1,796 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chỉnh vị trí Yunara · Thịnh Yến Hợp Bích</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+  />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: #0b2724;
+      color: #fff9eb;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #stageFrame {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      z-index: 1;
+      background: #0b2724;
+    }
+
+    /* Overlay stage lets clicks outside Irelia & toolbar pass straight to /bang-diem */
+    .pv-stage {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .pv-irelia-box {
+      position: fixed;
+      top: 0;
+      left: 0;
+      pointer-events: auto;
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+      border: 1.5px dashed rgba(245, 203, 108, 0.78);
+      border-radius: 10px;
+      background: rgba(245, 203, 108, 0.04);
+      box-shadow: 0 0 0 1px rgba(10, 36, 31, 0.45);
+    }
+
+    .pv-irelia-box.is-dragging {
+      cursor: grabbing;
+      border-color: #6beed6;
+      background: rgba(107, 238, 214, 0.06);
+    }
+
+    .pv-irelia-img {
+      display: block;
+      width: 100%;
+      height: auto;
+      pointer-events: none;
+      user-select: none;
+      transform-origin: center center;
+      filter:
+        drop-shadow(0 14px 24px rgba(4, 18, 16, 0.58))
+        drop-shadow(0 0 18px rgba(107, 210, 255, 0.24));
+    }
+
+    .pv-resize-handle {
+      position: absolute;
+      right: -8px;
+      bottom: -8px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #f5cb6c;
+      border: 2px solid #0b2724;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
+      cursor: nwse-resize;
+      pointer-events: auto;
+      touch-action: none;
+    }
+
+    .pv-resize-handle::after {
+      content: '';
+      position: absolute;
+      inset: 3px;
+      border-right: 1.5px solid #0b2724;
+      border-bottom: 1.5px solid #0b2724;
+      border-radius: 1px;
+    }
+
+    .pv-size-tag {
+      position: absolute;
+      left: 0;
+      bottom: calc(100% + 6px);
+      padding: 2px 8px;
+      border-radius: 9999px;
+      background: rgba(8, 28, 25, 0.9);
+      border: 1px solid rgba(245, 203, 108, 0.45);
+      color: #ffe296;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    /* ---------- Draggable Floating Toolbar ---------- */
+    .pv-toolbar {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      width: 296px;
+      z-index: 50;
+      pointer-events: auto;
+      border-radius: 16px;
+      background: rgba(9, 31, 28, 0.88);
+      border: 1px solid rgba(245, 203, 108, 0.36);
+      backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      box-shadow:
+        0 20px 44px rgba(0, 0, 0, 0.5),
+        inset 0 1px 0 rgba(255, 248, 224, 0.2);
+      overflow: hidden;
+    }
+
+    .pv-toolbar-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border-bottom: 1px solid rgba(245, 203, 108, 0.2);
+      cursor: move;
+      user-select: none;
+      touch-action: none;
+    }
+
+    .pv-toolbar-title {
+      font-size: 12.5px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #ffe296;
+    }
+
+    .pv-toolbar-drag-hint {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: rgba(200, 255, 244, 0.68);
+    }
+
+    .pv-toolbar-body {
+      padding: 11px 12px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .pv-control {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .pv-control-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: rgba(255, 249, 235, 0.9);
+    }
+
+    .pv-control-val {
+      font-variant-numeric: tabular-nums;
+      color: #6beed6;
+      font-weight: 800;
+    }
+
+    input[type="range"].pv-range {
+      width: 100%;
+      accent-color: #f5cb6c;
+      cursor: pointer;
+      margin: 0;
+    }
+
+    .pv-btn-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .pv-btn-grid--3 {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .pv-btn {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff9eb;
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+    }
+
+    .pv-btn:hover {
+      background: rgba(255, 255, 255, 0.15);
+      border-color: rgba(245, 203, 108, 0.5);
+    }
+
+    .pv-btn.is-active {
+      background: rgba(107, 238, 214, 0.22);
+      border-color: rgba(107, 238, 214, 0.72);
+      color: #c8fff4;
+    }
+
+    .pv-btn--gold {
+      background: linear-gradient(180deg, rgba(245, 203, 108, 0.28), rgba(217, 155, 56, 0.2));
+      border-color: rgba(245, 203, 108, 0.68);
+      color: #fffdf4;
+    }
+
+    .pv-btn--gold:hover {
+      background: linear-gradient(180deg, rgba(245, 203, 108, 0.4), rgba(217, 155, 56, 0.32));
+    }
+
+    .pv-code-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 8px 9px;
+      border-radius: 10px;
+      background: rgba(5, 19, 17, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .pv-code {
+      margin: 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 10.5px;
+      line-height: 1.45;
+      color: #c8fff4;
+      white-space: pre-wrap;
+      word-break: break-word;
+      user-select: all;
+    }
+
+    .pv-hint {
+      font-size: 10.5px;
+      line-height: 1.4;
+      color: rgba(255, 249, 235, 0.68);
+    }
+
+    .pv-hint b {
+      color: #ffe296;
+    }
+
+    /* Clean screenshot mode */
+    body.is-clean .pv-toolbar {
+      display: none !important;
+    }
+
+    body.is-clean .pv-irelia-box {
+      border-color: transparent !important;
+      background: transparent !important;
+      box-shadow: none !important;
+    }
+
+    body.is-clean .pv-resize-handle,
+    body.is-clean .pv-size-tag {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <iframe id="stageFrame" src="/bang-diem" title="Bảng điểm Thịnh Yến Hợp Bích"></iframe>
+
+  <div class="pv-stage">
+    <div id="ireliaBox" class="pv-irelia-box" title="Kéo để di chuyển · Cuộn chuột để phóng to/thu nhỏ · Double-click để bật/tắt UI">
+      <span id="sizeTag" class="pv-size-tag">150px</span>
+      <img
+        id="ireliaImg"
+        class="pv-irelia-img"
+        src="/landing/img/leaderboard/yunara-cutout.png"
+        alt="Yunara"
+        draggable="false"
+      />
+      <div id="resizeHandle" class="pv-resize-handle" title="Kéo để phóng to / thu nhỏ"></div>
+    </div>
+
+    <aside id="toolbar" class="pv-toolbar" aria-label="Bảng điều chỉnh nhân vật">
+      <div id="toolbarHead" class="pv-toolbar-head">
+        <span class="pv-toolbar-title">Chỉnh Yunara</span>
+        <span class="pv-toolbar-drag-hint">Kéo để dời hộp</span>
+      </div>
+
+      <div class="pv-toolbar-body">
+        <div class="pv-control">
+          <div class="pv-control-row">
+            <span>Phiên bản</span>
+          </div>
+          <div class="pv-btn-grid pv-btn-grid--3">
+            <button type="button" class="pv-btn is-active" data-variant="yunara-solo">Bỏ chim</button>
+            <button type="button" class="pv-btn" data-variant="yunara-birds">Giữ chim</button>
+            <button type="button" class="pv-btn" data-variant="irelia">Irelia</button>
+          </div>
+        </div>
+
+        <div class="pv-control">
+          <div class="pv-control-row">
+            <label for="widthRange">Kích thước</label>
+            <span id="widthVal" class="pv-control-val">150px</span>
+          </div>
+          <input id="widthRange" class="pv-range" type="range" min="50" max="560" step="1" value="150" />
+        </div>
+
+        <div class="pv-control">
+          <div class="pv-control-row">
+            <label for="rotateRange">Xoay góc</label>
+            <span id="rotateVal" class="pv-control-val">0°</span>
+          </div>
+          <input id="rotateRange" class="pv-range" type="range" min="-45" max="45" step="1" value="0" />
+        </div>
+
+        <div class="pv-btn-grid">
+          <button id="flipXBtn" type="button" class="pv-btn">Lật ngang (F)</button>
+          <button id="flipYBtn" type="button" class="pv-btn">Lật dọc</button>
+        </div>
+
+        <div class="pv-btn-grid">
+          <button id="resetBtn" type="button" class="pv-btn">Đặt lại gốc</button>
+          <button id="copyBtn" type="button" class="pv-btn">Copy CSS</button>
+        </div>
+
+        <div class="pv-code-wrap">
+          <pre id="cssReadout" class="pv-code"></pre>
+          <button id="cleanBtn" type="button" class="pv-btn pv-btn--gold">Ẩn UI để chụp (H)</button>
+        </div>
+
+        <div class="pv-hint">
+          <b>Mẹo:</b> Kéo trực tiếp nhân vật đi khắp màn hình, cuộn chuột hoặc kéo chấm vàng ở góc dưới phải để phóng to/thu nhỏ. Phím mũi tên dịch 1px (<b>Shift</b> = 10px). Nhấn <b>H</b> hoặc <b>double-click nhân vật</b> để hiện lại hộp này.
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    (function () {
+      const VARIANTS = {
+        'yunara-solo': {
+          src: '/landing/img/leaderboard/yunara-cutout.png',
+          ratio: 1043 / 643,
+        },
+        'yunara-birds': {
+          src: '/landing/img/leaderboard/yunara-birds-cutout.png',
+          ratio: 679 / 960,
+        },
+        irelia: {
+          src: '/landing/img/leaderboard/irelia-cutout.png',
+          ratio: 647 / 720,
+        },
+      };
+
+      const stageFrame = document.getElementById('stageFrame');
+      const ireliaBox = document.getElementById('ireliaBox');
+      const ireliaImg = document.getElementById('ireliaImg');
+      const resizeHandle = document.getElementById('resizeHandle');
+      const sizeTag = document.getElementById('sizeTag');
+
+      const toolbar = document.getElementById('toolbar');
+      const toolbarHead = document.getElementById('toolbarHead');
+      const widthRange = document.getElementById('widthRange');
+      const widthVal = document.getElementById('widthVal');
+      const rotateRange = document.getElementById('rotateRange');
+      const rotateVal = document.getElementById('rotateVal');
+      const flipXBtn = document.getElementById('flipXBtn');
+      const flipYBtn = document.getElementById('flipYBtn');
+      const variantBtns = Array.from(document.querySelectorAll('[data-variant]'));
+      const resetBtn = document.getElementById('resetBtn');
+      const copyBtn = document.getElementById('copyBtn');
+      const cleanBtn = document.getElementById('cleanBtn');
+      const cssReadout = document.getElementById('cssReadout');
+
+      const state = {
+        x: 60,
+        y: Math.max(40, window.innerHeight - 280),
+        width: 150,
+        rotate: 0,
+        flipX: false,
+        flipY: false,
+        variant: 'yunara-solo',
+        isClean: false,
+        snappedOnce: false,
+      };
+
+      function getAspectRatio() {
+        if (ireliaImg.naturalWidth > 0 && ireliaImg.naturalHeight > 0) {
+          return ireliaImg.naturalHeight / ireliaImg.naturalWidth;
+        }
+        return VARIANTS[state.variant]?.ratio ?? (1043 / 643);
+      }
+
+      function getBoardRect() {
+        try {
+          const doc = stageFrame.contentDocument;
+          if (!doc) return null;
+          const board = doc.querySelector('.lb-board');
+          if (!board) return null;
+          const rect = board.getBoundingClientRect();
+          if (!rect || rect.width === 0 || rect.height === 0) return null;
+          return rect;
+        } catch {
+          return null;
+        }
+      }
+
+      function buildTransformCss() {
+        const parts = [];
+        if (state.flipX) parts.push('scaleX(-1)');
+        if (state.flipY) parts.push('scaleY(-1)');
+        if (state.rotate !== 0) parts.push(`rotate(${state.rotate}deg)`);
+        return parts.length > 0 ? parts.join(' ') : 'none';
+      }
+
+      function render() {
+        const w = Math.round(state.width);
+        const h = Math.round(w * getAspectRatio());
+
+        ireliaBox.style.width = `${w}px`;
+        ireliaBox.style.transform = `translate3d(${Math.round(state.x)}px, ${Math.round(state.y)}px, 0)`;
+
+        const imgTransform = buildTransformCss();
+        ireliaImg.style.transform = imgTransform === 'none' ? '' : imgTransform;
+
+        widthRange.value = String(w);
+        widthVal.textContent = `${w}px`;
+        sizeTag.textContent = `${w}px`;
+        rotateRange.value = String(state.rotate);
+        rotateVal.textContent = `${state.rotate}°`;
+
+        flipXBtn.classList.toggle('is-active', state.flipX);
+        flipYBtn.classList.toggle('is-active', state.flipY);
+        variantBtns.forEach((btn) => {
+          btn.classList.toggle('is-active', btn.getAttribute('data-variant') === state.variant);
+        });
+
+        document.body.classList.toggle('is-clean', state.isClean);
+
+        const boardRect = getBoardRect();
+        if (boardRect) {
+          const relLeft = Math.round(state.x - boardRect.left);
+          const relBottom = Math.round(boardRect.bottom - (state.y + h));
+          const lines = [
+            `width: ${w}px;`,
+            `left: ${relLeft}px;`,
+            `bottom: ${relBottom}px;`,
+          ];
+          if (imgTransform !== 'none') {
+            lines.push(`transform: ${imgTransform};`);
+          }
+          cssReadout.textContent = lines.join('\n');
+        } else {
+          const lines = [
+            `width: ${w}px;`,
+            `viewport: (${Math.round(state.x)}px, ${Math.round(state.y)}px)`,
+          ];
+          if (imgTransform !== 'none') {
+            lines.push(`transform: ${imgTransform};`);
+          }
+          cssReadout.textContent = lines.join('\n');
+        }
+      }
+
+      function snapToBoardBottomLeft(resetTransform = false) {
+        if (resetTransform) {
+          state.width = 150;
+          state.rotate = 0;
+          state.flipX = false;
+          state.flipY = false;
+        }
+        const rect = getBoardRect();
+        const h = Math.round(state.width * getAspectRatio());
+        if (rect) {
+          state.x = Math.round(rect.left - 30);
+          state.y = Math.round(rect.bottom + 20 - h);
+        } else {
+          state.x = 40;
+          state.y = Math.max(40, window.innerHeight - h - 40);
+        }
+        render();
+      }
+
+      function setWidthCentered(nextWidth) {
+        const clamped = Math.max(50, Math.min(560, Math.round(nextWidth)));
+        const ratio = getAspectRatio();
+        const oldH = state.width * ratio;
+        const newH = clamped * ratio;
+        state.x += (state.width - clamped) / 2;
+        state.y += (oldH - newH) / 2;
+        state.width = clamped;
+        render();
+      }
+
+      // Inject style inside /bang-diem iframe to hide the coded .lb-board-irelia
+      function hookIframe() {
+        let attempts = 0;
+        const timer = window.setInterval(() => {
+          attempts++;
+          try {
+            const doc = stageFrame.contentDocument;
+            const win = stageFrame.contentWindow;
+            if (!doc || !doc.head) return;
+
+            if (!doc.getElementById('pv-hide-irelia')) {
+              const style = doc.createElement('style');
+              style.id = 'pv-hide-irelia';
+              style.textContent = '.lb-board-irelia { display: none !important; }';
+              doc.head.appendChild(style);
+            }
+
+            if (win && !win.__pvKeyHooked) {
+              win.__pvKeyHooked = true;
+              win.addEventListener('keydown', handleKeyDown);
+              win.addEventListener('resize', render);
+            }
+
+            const board = doc.querySelector('.lb-board');
+            if (board) {
+              if (!state.snappedOnce) {
+                state.snappedOnce = true;
+                snapToBoardBottomLeft(false);
+              } else {
+                render();
+              }
+              if (typeof ResizeObserver !== 'undefined' && !board.__pvObserved) {
+                board.__pvObserved = true;
+                new ResizeObserver(render).observe(board);
+              }
+              window.clearInterval(timer);
+            }
+          } catch {
+            // Ignore until iframe document is ready
+          }
+          if (attempts > 120) {
+            window.clearInterval(timer);
+          }
+        }, 80);
+      }
+
+      stageFrame.addEventListener('load', hookIframe);
+
+      // Dragging Irelia
+      let dragSession = null;
+      ireliaBox.addEventListener('pointerdown', (e) => {
+        if (e.target === resizeHandle || e.button !== 0) return;
+        e.preventDefault();
+        ireliaBox.setPointerCapture(e.pointerId);
+        ireliaBox.classList.add('is-dragging');
+        stageFrame.style.pointerEvents = 'none';
+        dragSession = {
+          pointerId: e.pointerId,
+          startX: e.clientX,
+          startY: e.clientY,
+          origX: state.x,
+          origY: state.y,
+        };
+      });
+
+      ireliaBox.addEventListener('pointermove', (e) => {
+        if (!dragSession || e.pointerId !== dragSession.pointerId) return;
+        state.x = dragSession.origX + (e.clientX - dragSession.startX);
+        state.y = dragSession.origY + (e.clientY - dragSession.startY);
+        render();
+      });
+
+      function endDrag(e) {
+        if (!dragSession || e.pointerId !== dragSession.pointerId) return;
+        dragSession = null;
+        ireliaBox.classList.remove('is-dragging');
+        stageFrame.style.pointerEvents = 'auto';
+      }
+
+      ireliaBox.addEventListener('pointerup', endDrag);
+      ireliaBox.addEventListener('pointercancel', endDrag);
+
+      // Corner resize handle
+      let resizeSession = null;
+      resizeHandle.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        e.stopPropagation();
+        resizeHandle.setPointerCapture(e.pointerId);
+        stageFrame.style.pointerEvents = 'none';
+        resizeSession = {
+          pointerId: e.pointerId,
+          startX: e.clientX,
+          origWidth: state.width,
+        };
+      });
+
+      resizeHandle.addEventListener('pointermove', (e) => {
+        if (!resizeSession || e.pointerId !== resizeSession.pointerId) return;
+        const nextW = Math.max(50, Math.min(560, resizeSession.origWidth + (e.clientX - resizeSession.startX)));
+        state.width = Math.round(nextW);
+        render();
+      });
+
+      function endResize(e) {
+        if (!resizeSession || e.pointerId !== resizeSession.pointerId) return;
+        resizeSession = null;
+        stageFrame.style.pointerEvents = 'auto';
+      }
+
+      resizeHandle.addEventListener('pointerup', endResize);
+      resizeHandle.addEventListener('pointercancel', endResize);
+
+      // Wheel scale on Irelia
+      ireliaBox.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const delta = e.deltaY < 0 ? 8 : -8;
+        setWidthCentered(state.width + delta);
+      }, { passive: false });
+
+      // Double-click Irelia toggles clean screenshot mode
+      ireliaBox.addEventListener('dblclick', () => {
+        state.isClean = !state.isClean;
+        render();
+      });
+
+      // Dragging the floating toolbar
+      let barDrag = null;
+      toolbarHead.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        const rect = toolbar.getBoundingClientRect();
+        toolbar.style.left = `${rect.left}px`;
+        toolbar.style.top = `${rect.top}px`;
+        toolbar.style.right = 'auto';
+        toolbarHead.setPointerCapture(e.pointerId);
+        stageFrame.style.pointerEvents = 'none';
+        barDrag = {
+          pointerId: e.pointerId,
+          startX: e.clientX,
+          startY: e.clientY,
+          origLeft: rect.left,
+          origTop: rect.top,
+          width: rect.width,
+          height: rect.height,
+        };
+      });
+
+      toolbarHead.addEventListener('pointermove', (e) => {
+        if (!barDrag || e.pointerId !== barDrag.pointerId) return;
+        const maxLeft = Math.max(0, window.innerWidth - barDrag.width);
+        const maxTop = Math.max(0, window.innerHeight - barDrag.height);
+        const left = Math.max(0, Math.min(maxLeft, barDrag.origLeft + (e.clientX - barDrag.startX)));
+        const top = Math.max(0, Math.min(maxTop, barDrag.origTop + (e.clientY - barDrag.startY)));
+        toolbar.style.left = `${Math.round(left)}px`;
+        toolbar.style.top = `${Math.round(top)}px`;
+      });
+
+      function endBarDrag(e) {
+        if (!barDrag || e.pointerId !== barDrag.pointerId) return;
+        barDrag = null;
+        stageFrame.style.pointerEvents = 'auto';
+      }
+
+      toolbarHead.addEventListener('pointerup', endBarDrag);
+      toolbarHead.addEventListener('pointercancel', endBarDrag);
+
+      // Toolbar controls
+      widthRange.addEventListener('input', () => {
+        setWidthCentered(Number(widthRange.value));
+      });
+
+      rotateRange.addEventListener('input', () => {
+        state.rotate = Number(rotateRange.value);
+        render();
+      });
+
+      flipXBtn.addEventListener('click', () => {
+        state.flipX = !state.flipX;
+        render();
+      });
+
+      flipYBtn.addEventListener('click', () => {
+        state.flipY = !state.flipY;
+        render();
+      });
+
+      variantBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const next = btn.getAttribute('data-variant');
+          if (!next || !VARIANTS[next] || next === state.variant) return;
+          state.variant = next;
+          // Keep visual scale comfortable when switching between solo and wide with-birds art
+          if (next === 'yunara-birds' && state.width < 220) {
+            setWidthCentered(260);
+          } else if (next === 'yunara-solo' && state.width > 240) {
+            setWidthCentered(160);
+          }
+          ireliaImg.src = VARIANTS[next].src;
+          render();
+        });
+      });
+
+      ireliaImg.addEventListener('load', render);
+
+      resetBtn.addEventListener('click', () => {
+        snapToBoardBottomLeft(true);
+      });
+
+      cleanBtn.addEventListener('click', () => {
+        state.isClean = !state.isClean;
+        render();
+      });
+
+      copyBtn.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(cssReadout.textContent);
+          copyBtn.textContent = 'Đã copy!';
+          window.setTimeout(() => { copyBtn.textContent = 'Copy CSS'; }, 1400);
+        } catch {
+          copyBtn.textContent = 'Bôi đen để copy';
+          window.setTimeout(() => { copyBtn.textContent = 'Copy CSS'; }, 1800);
+        }
+      });
+
+      // Keyboard fine-tuning
+      function handleKeyDown(e) {
+        const tag = e.target && e.target.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+
+        const key = e.key;
+        if (key === 'h' || key === 'H') {
+          e.preventDefault();
+          state.isClean = !state.isClean;
+          render();
+          return;
+        }
+        if (key === 'Escape' && state.isClean) {
+          e.preventDefault();
+          state.isClean = false;
+          render();
+          return;
+        }
+        if (key === 'f' || key === 'F') {
+          e.preventDefault();
+          state.flipX = !state.flipX;
+          render();
+          return;
+        }
+        if (key === '+' || key === '=') {
+          e.preventDefault();
+          setWidthCentered(state.width + 4);
+          return;
+        }
+        if (key === '-' || key === '_') {
+          e.preventDefault();
+          setWidthCentered(state.width - 4);
+          return;
+        }
+
+        const step = e.shiftKey ? 10 : 1;
+        if (key === 'ArrowLeft') { e.preventDefault(); state.x -= step; render(); }
+        else if (key === 'ArrowRight') { e.preventDefault(); state.x += step; render(); }
+        else if (key === 'ArrowUp') { e.preventDefault(); state.y -= step; render(); }
+        else if (key === 'ArrowDown') { e.preventDefault(); state.y += step; render(); }
+      }
+
+      window.addEventListener('keydown', handleKeyDown);
+      window.addEventListener('resize', render);
+
+      render();
+    })();
+  </script>
+</body>
+</html>

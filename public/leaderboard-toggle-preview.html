@@ -1,0 +1,1549 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Preview Toggle Chặng 1 / Chặng 2 (Nang thuốc) · Thịnh Yến Hợp Bích</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700;8..60,800&display=swap"
+  />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      background: #0f3831;
+      color: #fff9eb;
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* ---------- Top Option Switcher Toolbar ---------- */
+    .pv-bar {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      width: 100%;
+      padding: 10px 18px;
+      background: rgba(7, 23, 21, 0.88);
+      border-bottom: 1px solid rgba(245, 203, 108, 0.28);
+      backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+    }
+
+    .pv-bar-inner {
+      width: min(1440px, 94vw);
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .pv-row-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .pv-presets {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pv-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 13px;
+      border-radius: 9999px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.06);
+      color: rgba(255, 249, 235, 0.84);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 150ms ease;
+    }
+
+    .pv-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(245, 203, 108, 0.48);
+      color: #fffdf4;
+      transform: translateY(-1px);
+    }
+
+    .pv-btn.is-active {
+      background: linear-gradient(180deg, rgba(245, 203, 108, 0.28), rgba(217, 155, 56, 0.18));
+      border-color: #f5cb6c;
+      color: #fffdf4;
+      font-weight: 700;
+      box-shadow: 0 0 14px rgba(245, 203, 108, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    }
+
+    .pv-kbd {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      border-radius: 5px;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #ffe296;
+    }
+
+    .pv-badge {
+      padding: 2px 7px;
+      border-radius: 9999px;
+      background: rgba(107, 238, 214, 0.16);
+      border: 1px solid rgba(107, 238, 214, 0.36);
+      color: #9ef7e8;
+      font-size: 10.5px;
+      font-weight: 700;
+    }
+
+    .pv-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px 16px;
+      font-size: 12px;
+      line-height: 1.4;
+      color: rgba(220, 255, 248, 0.88);
+    }
+
+    .pv-meta strong {
+      color: #ffe296;
+      font-weight: 700;
+    }
+
+    .pv-meta-hint {
+      color: rgba(255, 249, 235, 0.62);
+      font-size: 11.5px;
+    }
+
+    /* ---------- Leaderboard Stage Base ---------- */
+    .lb {
+      --surface: #0f3831;
+      --primary: #f5cb6c;
+      --on-primary: #0a241f;
+      --gold-ivory: #fffdf4;
+      --gold-warm: #ffe296;
+      --secondary: #6beed6;
+      --jade-glow: #c8fff4;
+      --bronze: #be7240;
+      --tertiary: #e04d34;
+      --on-surface: #fff9eb;
+      --font-ios: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      --font-lb-display: 'Source Serif 4', 'Playfair Display', Georgia, serif;
+      --font-lb-cell-num: 'Source Serif 4', 'Plus Jakarta Sans', serif;
+
+      position: relative;
+      isolation: isolate;
+      min-height: calc(100dvh - 78px);
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      color: var(--on-surface);
+      font-family: var(--font-ios);
+    }
+
+    .lb-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background: radial-gradient(85% 65% at 50% 28%, #288574, #13403b 68%, #0b2724 100%);
+      overflow: hidden;
+    }
+
+    .lb-bg-arena {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center bottom;
+      opacity: 0.92;
+      filter: saturate(1.16) brightness(1.16);
+    }
+
+    .lb-bg-v {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        to bottom,
+        rgba(11, 39, 36, 0.48) 0%,
+        rgba(14, 52, 47, 0.32) 22%,
+        rgba(19, 64, 59, 0.14) 50%,
+        rgba(14, 48, 44, 0.18) 76%,
+        rgba(11, 39, 36, 0.44) 100%
+      );
+    }
+
+    .lb-bg-h {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(
+        68% 64% at 50% 42%,
+        rgba(29, 90, 80, 0.22) 0%,
+        rgba(19, 64, 59, 0.08) 60%,
+        rgba(11, 39, 36, 0.14) 100%
+      );
+    }
+
+    .lb-bg-glow {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(42% 38% at 14% 42%, rgba(245, 203, 108, 0.22), transparent 70%),
+        radial-gradient(42% 38% at 86% 42%, rgba(217, 69, 43, 0.2), transparent 70%),
+        radial-gradient(52% 36% at 50% 8%, rgba(255, 226, 150, 0.22), transparent 72%);
+    }
+
+    .lb-corner {
+      position: absolute;
+      width: clamp(38px, 4.2vh, 52px);
+      height: clamp(38px, 4.2vh, 52px);
+      color: rgba(233, 194, 122, 0.46);
+    }
+    .lb-corner--tl { top: 88px; left: 16px; }
+    .lb-corner--tr { top: 88px; right: 16px; transform: scaleX(-1); }
+    .lb-corner--bl { bottom: 16px; left: 16px; transform: scaleY(-1); }
+    .lb-corner--br { bottom: 16px; right: 16px; transform: scale(-1); }
+
+    .lb-stage-main {
+      position: relative;
+      z-index: 10;
+      width: min(1440px, 92vw);
+      margin: 0 auto;
+      padding: clamp(14px, 2vh, 24px) 0 clamp(8px, 1.2vh, 14px);
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(12px, 1.8vh, 20px);
+    }
+
+    /* ---------- Hero ---------- */
+    .lb-hero {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: clamp(3px, 0.55vh, 7px);
+    }
+
+    .lb-headline {
+      margin: -0.16em 0 -0.08em;
+      padding: 0.16em 0.04em 0.08em;
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(24px, 3.6vh, 42px);
+      line-height: 1.32;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      background: linear-gradient(180deg, #fffdf4 14%, #fce096 54%, #d99b38 92%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 4px 18px rgba(224, 77, 52, 0.35)) drop-shadow(0 2px 8px rgba(0, 0, 0, 0.65));
+    }
+
+    .lb-sub {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: min(400px, 88vw);
+    }
+
+    .lb-sub-line {
+      height: 1.5px;
+      flex: 1;
+      background: linear-gradient(to right, transparent, var(--tertiary) 45%, var(--primary));
+    }
+
+    .lb-sub-line--right {
+      background: linear-gradient(to left, transparent, var(--tertiary) 45%, var(--primary));
+    }
+
+    .lb-sub-label {
+      font-size: clamp(10.5px, 1.25vh, 12px);
+      line-height: 1.25;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--gold-warm);
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+      white-space: nowrap;
+    }
+
+    .lb-hero-toggle-slot {
+      display: none;
+      margin-top: 8px;
+      justify-content: center;
+      animation: fadeSlideIn 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    }
+
+    .lb[data-layout="opt2"] .lb-hero-toggle-slot {
+      display: flex;
+    }
+
+    /* ---------- Split-Half Medicine Capsule Toggle ---------- */
+    .cap-pill {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      align-items: stretch;
+      min-width: 312px;
+      padding: 0;
+      border-radius: 9999px;
+      overflow: hidden;
+      background: rgba(6, 24, 21, 0.58);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      backdrop-filter: blur(22px) saturate(190%);
+      -webkit-backdrop-filter: blur(22px) saturate(190%);
+      box-shadow:
+        0 10px 26px rgba(0, 0, 0, 0.34),
+        inset 0 1px 0 rgba(255, 255, 255, 0.26),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.38);
+    }
+
+    /* Fine seam dividing the two capsule halves */
+    .cap-pill::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 1px;
+      transform: translateX(-0.5px);
+      background: linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0.48),
+        rgba(255, 255, 255, 0.24) 55%,
+        rgba(0, 0, 0, 0.45)
+      );
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    /* Subtle cylindrical 3D glass catchlight along the top half of the capsule */
+    .cap-pill::after {
+      content: '';
+      position: absolute;
+      top: 1px;
+      left: 10px;
+      right: 10px;
+      height: 44%;
+      border-radius: 9999px 9999px 40px 40px;
+      background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.22) 0%,
+        rgba(255, 255, 255, 0.04) 65%,
+        transparent 100%
+      );
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .cap-half {
+      position: relative;
+      z-index: 2;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      border: 0;
+      margin: 0;
+      padding: 8px 18px;
+      background: rgba(255, 255, 255, 0.02);
+      color: rgba(255, 249, 235, 0.66);
+      font-family: var(--font-ios);
+      font-size: 12.5px;
+      line-height: 16px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      cursor: pointer;
+      transition:
+        background 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+        color 180ms ease,
+        box-shadow 220ms ease,
+        transform 120ms ease;
+    }
+
+    .cap-half--s1 {
+      border-radius: 9999px 0 0 9999px;
+      padding-left: 20px;
+      padding-right: 16px;
+    }
+
+    .cap-half--s2 {
+      border-radius: 0 9999px 9999px 0;
+      padding-left: 16px;
+      padding-right: 20px;
+    }
+
+    .cap-half:hover:not(.is-active) {
+      background: rgba(255, 255, 255, 0.08);
+      color: rgba(255, 253, 244, 0.92);
+    }
+
+    .cap-half:active {
+      transform: scale(0.98);
+    }
+
+    .cap-half:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: -2px;
+    }
+
+    .cap-dot {
+      width: 6.5px;
+      height: 6.5px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.25);
+      transition: background-color 180ms ease, box-shadow 180ms ease;
+      flex-shrink: 0;
+    }
+
+    .cap-count {
+      padding: 1.5px 6px;
+      border-radius: 9999px;
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 10.5px;
+      line-height: 14px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: rgba(255, 249, 235, 0.72);
+      transition: background 180ms ease, border-color 180ms ease, color 180ms ease;
+    }
+
+    /* Active Left Half (Chặng 1 · Jade Cyan Capsule) */
+    .cap-half--s1.is-active {
+      background: linear-gradient(
+        180deg,
+        rgba(107, 238, 214, 0.42) 0%,
+        rgba(34, 152, 134, 0.56) 55%,
+        rgba(16, 86, 76, 0.68) 100%
+      );
+      color: #f2fffd;
+      font-weight: 700;
+      box-shadow:
+        inset 0 1px 0 rgba(212, 255, 246, 0.55),
+        inset -2px 0 8px rgba(0, 0, 0, 0.18);
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+    }
+
+    .cap-half--s1.is-active .cap-dot {
+      background: #9ef7e8;
+      box-shadow: 0 0 8px rgba(107, 238, 214, 0.95);
+    }
+
+    .cap-half--s1.is-active .cap-count {
+      background: rgba(8, 36, 32, 0.42);
+      border-color: rgba(158, 247, 232, 0.48);
+      color: #d8fff6;
+    }
+
+    /* Active Right Half (Chặng 2 · Imperial Gold Capsule) */
+    .cap-half--s2.is-active {
+      background: linear-gradient(
+        180deg,
+        rgba(255, 224, 138, 0.46) 0%,
+        rgba(224, 162, 54, 0.58) 55%,
+        rgba(148, 92, 20, 0.68) 100%
+      );
+      color: #fffef5;
+      font-weight: 700;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 248, 224, 0.62),
+        inset 2px 0 8px rgba(0, 0, 0, 0.18);
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.42);
+    }
+
+    .cap-half--s2.is-active .cap-dot {
+      background: #fff2b8;
+      box-shadow: 0 0 8px rgba(245, 203, 108, 0.95);
+    }
+
+    .cap-half--s2.is-active .cap-count {
+      background: rgba(34, 22, 6, 0.42);
+      border-color: rgba(255, 232, 168, 0.52);
+      color: #fff4ce;
+    }
+
+    /* ---------- Leaderboard Card ---------- */
+    .lb-board {
+      position: relative;
+      width: 100%;
+      min-width: 0;
+      border-radius: 28px;
+      background: linear-gradient(180deg, rgba(29, 90, 80, 0.46) 0%, rgba(16, 56, 50, 0.56) 100%);
+      border: 1px solid rgba(233, 194, 122, 0.34);
+      backdrop-filter: blur(26px) saturate(190%) brightness(1.08);
+      -webkit-backdrop-filter: blur(26px) saturate(190%) brightness(1.08);
+      padding: clamp(12px, 1.85vh, 24px) clamp(16px, 2vw, 28px);
+      box-shadow:
+        0 28px 64px -18px rgba(4, 18, 16, 0.52),
+        inset 0 1px 0 rgba(251, 239, 210, 0.28);
+    }
+
+    .lb-board::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 36px;
+      right: 36px;
+      height: 1px;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, transparent, rgba(251, 239, 210, 0.52) 50%, transparent);
+      pointer-events: none;
+    }
+
+    /* Top Bar inside Board (switches per layout option) */
+    .lb-c-tabs-bar {
+      position: relative;
+      z-index: 25;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 14px;
+      padding-bottom: clamp(9px, 1.2vh, 13px);
+      margin-bottom: clamp(7px, 0.95vh, 11px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.11);
+    }
+
+    .lb-c-tabs-spacer {
+      min-width: 0;
+    }
+
+    .lb-c-tabs-center {
+      justify-self: center;
+    }
+
+    .lb-c-tabs-right {
+      justify-self: end;
+      display: flex;
+      align-items: center;
+    }
+
+    /* Option 2: capsule moved to Hero, top bar keeps only scale info aligned right */
+    .lb[data-layout="opt2"] .lb-c-tabs-bar {
+      display: flex;
+      justify-content: flex-end;
+      padding-bottom: clamp(7px, 0.95vh, 10px);
+    }
+
+    .lb[data-layout="opt2"] .lb-c-tabs-spacer,
+    .lb[data-layout="opt2"] .lb-c-tabs-center {
+      display: none;
+    }
+
+    /* Option 3: capsule & scale moved to bottom dock, board starts cleanly with headers */
+    .lb[data-layout="opt3"] .lb-c-tabs-bar {
+      display: none;
+    }
+
+    .lb-c-scale {
+      font-size: 12px;
+      line-height: 16px;
+      font-weight: 600;
+      color: rgba(220, 255, 248, 0.82);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+
+    .lb-tip-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .lb-tip-btn {
+      width: 17px;
+      height: 17px;
+      padding: 0;
+      border-radius: 9999px;
+      border: 1px solid rgba(245, 203, 108, 0.72);
+      background: rgba(12, 42, 37, 0.85);
+      color: var(--gold-warm);
+      font-family: inherit;
+      font-size: 11px;
+      line-height: 1;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: help;
+    }
+
+    .lb-tip-popover {
+      position: absolute;
+      top: calc(100% + 10px);
+      right: 0;
+      width: 280px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 11px 13px;
+      border-radius: 14px;
+      background: rgba(15, 29, 30, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.48);
+      color: var(--on-surface);
+      font-size: 12px;
+      line-height: 1.45;
+      font-weight: 500;
+      text-align: left;
+      white-space: normal;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      z-index: 40;
+      transition: opacity 150ms ease;
+    }
+
+    .lb[data-layout="opt3"] .lb-tip-popover {
+      top: auto;
+      bottom: calc(100% + 10px);
+      right: auto;
+      left: 0;
+    }
+
+    .lb-tip-wrap:hover .lb-tip-popover,
+    .lb-tip-wrap:focus-within .lb-tip-popover {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .lb-tip-title {
+      color: var(--gold-warm);
+      font-weight: 700;
+      padding-bottom: 4px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .lb-tip-line b { color: #fff2c6; }
+
+    /* ---------- Table Header & Rows ---------- */
+    .lb-head {
+      position: relative;
+      z-index: 15;
+      display: grid;
+      grid-template-columns: 66px minmax(240px, 286px) 1fr 196px;
+      align-items: center;
+      gap: 16px;
+      padding: 0 18px clamp(6px, 0.95vh, 11px);
+      border-left: 2px solid transparent;
+      border-right: 2px solid transparent;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.11);
+    }
+
+    .lb-head-col {
+      font-size: 12px;
+      line-height: 16px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--gold-warm);
+    }
+
+    .lb-head-col--center { text-align: center; }
+
+    .lb-flat-cols {
+      display: grid;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .lb-board.is-s2 .lb-flat-cols {
+      grid-template-columns: 76px 14px repeat(5, minmax(42px, 1fr));
+    }
+
+    .lb-board.is-s1 .lb-flat-cols {
+      grid-template-columns: repeat(2, minmax(88px, 1fr)) 16px minmax(96px, 130px);
+      gap: 8px;
+    }
+
+    .lb-col-lbl {
+      text-align: center;
+      font-size: 11.5px;
+      line-height: 15px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: rgba(214, 245, 238, 0.78);
+      white-space: nowrap;
+    }
+
+    .lb-col-lbl--kd { color: var(--gold-warm); }
+
+    .lb-col-sep {
+      width: 1px;
+      height: 16px;
+      justify-self: center;
+      background: rgba(245, 203, 108, 0.34);
+    }
+
+    .lb-rows {
+      list-style: none;
+      margin: 0;
+      padding: clamp(8px, 1.05vh, 13px) 0 0;
+      display: flex;
+      flex-direction: column;
+      gap: clamp(6px, 1.05vh, 11px);
+    }
+
+    .lb-row {
+      position: relative;
+      display: grid;
+      grid-template-columns: 66px minmax(240px, 286px) 1fr 196px;
+      align-items: center;
+      gap: 16px;
+      padding: clamp(7px, 1.15vh, 12px) 18px;
+      border-radius: 18px;
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      background: rgba(255, 255, 255, 0.055);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    .lb-row::before {
+      content: '';
+      position: absolute;
+      left: 7px;
+      top: 14px;
+      bottom: 14px;
+      width: 3.5px;
+      border-radius: 9999px;
+      background: rgba(145, 224, 210, 0.45);
+    }
+
+    .lb-row.r1 {
+      background: linear-gradient(90deg, rgba(245, 203, 108, 0.18) 0%, rgba(255, 255, 255, 0.06) 65%);
+      border-color: rgba(245, 203, 108, 0.46);
+      box-shadow: inset 0 1px 0 rgba(255, 240, 198, 0.24), 0 10px 24px rgba(0, 0, 0, 0.22);
+    }
+    .lb-row.r1::before { background: linear-gradient(to bottom, #fff6cf, var(--primary)); }
+
+    .lb-row.r2 {
+      background: linear-gradient(90deg, rgba(107, 238, 214, 0.13) 0%, rgba(255, 255, 255, 0.05) 65%);
+      border-color: rgba(107, 238, 214, 0.34);
+    }
+    .lb-row.r2::before { background: linear-gradient(to bottom, #d4fff6, var(--secondary)); }
+
+    .lb-row.r3 {
+      background: linear-gradient(90deg, rgba(190, 114, 64, 0.13) 0%, rgba(255, 255, 255, 0.045) 65%);
+      border-color: rgba(190, 114, 64, 0.34);
+    }
+    .lb-row.r3::before { background: linear-gradient(to bottom, #d68550, #964e24); }
+
+    .lb-row.r4 {
+      background: rgba(255, 255, 255, 0.045);
+      border-color: rgba(255, 255, 255, 0.1);
+    }
+    .lb-row.r4::before { background: rgba(135, 195, 185, 0.42); }
+
+    .lb-row.is-cm {
+      background: linear-gradient(90deg, rgba(224, 77, 52, 0.24) 0%, rgba(255, 255, 255, 0.06) 68%);
+      border-color: rgba(240, 108, 80, 0.62);
+      box-shadow: inset 0 1px 0 rgba(255, 224, 214, 0.2), 0 12px 28px rgba(224, 77, 52, 0.16);
+    }
+    .lb-row.is-cm::before { background: linear-gradient(to bottom, #ffe296, #ff6b4a, #c73220); }
+
+    .lb-rank {
+      font-family: var(--font-lb-display);
+      font-optical-sizing: auto;
+      font-size: clamp(32px, 4.4vh, 48px);
+      line-height: 1;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      font-variant-numeric: lining-nums tabular-nums;
+      text-align: center;
+      color: rgba(235, 248, 244, 0.9);
+    }
+
+    .lb-row.r1 .lb-rank {
+      color: var(--gold-warm);
+      text-shadow: 0 0 18px rgba(245, 203, 108, 0.38);
+    }
+    .lb-row.r2 .lb-rank { color: #9ef7e8; }
+    .lb-row.r3 .lb-rank { color: #e2a278; }
+    .lb-row.r1.is-cm .lb-rank {
+      color: var(--gold-warm);
+      text-shadow: 0 0 20px rgba(245, 203, 108, 0.5);
+    }
+
+    .lb-team {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .lb-mascot {
+      position: relative;
+      flex-shrink: 0;
+      width: clamp(46px, 6vh, 64px);
+      height: clamp(46px, 6vh, 64px);
+    }
+
+    .lb-mascot-img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: 9999px;
+      overflow: hidden;
+      border: 2.5px solid rgba(245, 203, 108, 0.85);
+      background: var(--surface);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.42);
+    }
+
+    .lb-row.r1 .lb-mascot-img { border-color: var(--gold-warm); box-shadow: 0 0 16px rgba(245, 203, 108, 0.35); }
+    .lb-row.r2 .lb-mascot-img { border-color: var(--secondary); }
+    .lb-row.r3 .lb-mascot-img { border-color: var(--bronze); }
+    .lb-mascot.is-cm .lb-mascot-img { border-color: #ff6b4a; }
+
+    .lb-mascot-img img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scale(1.1);
+    }
+
+    .lb-team-txt {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .lb-team-name-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .lb-team-txt b {
+      font-family: var(--font-lb-display);
+      font-optical-sizing: auto;
+      font-size: clamp(16px, 1.95vh, 19px);
+      line-height: 1.25;
+      font-weight: 700;
+      color: var(--gold-ivory);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .lb-team-txt small {
+      font-size: clamp(14px, 1.6vh, 15.5px);
+      line-height: 1.3;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      color: #e4fff9;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.58);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .lb-row-badge {
+      flex-shrink: 0;
+      padding: 2px 8px;
+      border-radius: 9999px;
+      font-size: 10px;
+      line-height: 14px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      background: linear-gradient(90deg, #ff6347, #b52414);
+      border: 1px solid var(--gold-warm);
+      color: var(--gold-ivory);
+      box-shadow: 0 0 10px rgba(224, 77, 52, 0.45);
+    }
+
+    .lb-row-sep {
+      width: 1px;
+      height: 30px;
+      justify-self: center;
+      background: linear-gradient(to bottom, transparent, rgba(255, 255, 255, 0.22), transparent);
+    }
+
+    .lb-c-s1-total {
+      font-family: var(--font-lb-cell-num);
+      font-size: clamp(20px, 2.5vh, 25px);
+      font-weight: 700;
+      color: #dffef7;
+      text-align: center;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+
+    .lb-cell-kd {
+      justify-self: center;
+      min-width: 56px;
+      padding: 6px 10px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(245, 203, 108, 0.42);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+      font-family: var(--font-lb-cell-num);
+      font-size: clamp(16px, 2vh, 20px);
+      line-height: 1.1;
+      font-weight: 700;
+      color: #ffeab0;
+      text-align: center;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+
+    .lb-cell {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: clamp(44px, 5.4vh, 54px);
+      padding: 4px 2px;
+      border-radius: 12px;
+      text-align: center;
+    }
+
+    .lb-cell--empty {
+      color: rgba(220, 255, 248, 0.36);
+      font-size: 18px;
+      font-weight: 600;
+    }
+
+    .lb-cell-main {
+      font-family: var(--font-lb-cell-num);
+      font-size: clamp(16px, 2vh, 20px);
+      line-height: 1.05;
+      font-weight: 700;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+
+    .lb-cell-sub {
+      font-size: clamp(11px, 1.25vh, 12.5px);
+      line-height: 1.1;
+      font-weight: 600;
+      margin-top: 2px;
+      opacity: 0.88;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .lb-cell--p1 {
+      background: linear-gradient(180deg, rgba(255, 224, 128, 0.26), rgba(212, 146, 34, 0.18));
+      border: 1px solid rgba(247, 208, 107, 0.72);
+      color: #fffef2;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26), 0 4px 12px rgba(245, 203, 108, 0.16);
+    }
+    .lb-cell--p1 .lb-cell-sub { color: #ffe69e; }
+
+    .lb-cell--p2 {
+      background: linear-gradient(180deg, rgba(64, 236, 208, 0.22), rgba(18, 122, 110, 0.32));
+      border: 1px solid rgba(94, 242, 214, 0.56);
+      color: #ebfffc;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    }
+    .lb-cell--p2 .lb-cell-sub { color: #9ffcf0; }
+
+    .lb-cell--p3 { color: #e4ac84; }
+    .lb-cell--p3 .lb-cell-sub { opacity: 0.74; }
+    .lb-cell--p4 { color: rgba(214, 235, 230, 0.66); }
+    .lb-cell--p4 .lb-cell-sub { opacity: 0.72; }
+
+    .lb-total {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: clamp(4px, 0.6vh, 7px);
+      padding: clamp(5px, 0.8vh, 9px) 14px;
+      border-radius: 16px;
+      border: 1px solid transparent;
+    }
+
+    .lb-row.r1 .lb-total {
+      background: rgba(0, 0, 0, 0.36);
+      border-color: rgba(245, 203, 108, 0.52);
+      box-shadow: inset 0 1px 0 rgba(255, 240, 198, 0.2), 0 8px 22px rgba(0, 0, 0, 0.24);
+    }
+
+    .lb-row.is-cm .lb-total {
+      background: rgba(66, 18, 14, 0.46);
+      border-color: rgba(240, 108, 80, 0.58);
+    }
+
+    .lb-total strong {
+      font-family: var(--font-lb-display);
+      font-optical-sizing: auto;
+      font-size: clamp(36px, 5vh, 54px);
+      line-height: 0.98;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      font-variant-numeric: lining-nums tabular-nums;
+      color: var(--gold-ivory);
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
+    }
+
+    .lb-row.r1 .lb-total strong {
+      color: #fffef5;
+      text-shadow: 0 0 18px rgba(255, 224, 130, 0.48), 0 2px 6px rgba(0, 0, 0, 0.65);
+    }
+
+    .lb-meter {
+      display: block;
+      width: 100%;
+      height: clamp(6px, 0.8vh, 8px);
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+    }
+
+    .lb-meter > i {
+      display: block;
+      height: 100%;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, var(--secondary), var(--primary));
+    }
+
+    .lb-row.r1 .lb-meter > i { background: linear-gradient(90deg, var(--primary), #fff0b8); }
+    .lb-row.r2 .lb-meter > i { background: linear-gradient(90deg, #2cb59d, var(--secondary)); }
+    .lb-row.r3 .lb-meter > i { background: linear-gradient(90deg, #944d24, #cf7e4a); }
+    .lb-row.r4 .lb-meter > i { background: linear-gradient(90deg, #327a6d, #62b5a6); }
+    .lb-row.is-cm .lb-meter > i { background: linear-gradient(90deg, #ff7a45, var(--tertiary)); }
+
+    .lb-total-sub {
+      font-size: clamp(12.5px, 1.45vh, 14px);
+      line-height: 1.2;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: rgba(224, 255, 248, 0.9);
+    }
+
+    /* ---------- Bottom Action Bar (adapts for Option 3 Dock) ---------- */
+    .lb-legend-bar {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 12px;
+      padding: 0 8px;
+    }
+
+    .lb-dock-left,
+    .lb-dock-center {
+      display: none;
+    }
+
+    .lb-dock-right {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+    }
+
+    .lb[data-layout="opt3"] .lb-legend-bar {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .lb[data-layout="opt3"] .lb-dock-left {
+      display: flex;
+      justify-self: start;
+      align-items: center;
+      padding: 7px 14px;
+      border-radius: 9999px;
+      background: rgba(8, 28, 25, 0.56);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(18px) saturate(180%);
+      -webkit-backdrop-filter: blur(18px) saturate(180%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 8px 20px rgba(0, 0, 0, 0.24);
+    }
+
+    .lb[data-layout="opt3"] .lb-dock-center {
+      display: flex;
+      justify-self: center;
+      animation: fadeSlideIn 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    }
+
+    .lb[data-layout="opt3"] .lb-dock-right {
+      justify-self: end;
+    }
+
+    .lb-champ-trigger {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: clamp(6px, 0.85vh, 9px) 20px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: rgba(255, 249, 235, 0.48);
+      font-family: inherit;
+      font-size: 13.5px;
+      line-height: 18px;
+      font-weight: 700;
+      opacity: 0.78;
+      cursor: not-allowed;
+      backdrop-filter: blur(18px) saturate(180%);
+      -webkit-backdrop-filter: blur(18px) saturate(180%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    .lb-stage-footer {
+      position: relative;
+      z-index: 10;
+      padding: 0 24px clamp(6px, 1vh, 12px);
+      text-align: center;
+    }
+
+    .lb-stage-footer p {
+      margin: 0;
+      font-size: 13px;
+      line-height: 18px;
+      font-weight: 500;
+      color: rgba(255, 249, 235, 0.9);
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+    }
+
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: none; }
+    }
+
+    /* ---------- Responsive ---------- */
+    @media (max-width: 1180px) {
+      .lb-head, .lb-row {
+        grid-template-columns: 54px minmax(190px, 230px) 1fr 156px;
+        gap: 12px;
+      }
+      .lb-board.is-s2 .lb-flat-cols {
+        grid-template-columns: 60px 10px repeat(5, minmax(36px, 1fr));
+      }
+    }
+
+    @media (max-width: 820px) {
+      .lb-c-tabs-bar {
+        grid-template-columns: 1fr;
+        justify-items: center;
+      }
+      .lb-c-tabs-spacer { display: none; }
+      .lb-c-tabs-right { justify-self: center; }
+
+      .lb[data-layout="opt3"] .lb-legend-bar {
+        grid-template-columns: 1fr;
+        justify-items: center;
+      }
+      .lb[data-layout="opt3"] .lb-dock-left,
+      .lb[data-layout="opt3"] .lb-dock-right {
+        justify-self: center;
+      }
+
+      .lb-head { display: none; }
+      .lb-row {
+        grid-template-columns: 36px minmax(0, 1fr) auto;
+        gap: 8px 10px;
+        padding: 10px 12px;
+      }
+      .lb-row .lb-flat-cols {
+        grid-row: 2;
+        grid-column: 1 / -1;
+      }
+      .lb-total-sub { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Sticky Preview Switcher -->
+  <nav class="pv-bar" aria-label="Chọn phương án vị trí Toggle">
+    <div class="pv-bar-inner">
+      <div class="pv-row-top">
+        <div class="pv-presets">
+          <button type="button" class="pv-btn is-active" data-opt="opt1">
+            <span class="pv-kbd">1</span>
+            <span>Giữa đầu bảng</span>
+            <span class="pv-badge">Theo yêu cầu</span>
+          </button>
+          <button type="button" class="pv-btn" data-opt="opt2">
+            <span class="pv-kbd">2</span>
+            <span>Nổi dưới Hero</span>
+          </button>
+          <button type="button" class="pv-btn" data-opt="opt3">
+            <span class="pv-kbd">3</span>
+            <span>Dock cuối bảng</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="pv-meta">
+        <span id="pv-summary"></span>
+        <span class="pv-meta-hint">Phím 1–3 để đổi vị trí · Bấm vào viên nang để thử chuyển Chặng 1 / Chặng 2</span>
+      </div>
+    </div>
+  </nav>
+
+  <section id="lb-root" class="lb" data-layout="opt1">
+    <div class="lb-bg" aria-hidden="true">
+      <img class="lb-bg-arena" src="/landing/img/leaderboard/arena-backdrop-harbor.jpg" alt="" />
+      <div class="lb-bg-v"></div>
+      <div class="lb-bg-h"></div>
+      <div class="lb-bg-glow"></div>
+      <svg class="lb-corner lb-corner--tl" viewBox="0 0 48 48" fill="none">
+        <path d="M2 24V6C2 3.8 3.8 2 6 2H24M10 10H18M10 10V18" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" />
+      </svg>
+      <svg class="lb-corner lb-corner--tr" viewBox="0 0 48 48" fill="none">
+        <path d="M2 24V6C2 3.8 3.8 2 6 2H24M10 10H18M10 10V18" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" />
+      </svg>
+      <svg class="lb-corner lb-corner--bl" viewBox="0 0 48 48" fill="none">
+        <path d="M2 24V6C2 3.8 3.8 2 6 2H24M10 10H18M10 10V18" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" />
+      </svg>
+      <svg class="lb-corner lb-corner--br" viewBox="0 0 48 48" fill="none">
+        <path d="M2 24V6C2 3.8 3.8 2 6 2H24M10 10H18M10 10V18" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" />
+      </svg>
+    </div>
+
+    <main class="lb-stage-main">
+      <!-- Stage Hero -->
+      <section class="lb-hero">
+        <h1 class="lb-headline">Thịnh Yến Hợp Bích</h1>
+        <div class="lb-sub">
+          <span class="lb-sub-line" aria-hidden="true"></span>
+          <span class="lb-sub-label">Bảng điểm</span>
+          <span class="lb-sub-line lb-sub-line--right" aria-hidden="true"></span>
+        </div>
+
+        <!-- Option 2 Slot: Capsule Pill below Hero -->
+        <div id="slot-opt2" class="lb-hero-toggle-slot"></div>
+      </section>
+
+      <!-- Leaderboard Card -->
+      <section id="lb-board" class="lb-board is-s2" aria-label="Bảng xếp hạng 4 đội">
+        <div class="lb-c-tabs-bar">
+          <div class="lb-c-tabs-spacer" aria-hidden="true"></div>
+
+          <!-- Option 1 Slot: Centered Capsule Pill at Top of Board -->
+          <div id="slot-opt1" class="lb-c-tabs-center">
+            <div id="capsule-toggle" class="cap-pill" role="tablist" aria-label="Chọn chặng thi đấu">
+              <button type="button" role="tab" class="cap-half cap-half--s1" data-stage="warmup" aria-selected="false">
+                <span class="cap-dot" aria-hidden="true"></span>
+                <span>Chặng 1</span>
+                <span class="cap-count">2/2</span>
+              </button>
+              <button type="button" role="tab" class="cap-half cap-half--s2 is-active" data-stage="stage2" aria-selected="true">
+                <span class="cap-dot" aria-hidden="true"></span>
+                <span>Chặng 2</span>
+                <span class="cap-count">3 ván</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="scale-top-slot" class="lb-c-tabs-right">
+            <div id="lb-scale-widget" class="lb-c-scale">
+              <span id="lb-scale-text">Điểm: 7 · 5 · 3 · 2</span>
+              <span class="lb-tip-wrap">
+                <button type="button" class="lb-tip-btn" aria-label="Quy đổi điểm KĐ">?</button>
+                <span class="lb-tip-popover" role="tooltip">
+                  <span class="lb-tip-title">Quy đổi KĐ (theo hạng Chặng 1)</span>
+                  <span class="lb-tip-line"><b>#1: +7</b> · <b>#2: +5</b> · <b>#3: +3</b> · <b>#4: +2</b></span>
+                  <span class="lb-tip-line">Đồng điểm: Top 1 → V2 → Top 2</span>
+                </span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div id="lb-head" class="lb-head"></div>
+        <ol id="lb-rows" class="lb-rows"></ol>
+      </section>
+
+      <!-- Bottom Bar (also hosts Option 3 Floating Dock) -->
+      <section class="lb-legend-bar" aria-label="Thanh công cụ bảng điểm">
+        <div id="scale-dock-slot" class="lb-dock-left"></div>
+        <div id="slot-opt3" class="lb-dock-center"></div>
+        <div class="lb-dock-right">
+          <button
+            type="button"
+            disabled
+            title="Chưa xác định đội vô địch — Mở khóa khi có đội chốt hạ Checkmate 18đ"
+            class="lb-champ-trigger"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+            <span>Vinh danh Quán Quân</span>
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="lb-stage-footer">
+      <p>TFT Double Up 2v2 · Thịnh Yến Hợp Bích 2026</p>
+    </footer>
+  </section>
+
+  <script>
+    const LAYOUT_OPTIONS = {
+      opt1: {
+        summary: '<strong>Option 1 · Giữa đầu bảng:</strong> Viên nang chia đôi nằm chính giữa thanh đầu bảng (cân đối 3 cột), thang điểm 7·5·3·2 gọn bên phải.',
+      },
+      opt2: {
+        summary: '<strong>Option 2 · Nổi dưới Hero:</strong> Viên nang tách lên ngay dưới nhãn BẢNG ĐIỂM làm cụm điều hướng sân khấu, giải phóng đỉnh bảng.',
+      },
+      opt3: {
+        summary: '<strong>Option 3 · Dock cuối bảng (iOS Dock):</strong> Viên nang nằm ở thanh nổi phía dưới bảng, phần đầu bảng đi thẳng vào tiêu đề cột.',
+      },
+    };
+
+    const TEAMS = [
+      {
+        id: 1,
+        teamName: 'Long Đình Hỷ Lạc',
+        p1: 'Minh Khôi',
+        p2: 'Gia Bảo',
+        img: '/landing/img/leaderboard/mascot-choncc.png',
+        warmupRank: 1,
+        warmupPts: 10,
+        seed: 7,
+        warmup: [{ rank: 1, points: 5 }, { rank: 1, points: 5 }],
+        rank: 1,
+        total: 22,
+        isCm: true,
+        s2: [{ rank: 1, points: 7 }, { rank: 2, points: 5 }, { rank: 3, points: 3 }, null, null],
+      },
+      {
+        id: 2,
+        teamName: 'Bích Ngọc Hiệp Ảnh',
+        p1: 'Thảo Vy',
+        p2: 'Hoàng Nam',
+        img: '/landing/img/leaderboard/mascot-pengu.png',
+        warmupRank: 2,
+        warmupPts: 8,
+        seed: 5,
+        warmup: [{ rank: 2, points: 4 }, { rank: 2, points: 4 }],
+        rank: 2,
+        total: 17,
+        isCm: false,
+        s2: [{ rank: 3, points: 3 }, { rank: 1, points: 7 }, { rank: 4, points: 2 }, null, null],
+      },
+      {
+        id: 3,
+        teamName: 'Liên Hoa Mộng Cảnh',
+        p1: 'Anh Tuấn',
+        p2: 'Khánh Linh',
+        img: '/landing/img/leaderboard/mascot-poro.png',
+        warmupRank: 3,
+        warmupPts: 6,
+        seed: 3,
+        warmup: [{ rank: 3, points: 3 }, { rank: 3, points: 3 }],
+        rank: 3,
+        total: 15,
+        isCm: false,
+        s2: [{ rank: 2, points: 5 }, { rank: 4, points: 2 }, { rank: 2, points: 5 }, null, null],
+      },
+      {
+        id: 4,
+        teamName: 'Thanh Long Lôi Vũ',
+        p1: 'Đức Mạnh',
+        p2: 'Ngọc Hân',
+        img: '/landing/img/leaderboard/mascot-aoshin.png',
+        warmupRank: 4,
+        warmupPts: 4,
+        seed: 2,
+        warmup: [{ rank: 4, points: 2 }, { rank: 4, points: 2 }],
+        rank: 4,
+        total: 14,
+        isCm: false,
+        s2: [{ rank: 4, points: 2 }, { rank: 3, points: 3 }, { rank: 1, points: 7 }, null, null],
+      },
+    ];
+
+    let activeStage = 'stage2';
+    let activeLayout = 'opt1';
+
+    const lbRoot = document.getElementById('lb-root');
+    const lbBoard = document.getElementById('lb-board');
+    const lbHead = document.getElementById('lb-head');
+    const lbRows = document.getElementById('lb-rows');
+    const lbScaleText = document.getElementById('lb-scale-text');
+    const pvSummary = document.getElementById('pv-summary');
+
+    const capsuleToggle = document.getElementById('capsule-toggle');
+    const scaleWidget = document.getElementById('lb-scale-widget');
+    const slotOpt1 = document.getElementById('slot-opt1');
+    const slotOpt2 = document.getElementById('slot-opt2');
+    const slotOpt3 = document.getElementById('slot-opt3');
+    const scaleTopSlot = document.getElementById('scale-top-slot');
+    const scaleDockSlot = document.getElementById('scale-dock-slot');
+
+    function renderRoundChip(m) {
+      if (!m) {
+        return '<div class="lb-cell lb-cell--empty"><span>—</span></div>';
+      }
+      return `
+        <div class="lb-cell lb-cell--p${m.rank}">
+          <span class="lb-cell-main">#${m.rank}</span>
+          <span class="lb-cell-sub">+${m.points}đ</span>
+        </div>
+      `;
+    }
+
+    function renderBoard() {
+      const isS1 = activeStage === 'warmup';
+      lbBoard.classList.toggle('is-s1', isS1);
+      lbBoard.classList.toggle('is-s2', !isS1);
+      lbScaleText.textContent = isS1 ? 'Điểm: 5 · 4 · 3 · 2' : 'Điểm: 7 · 5 · 3 · 2';
+
+      lbHead.innerHTML = `
+        <span class="lb-head-col lb-head-col--center">#</span>
+        <span class="lb-head-col">Đội thi đấu</span>
+        <div class="lb-flat-cols">
+          ${
+            isS1
+              ? `
+                <span class="lb-col-lbl">V1</span>
+                <span class="lb-col-lbl">V2</span>
+                <span class="lb-col-sep" aria-hidden="true"></span>
+                <span class="lb-col-lbl lb-col-lbl--kd">Tổng C1</span>
+              `
+              : `
+                <span class="lb-col-lbl lb-col-lbl--kd">KĐ</span>
+                <span class="lb-col-sep" aria-hidden="true"></span>
+                <span class="lb-col-lbl">V3</span>
+                <span class="lb-col-lbl">V4</span>
+                <span class="lb-col-lbl">V5</span>
+                <span class="lb-col-lbl">V6</span>
+                <span class="lb-col-lbl">V7</span>
+              `
+          }
+        </div>
+        <span class="lb-head-col lb-head-col--center">${isS1 ? 'Điểm KĐ' : 'Tổng điểm'}</span>
+      `;
+
+      const rows = isS1 ? [...TEAMS].sort((a, b) => a.warmupRank - b.warmupRank) : TEAMS;
+      lbRows.innerHTML = rows
+        .map((team) => {
+          const displayRank = isS1 ? team.warmupRank : team.rank;
+          const isCm = !isS1 && team.isCm;
+          const meterPct = isS1
+            ? Math.min(100, Math.round((team.warmupPts / 10) * 100))
+            : Math.min(100, Math.round((team.total / 18) * 100));
+
+          const midCells = isS1
+            ? `
+                ${renderRoundChip(team.warmup[0])}
+                ${renderRoundChip(team.warmup[1])}
+                <span class="lb-row-sep" aria-hidden="true"></span>
+                <div class="lb-c-s1-total">${team.warmupPts}đ</div>
+              `
+            : `
+                <div class="lb-cell-kd">+${team.seed}</div>
+                <span class="lb-row-sep" aria-hidden="true"></span>
+                ${team.s2.map(renderRoundChip).join('')}
+              `;
+
+          return `
+            <li class="lb-row r${displayRank}${isCm ? ' is-cm' : ''}">
+              <div class="lb-rank">${String(displayRank).padStart(2, '0')}</div>
+              <div class="lb-team">
+                <div class="lb-mascot${isCm ? ' is-cm' : ''}">
+                  <span class="lb-mascot-img"><img src="${team.img}" alt="${team.teamName}" /></span>
+                </div>
+                <div class="lb-team-txt">
+                  <div class="lb-team-name-row">
+                    <b>${team.teamName}</b>
+                    ${isCm ? '<span class="lb-row-badge">Checkmate</span>' : ''}
+                  </div>
+                  <small>${team.p1} · ${team.p2}</small>
+                </div>
+              </div>
+              <div class="lb-flat-cols">${midCells}</div>
+              <div class="lb-total">
+                <strong>${isS1 ? `+${team.seed}` : team.total}</strong>
+                <span class="lb-meter"><i style="width:${meterPct}%"></i></span>
+                <span class="lb-total-sub">${isS1 ? `Hạng ${team.warmupRank}` : `${team.total} / 18đ`}</span>
+              </div>
+            </li>
+          `;
+        })
+        .join('');
+    }
+
+    function setLayout(opt) {
+      if (!LAYOUT_OPTIONS[opt]) return;
+      activeLayout = opt;
+      lbRoot.setAttribute('data-layout', opt);
+      pvSummary.innerHTML = LAYOUT_OPTIONS[opt].summary;
+
+      if (opt === 'opt1') {
+        slotOpt1.appendChild(capsuleToggle);
+        scaleTopSlot.appendChild(scaleWidget);
+      } else if (opt === 'opt2') {
+        slotOpt2.appendChild(capsuleToggle);
+        scaleTopSlot.appendChild(scaleWidget);
+      } else {
+        slotOpt3.appendChild(capsuleToggle);
+        scaleDockSlot.appendChild(scaleWidget);
+      }
+
+      document.querySelectorAll('.pv-btn').forEach((btn) => {
+        btn.classList.toggle('is-active', btn.dataset.opt === opt);
+      });
+    }
+
+    capsuleToggle.querySelectorAll('.cap-half').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        activeStage = tab.dataset.stage;
+        capsuleToggle.querySelectorAll('.cap-half').forEach((t) => {
+          const isMatch = t.dataset.stage === activeStage;
+          t.classList.toggle('is-active', isMatch);
+          t.setAttribute('aria-selected', String(isMatch));
+        });
+        renderBoard();
+      });
+    });
+
+    document.querySelectorAll('.pv-btn').forEach((btn) => {
+      btn.addEventListener('click', () => setLayout(btn.dataset.opt));
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === '1') setLayout('opt1');
+      if (e.key === '2') setLayout('opt2');
+      if (e.key === '3') setLayout('opt3');
+    });
+
+    setLayout('opt1');
+    renderBoard();
+  </script>
+</body>
+</html>

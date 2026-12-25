@@ -1,0 +1,1786 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Preview 2 Mẫu Nâng Bậc Phẩm Chất (T1 → T4) — Thịnh Yến Hoa Bích</title>
+    <style>
+      @font-face {
+        font-family: 'Display';
+        font-weight: 700;
+        font-display: swap;
+        src: url('./landing/fonts/cinzel-latin-700-normal.woff2') format('woff2');
+        unicode-range: U+0000-00FF, U+2000-206F;
+      }
+      @font-face {
+        font-family: 'Display';
+        font-weight: 700;
+        font-display: swap;
+        src: url('./landing/fonts/cinzel-latin-ext-700-normal.woff2') format('woff2');
+        unicode-range: U+0100-02AF, U+1E00-1EFF;
+      }
+      @font-face {
+        font-family: 'Sans';
+        font-weight: 400;
+        font-display: swap;
+        src: url('./landing/fonts/be-vietnam-pro-vietnamese-400-normal.woff2') format('woff2');
+        unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+      }
+      @font-face {
+        font-family: 'Sans';
+        font-weight: 400;
+        font-display: swap;
+        src: url('./landing/fonts/be-vietnam-pro-latin-400-normal.woff2') format('woff2');
+        unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+      }
+      @font-face {
+        font-family: 'Sans';
+        font-weight: 600;
+        font-display: swap;
+        src: url('./landing/fonts/be-vietnam-pro-vietnamese-600-normal.woff2') format('woff2');
+        unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+      }
+      @font-face {
+        font-family: 'Sans';
+        font-weight: 600;
+        font-display: swap;
+        src: url('./landing/fonts/be-vietnam-pro-latin-600-normal.woff2') format('woff2');
+        unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+      }
+      @font-face {
+        font-family: 'Sans';
+        font-weight: 800;
+        font-display: swap;
+        src: url('./landing/fonts/be-vietnam-pro-vietnamese-800-normal.woff2') format('woff2');
+        unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+      }
+      @font-face {
+        font-family: 'Sans';
+        font-weight: 800;
+        font-display: swap;
+        src: url('./landing/fonts/be-vietnam-pro-latin-800-normal.woff2') format('woff2');
+        unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+      }
+
+      :root {
+        --bg-deep: #041312;
+        --cream: #fbefd2;
+        --gold: #e9c27a;
+        --tier-main: #ffe29b;
+        --tier-deep: #ffd24d;
+        --tier-light: #fff6cc;
+        --tier-rgb: 255, 226, 155;
+      }
+
+      *, *::before, *::after { box-sizing: border-box; }
+
+      html, body {
+        margin: 0; padding: 0;
+        width: 100%; height: 100dvh; overflow: hidden;
+        background: var(--bg-deep); color: var(--cream);
+        font-family: 'Sans', system-ui, -apple-system, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+      }
+
+      .scene {
+        position: relative; width: 100%; height: 100dvh; overflow: hidden;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        background: radial-gradient(ellipse at 50% 48%, #0f3a35 0%, #092421 48%, #041312 100%);
+        touch-action: none;
+      }
+
+      .ambient-vignette {
+        position: fixed; inset: 0; z-index: 2; pointer-events: none;
+        background:
+          radial-gradient(circle at 50% 52%, transparent 32%, rgba(2, 10, 10, 0.72) 100%),
+          linear-gradient(180deg, rgba(2, 10, 10, 0.45) 0%, transparent 18%, transparent 78%, rgba(2, 10, 10, 0.72) 100%);
+      }
+
+      #backCanvas, #frontCanvas {
+        position: fixed; inset: 0; width: 100%; height: 100%;
+        display: block; pointer-events: none;
+      }
+      #backCanvas { z-index: 5; }
+      #frontCanvas { z-index: 25; }
+      #frontCanvas.is-over { z-index: 35; }
+
+      #flashBurst {
+        position: fixed; inset: 0; z-index: 45; pointer-events: none; opacity: 0;
+      }
+      @keyframes gachaFlashFade {
+        0% { opacity: 0.92; }
+        25% { opacity: 0.72; }
+        100% { opacity: 0; }
+      }
+      @keyframes blastFlashFade {
+        0% { opacity: 0.62; }
+        100% { opacity: 0; }
+      }
+      @keyframes upgradeFlashFade {
+        0% { opacity: 0.56; }
+        100% { opacity: 0; }
+      }
+      .gacha-flash-fade { animation: gachaFlashFade 0.68s ease-out forwards; }
+      .blast-flash-fade { animation: blastFlashFade 0.34s ease-out forwards; }
+      .upgrade-flash-fade { animation: upgradeFlashFade 0.28s ease-out forwards; }
+
+      /* ---------- TOP TOOLBAR ---------- */
+      .topbar {
+        position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 60;
+        width: min(96vw, 1140px);
+        display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+        gap: 8px 12px; padding: 8px 12px; border-radius: 16px;
+        background: rgba(4, 22, 20, 0.84);
+        backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+        border: 1px solid rgba(233, 194, 122, 0.34);
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+      }
+
+      .model-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+      .tab-btn {
+        appearance: none; cursor: pointer;
+        border: 1px solid rgba(233, 194, 122, 0.24);
+        background: rgba(8, 36, 33, 0.74);
+        color: rgba(251, 239, 210, 0.88);
+        font-family: inherit; font-size: 11.5px; font-weight: 600;
+        padding: 6px 12px; border-radius: 999px; white-space: nowrap;
+        transition: all 0.16s ease;
+      }
+      .tab-btn:hover {
+        border-color: rgba(233, 194, 122, 0.65); color: #fff6dc;
+        background: rgba(16, 56, 50, 0.92);
+      }
+      .tab-btn.active {
+        border-color: #ffe8a6; color: #1c1205;
+        background: linear-gradient(180deg, #f7db92 0%, #d4a042 100%);
+        box-shadow: 0 0 14px rgba(255, 218, 122, 0.44);
+      }
+
+      .right-controls { display: flex; align-items: center; gap: 8px; }
+      .perf-pill {
+        font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums;
+        color: #6ee7b7; background: rgba(4, 34, 28, 0.88);
+        border: 1px solid rgba(110, 231, 183, 0.34);
+        padding: 4px 10px; border-radius: 999px; white-space: nowrap;
+      }
+      .tier-group {
+        display: flex; align-items: center; gap: 4px; padding: 3px; border-radius: 999px;
+        background: rgba(2, 12, 11, 0.65); border: 1px solid rgba(233, 194, 122, 0.2);
+      }
+      .tier-btn {
+        appearance: none; cursor: pointer; border: 1px solid transparent; background: transparent;
+        color: rgba(255, 255, 255, 0.72); font-family: inherit; font-size: 11px; font-weight: 800;
+        padding: 4px 8px; border-radius: 999px; display: inline-flex; align-items: center; gap: 4px;
+      }
+      .tier-dot { width: 8px; height: 8px; border-radius: 50%; }
+      .tier-btn.active { background: rgba(255, 255, 255, 0.14); border-color: var(--dot-color); color: #fff; }
+      .reset-btn {
+        appearance: none; cursor: pointer;
+        border: 1px solid rgba(233, 194, 122, 0.45);
+        background: rgba(14, 45, 41, 0.85); color: #ffe8a6;
+        font-family: inherit; font-size: 11.5px; font-weight: 600;
+        padding: 6px 11px; border-radius: 999px;
+      }
+      .reset-btn:hover { background: rgba(24, 68, 62, 0.95); border-color: #ffe8a6; }
+
+      /* ---------- CHEST STAGE ---------- */
+      .stage-center {
+        position: relative; z-index: 15;
+        display: flex; flex-direction: column; align-items: center; margin-top: -14px;
+      }
+
+      @keyframes tyhbChestFloat {
+        0%, 100% { transform: translate3d(0, 0, 0); }
+        50% { transform: translate3d(0, -6px, 0); }
+      }
+      @keyframes tyhbChestOpenRecoil {
+        0% { transform: translate3d(0, 10px, 0) scale(1.06, 0.94); }
+        45% { transform: translate3d(0, -6px, 0) scale(0.99, 1.03); }
+        100% { transform: translate3d(0, 0, 0) scale(1); }
+      }
+      @keyframes tyhbWaterRipple {
+        0% { transform: scale(0.56); opacity: 0; }
+        22% { opacity: 0.7; }
+        100% { transform: scale(1.26); opacity: 0; }
+      }
+
+      .chest-wrap {
+        position: relative; width: min(62vw, 42vh, 350px); aspect-ratio: 1 / 1;
+        cursor: pointer; touch-action: none;
+      }
+      .chest-wrap[data-state="idle"] .chest-bob { animation: tyhbChestFloat 3.6s ease-in-out infinite; }
+      .chest-wrap[data-state="opened"] .chest-bob { animation: tyhbChestOpenRecoil 0.56s cubic-bezier(0.2, 1.15, 0.32, 1) forwards; }
+
+      .aura-neutral {
+        position: absolute; top: 58%; left: 50%; width: 96%; height: 96%;
+        transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none; opacity: 0.36;
+        background: radial-gradient(circle, rgba(255, 232, 175, 0.24) 0%, rgba(233, 194, 122, 0.1) 36%, rgba(233, 194, 122, 0.03) 58%, transparent 74%);
+      }
+      .aura-tier {
+        position: absolute; top: 56%; left: 50%; width: 146%; height: 136%;
+        transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none; opacity: 0;
+        background: radial-gradient(circle, rgba(var(--tier-rgb), 0.48) 0%, rgba(var(--tier-rgb), 0.2) 40%, rgba(var(--tier-rgb), 0.04) 62%, transparent 78%);
+      }
+
+      .ripples {
+        position: absolute; bottom: -2%; left: 50%; width: 96%; height: 24%;
+        transform: translateX(-50%); pointer-events: none;
+      }
+      .ripple-ring {
+        position: absolute; inset: 0; border-radius: 50%;
+        border: 1px solid rgba(244, 214, 138, 0.42); opacity: 0;
+        animation: tyhbWaterRipple 3.6s ease-out infinite;
+      }
+      .chest-wrap[data-state="shaking"] .ripple-ring { animation-duration: 1.2s; }
+
+      .contact-shadow {
+        position: absolute; bottom: 4.5%; left: 50%; width: 70%; height: 9%;
+        transform: translateX(-50%); border-radius: 50%; pointer-events: none;
+        background: radial-gradient(ellipse, rgba(2, 10, 12, 0.92) 0%, rgba(2, 10, 12, 0.42) 56%, transparent 80%);
+      }
+
+      .chest-bob {
+        position: relative; width: 100%; height: 100%;
+        transform-origin: 50% 82%; will-change: transform;
+      }
+      .chest-img {
+        position: absolute; inset: 0; width: 100%; height: 100%;
+        object-fit: contain; pointer-events: none; display: block;
+      }
+      .chest-open-back {
+        z-index: 2; opacity: 0; transform: scale(0.96); transform-origin: 50% 82%;
+        transition: transform 0.5s ease-out, opacity 0.25s ease-out;
+      }
+      .chest-open-front {
+        z-index: 6; opacity: 0; transform: scale(0.96); transform-origin: 50% 82%;
+        clip-path: polygon(0% 60%, 24% 60%, 30% 68%, 38% 68%, 41% 65%, 50% 69%, 59% 65%, 62% 68%, 70% 68%, 76% 60%, 100% 60%, 100% 100%, 0% 100%);
+        transition: transform 0.5s ease-out, opacity 0.25s ease-out;
+      }
+      .chest-closed { z-index: 7; opacity: 1; }
+      .chest-wrap[data-state="opened"] .chest-open-back,
+      .chest-wrap[data-state="opened"] .chest-open-front { opacity: 1; transform: scale(1); }
+      .chest-wrap[data-state="opened"] .chest-closed { opacity: 0; }
+
+      .interior-glow {
+        position: absolute; top: 50%; left: 22%; right: 22%; height: 22%;
+        z-index: 3; border-radius: 50%; mix-blend-mode: screen; pointer-events: none;
+        opacity: 0; transition: opacity 0.3s ease;
+        background: radial-gradient(ellipse at 50% 62%, #ffffff 0%, var(--tier-light) 28%, rgba(var(--tier-rgb), 0.78) 58%, transparent 84%);
+      }
+      .chest-wrap[data-state="opened"] .interior-glow { opacity: 0.96; }
+
+      .god-rays {
+        position: absolute; bottom: 33%; left: 50%; width: 240%; height: 185%;
+        z-index: 4; transform-origin: 50% 100%; mix-blend-mode: screen; pointer-events: none;
+        opacity: 0; transform: translateX(-50%) scaleY(0.12);
+        transition: transform 0.5s ease-out, opacity 0.45s ease-out;
+        background: conic-gradient(
+          from 180deg at 50% 100%,
+          transparent 0deg, transparent 138deg,
+          rgba(var(--tier-rgb), 0.24) 150deg,
+          rgba(255, 255, 255, 0.38) 160deg,
+          rgba(var(--tier-rgb), 0.12) 168deg,
+          var(--tier-light) 177deg, #ffffff 180deg, var(--tier-light) 183deg,
+          rgba(var(--tier-rgb), 0.12) 192deg,
+          rgba(255, 255, 255, 0.38) 200deg,
+          rgba(var(--tier-rgb), 0.24) 210deg,
+          transparent 222deg, transparent 360deg
+        );
+        mask-image: radial-gradient(ellipse 64% 92% at 50% 100%, #000 0%, #000 44%, transparent 100%);
+        -webkit-mask-image: radial-gradient(ellipse 64% 92% at 50% 100%, #000 0%, #000 44%, transparent 100%);
+      }
+      .chest-wrap[data-state="opened"] .god-rays { opacity: 0.92; transform: translateX(-50%) scaleY(1); }
+
+      .seam-svg {
+        position: absolute; inset: 0; width: 100%; height: 100%;
+        z-index: 8; overflow: visible; mix-blend-mode: screen; pointer-events: none; opacity: 0;
+      }
+
+      .lock-anchor {
+        position: absolute; top: 63.2%; left: 50%; width: 15%; aspect-ratio: 1 / 1;
+        transform: translate(-50%, -50%); z-index: 9; pointer-events: none; display: grid; place-items: center;
+      }
+      .lock-flare-neutral {
+        position: absolute; inset: -95%; border-radius: 50%; mix-blend-mode: screen;
+        opacity: 0.06; transform: scale(0.45);
+        background: radial-gradient(circle, rgba(255,255,255,0.92) 0%, rgba(255,238,185,0.62) 22%, rgba(233,194,122,0.22) 48%, transparent 70%);
+      }
+      .lock-flare-tier {
+        position: absolute; inset: -95%; border-radius: 50%; mix-blend-mode: screen;
+        opacity: 0; transform: scale(0.85);
+        background: radial-gradient(circle, rgba(255,255,255,0.9) 0%, rgba(var(--tier-rgb), 0.65) 26%, rgba(var(--tier-rgb), 0.22) 52%, transparent 74%);
+      }
+      .lock-cross-h {
+        position: absolute; top: 50%; left: 50%; width: 240%; height: 3.5px; opacity: 0;
+        transform: translate(-50%, -50%) scaleX(0);
+        background: linear-gradient(90deg, transparent, var(--tier-light), #ffffff, var(--tier-light), transparent);
+      }
+      .lock-cross-v {
+        position: absolute; top: 50%; left: 50%; width: 3.5px; height: 210%; opacity: 0;
+        transform: translate(-50%, -50%) scaleY(0);
+        background: linear-gradient(180deg, transparent, var(--tier-light), #ffffff, var(--tier-light), transparent);
+      }
+
+      .phase-badge {
+        margin-top: 4px; height: 18px;
+        font-size: 11px; font-weight: 800; letter-spacing: 0.24em; text-transform: uppercase;
+        color: #ffe69a; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+      }
+
+      /* ---------- BOTTOM HUD ---------- */
+      .bottom-hud {
+        position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); z-index: 60;
+        width: min(94vw, 790px); display: flex; flex-direction: column; align-items: center; gap: 9px;
+      }
+
+      .gufeng-btn {
+        position: relative; appearance: none; cursor: pointer; border: 0; background: transparent;
+        height: 50px; min-width: 244px; padding: 0 36px;
+        display: inline-flex; align-items: center; justify-content: center;
+        font-family: 'Display', Georgia, serif; font-size: 13.5px; font-weight: 700;
+        letter-spacing: 0.2em; text-transform: uppercase; color: #fff3cf;
+        text-shadow: 0 2px 6px rgba(30, 5, 0, 0.72);
+        filter: drop-shadow(0 12px 26px rgba(0, 0, 0, 0.58)) drop-shadow(0 0 20px rgba(217, 69, 43, 0.28));
+        transition: transform 0.14s ease, filter 0.14s ease; touch-action: none;
+      }
+      .gufeng-btn:hover { filter: drop-shadow(0 12px 28px rgba(0,0,0,0.62)) brightness(1.08); }
+      .gufeng-btn:active, .gufeng-btn.holding { transform: scale(0.97); }
+      .gufeng-btn.is-gold {
+        color: #1c1205; text-shadow: 0 1px 0 rgba(255, 245, 210, 0.45);
+        filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 18px rgba(233, 194, 122, 0.35));
+      }
+      .gufeng-btn svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+      .gufeng-btn span { position: relative; z-index: 2; white-space: nowrap; }
+
+      .info-card {
+        width: 100%; padding: 10px 16px; border-radius: 14px;
+        background: rgba(4, 22, 20, 0.84);
+        backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+        border: 1px solid rgba(233, 194, 122, 0.26);
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+        display: flex; flex-direction: column; gap: 7px;
+      }
+      .info-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+      .info-title { font-size: 13px; font-weight: 800; color: #ffe8a6; }
+      .info-tag {
+        font-size: 11px; font-weight: 600; color: #7ef0d6;
+        background: rgba(126, 240, 214, 0.1); border: 1px solid rgba(126, 240, 214, 0.28);
+        padding: 2px 9px; border-radius: 999px;
+      }
+      .info-desc { margin: 0; font-size: 12px; color: rgba(251, 239, 210, 0.84); line-height: 1.4; }
+
+      /* Live 4-tier upgrade ladder */
+      .ladder-row {
+        display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+      }
+      .ladder-pills { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+      .ladder-arrow { font-size: 11px; color: rgba(251, 239, 210, 0.36); }
+      .ladder-pill {
+        font-size: 10.5px; font-weight: 700; padding: 3px 9px; border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: rgba(255, 255, 255, 0.04);
+        color: rgba(251, 239, 210, 0.5);
+        transition: all 0.18s ease;
+      }
+      .ladder-pill.passed {
+        border-color: var(--pill-color);
+        color: var(--pill-color);
+        background: rgba(255, 255, 255, 0.08);
+      }
+      .ladder-pill.current {
+        border-color: var(--pill-color);
+        color: #0b1614;
+        background: var(--pill-color);
+        box-shadow: 0 0 14px var(--pill-color);
+        transform: scale(1.06);
+      }
+      .timer-meta {
+        font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums;
+        color: rgba(251, 239, 210, 0.84);
+      }
+
+      .charge-track { width: 100%; height: 5px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+      .charge-fill {
+        height: 100%; width: 0%; border-radius: 999px;
+        background: linear-gradient(90deg, #6ee7b7 0%, #7dd3fc 35%, #c084fc 68%, #ffe29b 100%);
+      }
+
+      @media (max-width: 640px) {
+        .topbar { top: 8px; padding: 6px 8px; gap: 6px; }
+        .tab-btn { font-size: 10.5px; padding: 5px 8px; }
+        .info-desc { font-size: 11px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="scene" id="scene">
+      <div class="ambient-vignette"></div>
+      <canvas id="backCanvas" aria-hidden="true"></canvas>
+      <canvas id="frontCanvas" aria-hidden="true"></canvas>
+
+      <header class="topbar">
+        <nav class="model-tabs" id="modelTabs" aria-label="Chọn mẫu nâng bậc">
+          <button class="tab-btn active" data-model="segmented">Mẫu 1: Đứt Nhịp &amp; Chạy Lại Từng Bậc</button>
+          <button class="tab-btn" data-model="continuous">Mẫu 2: Liên Tục 1 Mạch &amp; Đổi Màu Đồng Bộ</button>
+        </nav>
+
+        <div class="right-controls">
+          <span class="perf-pill" id="perfPill">60 FPS · 0.3ms</span>
+          <div class="tier-group" id="tierGroup" aria-label="Chọn bậc đích">
+            <button class="tier-btn" data-tier="tier1" style="--dot-color:#6ee7b7">
+              <span class="tier-dot" style="background:#6ee7b7"></span>T1
+            </button>
+            <button class="tier-btn" data-tier="tier2" style="--dot-color:#7dd3fc">
+              <span class="tier-dot" style="background:#7dd3fc"></span>T2
+            </button>
+            <button class="tier-btn" data-tier="tier3" style="--dot-color:#c084fc">
+              <span class="tier-dot" style="background:#c084fc"></span>T3
+            </button>
+            <button class="tier-btn active" data-tier="tier4" style="--dot-color:#ffe29b">
+              <span class="tier-dot" style="background:#ffe29b"></span>T4
+            </button>
+          </div>
+          <button class="reset-btn" id="resetBtn" type="button">Reset (R)</button>
+        </div>
+      </header>
+
+      <main class="stage-center">
+        <div
+          class="chest-wrap"
+          id="chestWrap"
+          data-state="idle"
+          role="button"
+          tabindex="0"
+          aria-label="Nhấn giữ rương để tụ khí và thả để xem nâng bậc phẩm chất"
+        >
+          <div class="aura-neutral" id="auraNeutral"></div>
+          <div class="aura-tier" id="auraTier"></div>
+
+          <div class="ripples">
+            <div class="ripple-ring" id="ripple0" style="animation-delay:0s"></div>
+            <div class="ripple-ring" id="ripple1" style="animation-delay:1.2s"></div>
+            <div class="ripple-ring" id="ripple2" style="animation-delay:2.4s"></div>
+          </div>
+
+          <div class="contact-shadow"></div>
+
+          <div class="chest-bob" id="chestBob">
+            <img src="./landing/img/gacha/chest-tft-open.png" alt="" draggable="false" class="chest-img chest-open-back" />
+            <div class="interior-glow"></div>
+            <div class="god-rays"></div>
+            <img src="./landing/img/gacha/chest-tft-open.png" alt="" draggable="false" class="chest-img chest-open-front" />
+            <img src="./landing/img/gacha/chest-tft-closed.png" alt="Rương báu Thịnh Yến" draggable="false" class="chest-img chest-closed" />
+
+            <svg class="seam-svg" id="seamSvg" viewBox="0 0 100 100" aria-hidden="true">
+              <path class="seam-fill" d="M 44 66 L 46.8 57.5 L 53.2 57.5 L 56 66 L 50 69 Z" fill="#d1fae5" opacity="0.72" />
+              <path class="seam-fill" d="M 14.2 54.5 L 18.6 43.2 L 22.2 44.5 L 18.2 55.2 Z" fill="#d1fae5" opacity="0.72" />
+              <path class="seam-fill" d="M 85.8 54.5 L 81.4 43.2 L 77.8 44.5 L 81.8 55.2 Z" fill="#d1fae5" opacity="0.72" />
+              <g class="seam-glow" fill="none" stroke="#6ee7b7" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round" opacity="0.34">
+                <path d="M 15.5 61.5 L 22 62.5 L 37.5 63 L 41.5 69.5 L 50 67.2 L 58.5 69.5 L 62.5 63 L 78 62.5 L 84.5 61.5" />
+                <path d="M 44 66 L 46.8 57.5 L 53.2 57.5 L 56 66 L 50 69 Z" />
+                <path d="M 14.6 54.2 L 18.6 43.5 L 21.8 44.8" />
+                <path d="M 85.4 54.2 L 81.4 43.5 L 78.2 44.8" />
+                <path d="M 38.5 46 L 44.2 43.8 L 55.8 43.8 L 61.5 46" />
+              </g>
+              <g class="seam-core" fill="none" stroke="#6ee7b7" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" opacity="0.88">
+                <path d="M 15.5 61.5 L 22 62.5 L 37.5 63 L 41.5 69.5 L 50 67.2 L 58.5 69.5 L 62.5 63 L 78 62.5 L 84.5 61.5" />
+                <path d="M 44 66 L 46.8 57.5 L 53.2 57.5 L 56 66 L 50 69 Z" />
+                <path d="M 14.6 54.2 L 18.6 43.5 L 21.8 44.8" />
+                <path d="M 85.4 54.2 L 81.4 43.5 L 78.2 44.8" />
+                <path d="M 38.5 46 L 44.2 43.8 L 55.8 43.8 L 61.5 46" />
+              </g>
+              <g fill="none" stroke="#ffffff" stroke-width="0.75" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M 15.5 61.5 L 22 62.5 L 37.5 63 L 41.5 69.5 L 50 67.2 L 58.5 69.5 L 62.5 63 L 78 62.5 L 84.5 61.5" />
+                <path d="M 44 66 L 46.8 57.5 L 53.2 57.5 L 56 66 L 50 69 Z" />
+                <path d="M 14.6 54.2 L 18.6 43.5 L 21.8 44.8" />
+                <path d="M 85.4 54.2 L 81.4 43.5 L 78.2 44.8" />
+                <path d="M 38.5 46 L 44.2 43.8 L 55.8 43.8 L 61.5 46" />
+              </g>
+            </svg>
+
+            <div class="lock-anchor">
+              <div class="lock-flare-neutral" id="lockFlareNeutral"></div>
+              <div class="lock-flare-tier" id="lockFlareTier"></div>
+              <div class="lock-cross-h" id="lockCrossH"></div>
+              <div class="lock-cross-v" id="lockCrossV"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="phase-badge" id="phaseBadge">&nbsp;</div>
+      </main>
+
+      <section class="bottom-hud">
+        <button class="gufeng-btn" id="holdBtn" type="button">
+          <svg viewBox="0 0 280 58" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="btnCrimson" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#a8271c" />
+                <stop offset="52%" stop-color="#821912" />
+                <stop offset="100%" stop-color="#63100a" />
+              </linearGradient>
+              <linearGradient id="btnGold" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#f3cf7c" />
+                <stop offset="52%" stop-color="#d6a44a" />
+                <stop offset="100%" stop-color="#b27b25" />
+              </linearGradient>
+            </defs>
+            <path id="btnOuter" d="M15 3 H265 A10 10 0 0 0 275 13 L278 29 L275 45 A10 10 0 0 0 265 55 H15 A10 10 0 0 0 5 45 L2 29 L5 13 A10 10 0 0 0 15 3 Z" fill="url(#btnCrimson)" stroke="#e9c27a" stroke-width="2.4" />
+            <path id="btnInner" d="M17 8 H263 A6 6 0 0 0 269 14 L272 29 L269 44 A6 6 0 0 0 263 50 H17 A6 6 0 0 0 11 44 L8 29 L11 14 A6 6 0 0 0 17 8 Z" fill="none" stroke="#f7dc96" stroke-opacity="0.48" stroke-width="1" />
+          </svg>
+          <span id="holdBtnLabel">Nhấn giữ rương</span>
+        </button>
+
+        <div class="info-card">
+          <div class="info-head">
+            <span class="info-title" id="modelTitle">Mẫu 1: Đứt Nhịp &amp; Chạy Lại Từng Bậc</span>
+            <span class="info-tag" id="modelTag">Fake-out cắt tia → Reset màu hiếm hơn</span>
+          </div>
+          <p class="info-desc" id="modelDesc">
+            Mọi chặng (T1, T2, T3, T4) đều chạy hoạt ảnh giống hệt mở lẻ T1 (2.05s rung + nén nắp), nên không thể đoán trước sẽ mở hay nâng bậc! Hết chặng chưa phải đích sẽ ngắt phụt 0.50s kèm vòng nổ rồi chạy lại y hệt ở bậc hiếm hơn. (T1 = 2.33s · T4 = 9.98s)
+          </p>
+          <div class="ladder-row">
+            <div class="ladder-pills" id="ladderPills">
+              <span class="ladder-pill" data-idx="0" style="--pill-color:#6ee7b7">T1 Lục Bảo</span>
+              <span class="ladder-arrow">→</span>
+              <span class="ladder-pill" data-idx="1" style="--pill-color:#7dd3fc">T2 Lam Ngọc</span>
+              <span class="ladder-arrow">→</span>
+              <span class="ladder-pill" data-idx="2" style="--pill-color:#c084fc">T3 Tử Tinh</span>
+              <span class="ladder-arrow">→</span>
+              <span class="ladder-pill" data-idx="3" style="--pill-color:#ffe29b">T4 Kim Sắc</span>
+            </div>
+            <span class="timer-meta" id="timerMeta">0.00s / 9.98s</span>
+          </div>
+          <div class="charge-track"><div class="charge-fill" id="chargeFill"></div></div>
+        </div>
+      </section>
+
+      <div id="flashBurst" aria-hidden="true"></div>
+    </div>
+
+    <script>
+      (() => {
+        'use strict';
+
+        // ================= CONFIG =================
+        const TIER_ORDER = ['tier1', 'tier2', 'tier3', 'tier4'];
+        const TIER_PALETTES = {
+          tier1: { main: '#6ee7b7', deep: '#34d399', light: '#d1fae5', rgb: '110, 231, 183', lightRgb: '209, 250, 229', rgbArr: [110, 231, 183], lightArr: [209, 250, 229], label: 'T1 Lục Bảo' },
+          tier2: { main: '#7dd3fc', deep: '#38bdf8', light: '#e0f2fe', rgb: '125, 211, 252', lightRgb: '224, 242, 254', rgbArr: [125, 211, 252], lightArr: [224, 242, 254], label: 'T2 Lam Ngọc' },
+          tier3: { main: '#c084fc', deep: '#a855f7', light: '#f5d0fe', rgb: '192, 132, 252', lightRgb: '245, 208, 254', rgbArr: [192, 132, 252], lightArr: [245, 208, 254], label: 'T3 Tử Tinh' },
+          tier4: { main: '#ffe29b', deep: '#ffd24d', light: '#fff6cc', rgb: '255, 226, 155', lightRgb: '255, 246, 204', rgbArr: [255, 226, 155], lightArr: [255, 246, 204], label: 'T4 Kim Sắc' },
+        };
+
+        const MODEL_META = {
+          segmented: {
+            title: 'Mẫu 1: Đứt Nhịp & Chạy Lại Y Hệt T1 (T1 = 2.33s · T4 = 9.98s)',
+            tag: '2.05s / chặng y hệt T1 + nghỉ 0.50s nín thở',
+            desc: 'Mọi chặng (T1, T2, T3, T4) đều chạy hoạt ảnh giống hệt mở lẻ T1 (2.05s rung + nén nắp), nên không thể đoán trước sẽ mở hay nâng bậc! Hết chặng chưa phải đích sẽ ngắt phụt 0.50s kèm vòng nổ rồi chạy lại y hệt ở bậc hiếm hơn. (T1 = 2.33s · T4 = 9.98s)',
+          },
+          continuous: {
+            title: 'Mẫu 2: Liên Tục 5 Màn & Đổi Màu Đồng Bộ (10.00s)',
+            tag: 'Cố định đúng 10.00s cho mọi bậc T1–T4',
+            desc: '5 màn liên tiếp không ngắt: Tim đập thức tỉnh → Lơ lửng + vòng hào quang xoay → Nhún năng lượng + hút tia sáng → Bùng nổ Overdrive → Đóng băng giữa không & giáng xuống mở nắp. Mốc 22% / 46% / 70% đổi màu (hoặc rung giả tạo hồi hộp).',
+          },
+        };
+
+        const MAX_PETALS = 80;
+        const MIN_BLAST_PETALS = 40;
+        const FLAME_COUNT = 20;
+        const FLAME_HEIGHT_MUL = 1.18;
+        const BLAST_POWER = 1.18;
+        const BURST_DURATION = 0.28;
+        const SEG_STEP_DURATION = 2.05;
+        const SEG_PAUSE_DURATION = 0.5;
+        const CONT_SHAKE_DURATION = 9.72;
+        const CONT_CHECKPOINTS = [0.22, 0.46, 0.7]; // ~2.1s (T2), ~4.5s (T3), ~6.8s (T4)
+        const CONT_MORPH_DURATION = 0.3;
+        const DEG2RAD = Math.PI / 180;
+        const PETAL_TYPES = ['lotusCurvedPink', 'lotusCuppedRose', 'lotusIvoryGold'];
+        const PETAL_WEIGHTS = [0.44, 0.3, 0.26];
+
+        const LIGHT_APERTURES = [
+          { p1: [0.455, 0.615], p2: [0.545, 0.615], ang1: -114, ang2: -66, lenMul: 0.96, delay: 0.0, str: 1.0 },
+          { p1: [0.17, 0.618], p2: [0.38, 0.63], ang1: -162, ang2: -124, lenMul: 0.9, delay: 0.04, str: 0.92 },
+          { p1: [0.62, 0.63], p2: [0.83, 0.618], ang1: -56, ang2: -18, lenMul: 0.9, delay: 0.04, str: 0.92 },
+          { p1: [0.195, 0.445], p2: [0.158, 0.54], ang1: -156, ang2: -124, lenMul: 0.86, delay: 0.14, str: 0.88 },
+          { p1: [0.805, 0.445], p2: [0.842, 0.54], ang1: -56, ang2: -24, lenMul: 0.86, delay: 0.14, str: 0.88 },
+          { p1: [0.41, 0.445], p2: [0.59, 0.445], ang1: -106, ang2: -74, lenMul: 0.82, delay: 0.24, str: 0.82 },
+        ];
+
+        // ================= DOM =================
+        const sceneEl = document.getElementById('scene');
+        const backCanvas = document.getElementById('backCanvas');
+        const frontCanvas = document.getElementById('frontCanvas');
+        const backCtx = backCanvas.getContext('2d');
+        const frontCtx = frontCanvas.getContext('2d');
+
+        const chestWrap = document.getElementById('chestWrap');
+        const chestBob = document.getElementById('chestBob');
+        const auraNeutral = document.getElementById('auraNeutral');
+        const auraTier = document.getElementById('auraTier');
+        const seamSvg = document.getElementById('seamSvg');
+        const rippleEls = [document.getElementById('ripple0'), document.getElementById('ripple1'), document.getElementById('ripple2')];
+        const lockFlareNeutral = document.getElementById('lockFlareNeutral');
+        const lockFlareTier = document.getElementById('lockFlareTier');
+        const lockCrossH = document.getElementById('lockCrossH');
+        const lockCrossV = document.getElementById('lockCrossV');
+        const flashBurst = document.getElementById('flashBurst');
+        const phaseBadge = document.getElementById('phaseBadge');
+        const holdBtn = document.getElementById('holdBtn');
+        const holdBtnLabel = document.getElementById('holdBtnLabel');
+        const btnOuter = document.getElementById('btnOuter');
+        const btnInner = document.getElementById('btnInner');
+        const resetBtn = document.getElementById('resetBtn');
+        const modelTitle = document.getElementById('modelTitle');
+        const modelTag = document.getElementById('modelTag');
+        const modelDesc = document.getElementById('modelDesc');
+        const timerMeta = document.getElementById('timerMeta');
+        const chargeFill = document.getElementById('chargeFill');
+        const perfPill = document.getElementById('perfPill');
+        const ladderPillEls = Array.from(document.querySelectorAll('#ladderPills .ladder-pill'));
+
+        // ================= STATE =================
+        let currentModel = 'segmented';
+        let targetTierKey = 'tier4';
+        let targetTierIdx = 3;
+
+        const m = {
+          stageW: window.innerWidth, stageH: window.innerHeight,
+          chestLeft: 0, chestTop: 0, chestW: 320, chestH: 320,
+          cx: window.innerWidth / 2, cy: window.innerHeight / 2,
+          cw: 240, ch: 185, lx: window.innerWidth / 2, ly: window.innerHeight / 2,
+          dpr: 1,
+        };
+
+        const sim = {
+          phase: 'idle', // 'idle' | 'charging' | 'burst' | 'shaking' | 'opened'
+          charge: 0,
+          phaseTime: 0,
+          postReleaseTime: 0,
+          elapsed: 0,
+          spawnAccum: 0,
+          surgePhase: 0,
+          holdingSource: null,
+          holdingPointerId: null,
+          // Upgrade reveal tracking
+          stepIdx: 0,
+          stepTime: 0,
+          stepRecoil: 0,
+          inSegPause: false,
+          segPauseTime: 0,
+          checkedCpCount: 0,
+          contSurge: 0,
+          lastOverdriveRingIdx: -1,
+          prevTierIdx: 0,
+          activeTierIdx: 0,
+          morphTime: 1,
+          petals: [],
+          flames: [],
+          sparks: [],
+          shockwaves: [],
+          backHasContent: true,
+          frontHasContent: true,
+        };
+
+        let fpsFrames = 0, fpsTimer = 0, drawMsSum = 0;
+
+        // ================= HELPERS =================
+        const lerp = (a, b, t) => a + (b - a) * t;
+        const lerpArr = (a, b, t) => [
+          Math.round(lerp(a[0], b[0], t)),
+          Math.round(lerp(a[1], b[1], t)),
+          Math.round(lerp(a[2], b[2], t)),
+        ];
+        const rgbStr = (arr) => `${arr[0]}, ${arr[1]}, ${arr[2]}`;
+
+        function getTotalPostReleaseDuration() {
+          if (currentModel === 'continuous') return BURST_DURATION + CONT_SHAKE_DURATION;
+          return BURST_DURATION + (targetTierIdx + 1) * SEG_STEP_DURATION + targetTierIdx * SEG_PAUSE_DURATION;
+        }
+
+        function setRootTierVars(palette) {
+          const root = document.documentElement.style;
+          root.setProperty('--tier-main', palette.main);
+          root.setProperty('--tier-deep', palette.deep);
+          root.setProperty('--tier-light', palette.light);
+          root.setProperty('--tier-rgb', palette.rgb);
+        }
+
+        function applyVisualColor(mainArr, lightArr, isTierActive) {
+          const mainRgb = rgbStr(mainArr);
+          const lightRgb = rgbStr(lightArr);
+          const mainCss = `rgb(${mainRgb})`;
+          const lightCss = `rgb(${lightRgb})`;
+
+          seamSvg.querySelectorAll('.seam-fill').forEach((el) => el.setAttribute('fill', lightCss));
+          seamSvg.querySelectorAll('.seam-glow, .seam-core').forEach((el) => el.setAttribute('stroke', mainCss));
+          lockCrossH.style.background = `linear-gradient(90deg, transparent, ${lightCss}, #ffffff, ${lightCss}, transparent)`;
+          lockCrossV.style.background = `linear-gradient(180deg, transparent, ${lightCss}, #ffffff, ${lightCss}, transparent)`;
+          auraTier.style.background = `radial-gradient(circle, rgba(${mainRgb}, 0.48) 0%, rgba(${mainRgb}, 0.2) 40%, rgba(${mainRgb}, 0.04) 62%, transparent 78%)`;
+          lockFlareTier.style.background = `radial-gradient(circle, rgba(255,255,255,0.92) 0%, rgba(${mainRgb}, 0.68) 26%, rgba(${mainRgb}, 0.22) 52%, transparent 74%)`;
+          rippleEls.forEach((el) => {
+            el.style.borderColor = isTierActive ? `rgba(${mainRgb}, 0.68)` : 'rgba(244, 214, 138, 0.42)';
+          });
+        }
+
+        function updateLadderUI(activeIdx, isRevealing) {
+          ladderPillEls.forEach((el, idx) => {
+            el.classList.toggle('current', isRevealing && idx === activeIdx);
+            el.classList.toggle('passed', isRevealing && idx < activeIdx);
+            el.style.opacity = idx > targetTierIdx ? '0.32' : '1';
+          });
+        }
+
+        // ================= PRE-BAKED SPRITES =================
+        function makeSculptedLotusPetal(variant) {
+          const w = 96, h = 64;
+          const c = document.createElement('canvas');
+          c.width = w; c.height = h;
+          const ctx = c.getContext('2d');
+          ctx.translate(w * 0.5, h * 0.5);
+
+          const glow = ctx.createRadialGradient(4, -2, 4, 0, 0, 44);
+          if (variant === 'lotusIvoryGold') {
+            glow.addColorStop(0, 'rgba(255, 236, 178, 0.30)');
+            glow.addColorStop(1, 'rgba(0,0,0,0)');
+          } else {
+            glow.addColorStop(0, 'rgba(255, 176, 202, 0.30)');
+            glow.addColorStop(1, 'rgba(0,0,0,0)');
+          }
+          ctx.fillStyle = glow;
+          ctx.beginPath(); ctx.ellipse(0, 0, 44, 24, -0.06, 0, Math.PI * 2); ctx.fill();
+
+          const tracePetalPath = () => {
+            ctx.beginPath();
+            if (variant === 'lotusCurvedPink') {
+              ctx.moveTo(-40, 8);
+              ctx.bezierCurveTo(-24, -14, 10, -24, 38, -8);
+              ctx.bezierCurveTo(42, -5, 41, -3, 37, -1);
+              ctx.bezierCurveTo(14, 14, -18, 22, -40, 8);
+            } else if (variant === 'lotusCuppedRose') {
+              ctx.moveTo(-36, 11);
+              ctx.bezierCurveTo(-22, -16, 14, -26, 36, -6);
+              ctx.bezierCurveTo(39, -2, 34, 4, 27, 8);
+              ctx.bezierCurveTo(8, 20, -20, 20, -36, 11);
+            } else {
+              ctx.moveTo(-41, 6);
+              ctx.bezierCurveTo(-22, -15, 12, -20, 40, -5);
+              ctx.bezierCurveTo(34, 6, 8, 17, -18, 15);
+              ctx.bezierCurveTo(-28, 14, -36, 10, -41, 6);
+            }
+            ctx.closePath();
+          };
+
+          const g = ctx.createLinearGradient(-38, 10, 39, -9);
+          if (variant === 'lotusCurvedPink') {
+            g.addColorStop(0, 'rgba(255, 248, 246, 0.24)');
+            g.addColorStop(0.26, 'rgba(255, 214, 226, 0.72)');
+            g.addColorStop(0.68, 'rgba(244, 132, 166, 0.90)');
+            g.addColorStop(1, 'rgba(202, 68, 112, 0.96)');
+          } else if (variant === 'lotusCuppedRose') {
+            g.addColorStop(0, 'rgba(255, 246, 244, 0.28)');
+            g.addColorStop(0.32, 'rgba(255, 202, 218, 0.78)');
+            g.addColorStop(0.72, 'rgba(232, 108, 148, 0.92)');
+            g.addColorStop(1, 'rgba(182, 54, 98, 0.96)');
+          } else {
+            g.addColorStop(0, 'rgba(255, 253, 244, 0.22)');
+            g.addColorStop(0.34, 'rgba(255, 242, 206, 0.76)');
+            g.addColorStop(0.76, 'rgba(245, 204, 132, 0.90)');
+            g.addColorStop(1, 'rgba(218, 152, 74, 0.95)');
+          }
+          tracePetalPath();
+          ctx.fillStyle = g; ctx.fill();
+
+          ctx.save(); tracePetalPath(); ctx.clip();
+          const shade = ctx.createLinearGradient(-4, -18, 8, 18);
+          shade.addColorStop(0, 'rgba(255, 255, 255, 0.26)');
+          shade.addColorStop(0.45, 'rgba(255, 255, 255, 0.0)');
+          shade.addColorStop(1, variant === 'lotusIvoryGold' ? 'rgba(160, 96, 36, 0.28)' : 'rgba(148, 36, 78, 0.28)');
+          ctx.fillStyle = shade; ctx.fillRect(-50, -34, 100, 68);
+          ctx.strokeStyle = variant === 'lotusIvoryGold' ? 'rgba(255, 252, 232, 0.44)' : 'rgba(255, 242, 248, 0.42)';
+          ctx.lineWidth = 0.85;
+          ctx.beginPath();
+          ctx.moveTo(-36, 7); ctx.quadraticCurveTo(-2, -3, 33, -6);
+          ctx.moveTo(-34, 8); ctx.quadraticCurveTo(-6, -10, 22, -13);
+          ctx.moveTo(-32, 9); ctx.quadraticCurveTo(-4, 7, 23, 5);
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.strokeStyle = variant === 'lotusIvoryGold' ? 'rgba(255, 254, 242, 0.72)' : 'rgba(255, 244, 248, 0.68)';
+          ctx.lineWidth = 1.05; ctx.lineCap = 'round';
+          ctx.beginPath();
+          if (variant === 'lotusCuppedRose') {
+            ctx.moveTo(-32, 6); ctx.bezierCurveTo(-18, -14, 14, -22, 33, -5);
+          } else {
+            ctx.moveTo(-35, 4); ctx.bezierCurveTo(-20, -13, 12, -20, 35, -6);
+          }
+          ctx.stroke();
+          return c;
+        }
+        const petalSprites = {
+          lotusCurvedPink: makeSculptedLotusPetal('lotusCurvedPink'),
+          lotusCuppedRose: makeSculptedLotusPetal('lotusCuppedRose'),
+          lotusIvoryGold: makeSculptedLotusPetal('lotusIvoryGold'),
+        };
+
+        const flameCache = new Map();
+        function getFlameSprite(rgb) {
+          if (flameCache.has(rgb)) return flameCache.get(rgb);
+          const sw = 64, sh = 192;
+          const c = document.createElement('canvas');
+          c.width = sw; c.height = sh;
+          const ctx = c.getContext('2d');
+          const img = ctx.createImageData(sw, sh);
+          const d = img.data;
+          const [tr, tg, tb] = rgb.split(',').map((v) => parseInt(v.trim(), 10));
+          for (let y = 0; y < sh; y += 1) {
+            const v = 1 - y / (sh - 1);
+            const widthEnv = Math.max(0.06, Math.sin(Math.pow(v, 0.58) * Math.PI) * 0.44 + (1 - v) * 0.08);
+            const longAlpha = Math.pow(1 - v, 1.18) * Math.min(1, v * 5.2 + 0.12);
+            const coreWhite = Math.pow(1 - v, 2.2) * 0.75;
+            const sway = Math.sin(v * 7.5) * 0.06 * v;
+            for (let x = 0; x < sw; x += 1) {
+              const u = x / (sw - 1) - 0.5 - sway;
+              const dist = Math.abs(u) / widthEnv;
+              if (dist >= 1.35) continue;
+              const latAlpha = Math.exp(-(dist * dist) * 4.4);
+              const innerCore = Math.exp(-(dist * dist) * 14.0);
+              const a = Math.min(1, longAlpha * latAlpha * (0.72 + innerCore * 0.6));
+              if (a <= 0.004) continue;
+              const wm = Math.min(1, coreWhite * innerCore * 1.15);
+              const idx = (y * sw + x) * 4;
+              d[idx] = Math.round(tr + (255 - tr) * wm);
+              d[idx + 1] = Math.round(tg + (255 - tg) * wm);
+              d[idx + 2] = Math.round(tb + (255 - tb) * wm);
+              d[idx + 3] = Math.round(a * 255);
+            }
+          }
+          ctx.putImageData(img, 0, 0);
+          flameCache.set(rgb, c);
+          return c;
+        }
+        getFlameSprite('255, 212, 108');
+        getFlameSprite('255, 245, 212');
+
+        // Pre-bake ALL 4 tier volumetric beam sprites ONCE at startup for locked 60fps cross-fades!
+        const beamSpriteCache = new Map();
+        function getBeamSprite(rgb) {
+          if (beamSpriteCache.has(rgb)) return beamSpriteCache.get(rgb);
+          const sw = 128, sh = 128;
+          const c = document.createElement('canvas');
+          c.width = sw; c.height = sh;
+          const sctx = c.getContext('2d');
+          const img = sctx.createImageData(sw, sh);
+          const data = img.data;
+          const [tr, tg, tb] = rgb.split(',').map((v) => parseInt(v.trim(), 10));
+          for (let y = 0; y < sh; y += 1) {
+            const v = 1 - y / (sh - 1);
+            const longAlpha = Math.pow(1 - v, 1.55);
+            const halfW = 0.06 + v * 0.38;
+            const whiteMix = Math.pow(1 - v, 3.6) * 0.62;
+            for (let x = 0; x < sw; x += 1) {
+              const u = x / (sw - 1) - 0.5;
+              const dist = Math.abs(u) / halfW;
+              if (dist >= 1.25) continue;
+              const latAlpha = Math.exp(-(dist * dist) * 5.2);
+              const coreBoost = 1 + 0.32 * Math.exp(-(u * u) / (halfW * halfW * 0.14));
+              const a = Math.min(1, longAlpha * latAlpha * coreBoost * 0.44);
+              if (a <= 0.002) continue;
+              const wm = whiteMix * Math.exp(-(dist * dist) * 2.8);
+              const idx = (y * sw + x) * 4;
+              data[idx] = Math.round(tr + (255 - tr) * wm);
+              data[idx + 1] = Math.round(tg + (255 - tg) * wm);
+              data[idx + 2] = Math.round(tb + (255 - tb) * wm);
+              data[idx + 3] = Math.round(a * 255);
+            }
+          }
+          sctx.putImageData(img, 0, 0);
+          beamSpriteCache.set(rgb, c);
+          return c;
+        }
+        TIER_ORDER.forEach((k) => getBeamSprite(TIER_PALETTES[k].rgb));
+
+        // ================= METRICS & SPAWNERS =================
+        function updateMetrics() {
+          const rect = chestWrap.getBoundingClientRect();
+          const stageW = Math.max(1, window.innerWidth);
+          const stageH = Math.max(1, window.innerHeight);
+          const dpr = stageW >= 900 ? 1 : Math.min(window.devicePixelRatio || 1, 1.25);
+          const tw = Math.round(stageW * dpr), th = Math.round(stageH * dpr);
+          if (backCanvas.width !== tw || backCanvas.height !== th) {
+            backCanvas.width = tw; backCanvas.height = th; sim.backHasContent = true;
+          }
+          if (frontCanvas.width !== tw || frontCanvas.height !== th) {
+            frontCanvas.width = tw; frontCanvas.height = th; sim.frontHasContent = true;
+          }
+          backCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          frontCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          m.stageW = stageW; m.stageH = stageH; m.dpr = dpr;
+          m.chestLeft = rect.left; m.chestTop = rect.top;
+          m.chestW = Math.max(140, rect.width); m.chestH = Math.max(140, rect.height);
+          m.cx = m.chestLeft + m.chestW * 0.5;
+          m.cy = m.chestTop + m.chestH * 0.6;
+          m.cw = Math.max(140, m.chestW * 0.78);
+          m.ch = Math.max(115, m.chestH * 0.58);
+          m.lx = m.chestLeft + m.chestW * 0.5;
+          m.ly = m.chestTop + m.chestH * 0.632;
+        }
+
+        function pickPetalType() {
+          let r = Math.random();
+          for (let i = 0; i < PETAL_TYPES.length; i += 1) {
+            r -= PETAL_WEIGHTS[i];
+            if (r <= 0) return PETAL_TYPES[i];
+          }
+          return PETAL_TYPES[0];
+        }
+
+        function spawnSwirlPetal(extraBoost = 0) {
+          const rBase = m.cw * (0.62 + Math.random() * 0.56 + extraBoost * 0.14);
+          const theta = Math.random() * Math.PI * 2;
+          const yOff = m.ch * (0.42 + Math.random() * 0.3);
+          const tilt = -0.26 + (Math.random() - 0.5) * 0.09;
+          return {
+            mode: 'swirl', type: pickPetalType(), theta,
+            radius: rBase, targetRadius: rBase * (0.86 + Math.random() * 0.18),
+            yOff, vyUp: 42 + Math.random() * 44, omega: 1.55 + Math.random() * 0.55, tilt,
+            x: m.cx + Math.cos(theta) * rBase, y: m.cy + yOff, z: Math.sin(theta),
+            vx: 0, vy: 0, zVel: 0, scaleX: -Math.sin(theta), rot: tilt - Math.cos(theta) * 0.22,
+            tumble: Math.random() * Math.PI * 2, vTumble: 1.1 + Math.random() * 1.0,
+            size: 0.36 + Math.random() * 0.26, alpha: 0, life: 0, maxLife: 2.2 + Math.random() * 1.2,
+          };
+        }
+
+        function spawnChiFlame() {
+          const xNorm = (Math.random() - 0.5) * 2;
+          const shaped = Math.sign(xNorm) * Math.pow(Math.abs(xNorm), 0.85);
+          const bell = Math.pow(Math.max(0, Math.cos(shaped * Math.PI * 0.5)), 1.6);
+          return {
+            x: m.cx + shaped * m.cw * 0.28,
+            y: m.cy + m.ch * (0.28 - bell * 0.08 + Math.random() * 0.08),
+            w: 22 + bell * 44 + Math.random() * 12,
+            h: (110 + bell * 185 + Math.random() * 50) * FLAME_HEIGHT_MUL,
+            tilt: -shaped * 0.34, riseSpeed: 64 + Math.random() * 88,
+            swayPhase: Math.random() * Math.PI * 2, swayAmp: 2.5 + bell * 5,
+            life: 0, maxLife: 0.44 + Math.random() * 0.32,
+            isFront: Math.random() < 0.16, isBright: Math.random() < 0.38,
+          };
+        }
+
+        function addRing(x, y, r, maxR, maxLife, color, aspect = 0.42, front = true, width = 3.5) {
+          if (sim.shockwaves.length > 36) return;
+          sim.shockwaves.push({ x, y, r, maxR, life: 0, maxLife, color, aspect, front, width });
+        }
+
+        function emitSparks(x, y, count, color, speedMin = 40, speedMax = 210, lifeMax = 0.85, front = true, upBias = 0) {
+          if (sim.sparks.length > 220) return;
+          for (let i = 0; i < count; i += 1) {
+            const ang = Math.random() * Math.PI * 2;
+            const spd = speedMin + Math.random() * (speedMax - speedMin);
+            sim.sparks.push({
+              x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - upBias,
+              r: 1.5 + Math.random() * 2.8, color, life: 0,
+              maxLife: 0.35 + Math.random() * Math.max(0.1, lifeMax - 0.35),
+              front, star: Math.random() < 0.38,
+            });
+          }
+        }
+
+        function triggerFlash(bg, cls) {
+          flashBurst.style.background = bg;
+          flashBurst.classList.remove('gacha-flash-fade', 'blast-flash-fade', 'upgrade-flash-fade');
+          void flashBurst.offsetWidth;
+          flashBurst.classList.add(cls);
+        }
+
+        function applyModel(modelKey) {
+          if (!MODEL_META[modelKey]) return;
+          currentModel = modelKey;
+          const meta = MODEL_META[modelKey];
+          modelTitle.textContent = meta.title;
+          modelTag.textContent = meta.tag;
+          modelDesc.textContent = meta.desc;
+          document.querySelectorAll('#modelTabs .tab-btn').forEach((btn) => {
+            btn.classList.toggle('active', btn.dataset.model === modelKey);
+          });
+          resetToIdle();
+        }
+
+        function applyTargetTier(tierKey) {
+          targetTierKey = tierKey;
+          targetTierIdx = TIER_ORDER.indexOf(tierKey);
+          document.querySelectorAll('#tierGroup .tier-btn').forEach((btn) => {
+            btn.classList.toggle('active', btn.dataset.tier === tierKey);
+          });
+          resetToIdle();
+        }
+
+        function setPhase(next) {
+          sim.phase = next;
+          sim.phaseTime = 0;
+          chestWrap.dataset.state = next;
+          frontCanvas.classList.toggle('is-over', next === 'burst' || next === 'shaking' || next === 'opened');
+          const isOpened = next === 'opened', isCharging = next === 'charging';
+          const isBusy = next === 'burst' || next === 'shaking';
+          holdBtn.classList.toggle('is-gold', isOpened);
+          holdBtn.classList.toggle('holding', isCharging);
+          btnOuter.setAttribute('fill', isOpened ? 'url(#btnGold)' : 'url(#btnCrimson)');
+          btnOuter.setAttribute('stroke', isOpened ? '#fff0bd' : '#e9c27a');
+          btnInner.setAttribute('stroke', isOpened ? '#5a3609' : '#f7dc96');
+          if (isOpened) {
+            holdBtnLabel.textContent = 'Chơi lại';
+            phaseBadge.textContent = `Mở Ra ${TIER_PALETTES[targetTierKey].label}`;
+          } else if (isCharging) {
+            holdBtnLabel.textContent = 'Thả để mở';
+            phaseBadge.textContent = 'Đang Tụ Khí';
+          } else if (isBusy) {
+            holdBtnLabel.textContent = 'Đang mở...';
+            phaseBadge.textContent = next === 'burst' ? 'Bùng Nổ!' : `Đang Rung · ${TIER_PALETTES[TIER_ORDER[sim.activeTierIdx]].label}`;
+          } else {
+            holdBtnLabel.textContent = 'Nhấn giữ rương';
+            phaseBadge.innerHTML = '&nbsp;';
+          }
+        }
+
+        function resetToIdle() {
+          sim.charge = 0; sim.spawnAccum = 0; sim.surgePhase = 0;
+          sim.postReleaseTime = 0;
+          sim.stepIdx = 0; sim.stepTime = 0; sim.stepRecoil = 0;
+          sim.inSegPause = false; sim.segPauseTime = 0;
+          sim.checkedCpCount = 0; sim.contSurge = 0; sim.lastOverdriveRingIdx = -1;
+          sim.prevTierIdx = 0; sim.activeTierIdx = 0; sim.morphTime = 1;
+          sim.holdingSource = null; sim.holdingPointerId = null;
+          sim.petals.length = 0; sim.flames.length = 0;
+          sim.sparks.length = 0; sim.shockwaves.length = 0;
+
+          chestBob.style.transform = '';
+          auraNeutral.style.opacity = '0.36'; auraTier.style.opacity = '0';
+          seamSvg.style.opacity = '0';
+          lockFlareNeutral.style.opacity = '0.06'; lockFlareNeutral.style.transform = 'scale(0.45)';
+          lockFlareTier.style.opacity = '0'; lockFlareTier.style.transform = 'scale(0.85)';
+          lockCrossH.style.opacity = '0'; lockCrossH.style.transform = 'translate(-50%, -50%) scaleX(0)';
+          lockCrossV.style.opacity = '0'; lockCrossV.style.transform = 'translate(-50%, -50%) scaleY(0)';
+          flashBurst.classList.remove('gacha-flash-fade', 'blast-flash-fade', 'upgrade-flash-fade');
+          setRootTierVars(TIER_PALETTES.tier1);
+          applyVisualColor(TIER_PALETTES.tier1.rgbArr, TIER_PALETTES.tier1.lightArr, false);
+          updateLadderUI(0, false);
+          chargeFill.style.width = '0%';
+          timerMeta.textContent = `0.00s / ${getTotalPostReleaseDuration().toFixed(2)}s`;
+          setPhase('idle');
+        }
+
+        function enterCharging() {
+          if (sim.phase !== 'idle') return;
+          sim.spawnAccum = 0; sim.surgePhase = 0;
+          for (let i = 0; i < 6; i += 1) sim.petals.push(spawnSwirlPetal());
+          for (let i = 0; i < 5; i += 1) sim.flames.push(spawnChiFlame());
+          setPhase('charging');
+        }
+
+        function startReleaseBlast() {
+          updateMetrics();
+          const power = (0.72 + sim.charge * 0.65) * BLAST_POWER;
+          sim.holdingSource = null; sim.holdingPointerId = null;
+          sim.postReleaseTime = 0;
+          sim.stepIdx = 0; sim.stepTime = 0; sim.stepRecoil = 0;
+          sim.inSegPause = false; sim.segPauseTime = 0;
+          sim.checkedCpCount = 0; sim.contSurge = 0; sim.lastOverdriveRingIdx = -1;
+          sim.prevTierIdx = 0; sim.activeTierIdx = 0; sim.morphTime = 1;
+          setRootTierVars(TIER_PALETTES.tier1);
+          applyVisualColor(TIER_PALETTES.tier1.rgbArr, TIER_PALETTES.tier1.lightArr, false);
+          updateLadderUI(0, false);
+
+          while (sim.petals.length < MIN_BLAST_PETALS) {
+            const p = spawnSwirlPetal();
+            const ang = Math.random() * Math.PI * 2;
+            const dist = 24 + Math.random() * m.cw * 0.52;
+            p.x = m.cx + Math.cos(ang) * dist; p.y = m.cy + Math.sin(ang) * dist * 0.72;
+            p.z = (Math.random() - 0.3) * 1.4; p.alpha = 1;
+            sim.petals.push(p);
+          }
+
+          sim.petals.forEach((p) => {
+            p.mode = 'blasted';
+            const dx = p.x - m.cx, dy = p.y - m.cy;
+            const dist = Math.hypot(dx, dy);
+            const ang = dist > 6 ? Math.atan2(dy, dx) + (Math.random() - 0.5) * 0.24 : Math.random() * Math.PI * 2;
+            const spd = (420 + Math.random() * 520) * power;
+            const tangSpd = (140 + Math.random() * 120) * power;
+            p.vx = Math.cos(ang) * spd - Math.sin(ang) * tangSpd;
+            p.vy = Math.sin(ang) * spd + Math.cos(ang) * tangSpd - (35 + Math.random() * 110);
+            p.zVel = p.z > 0.28 ? 0.65 + Math.random() * 1.1 : (Math.random() - 0.45) * 0.4;
+            p.vTumble = 2.2 + Math.random() * 1.4;
+            p.alpha = 1; p.life = 0; p.maxLife = 1.9 + Math.random() * 1.05;
+          });
+
+          const maxR = Math.max(m.stageW, m.stageH) * 0.58;
+          addRing(m.cx, m.cy + m.ch * 0.52, 22, maxR, 0.56, '#fff0b8', 0.32, true, 6.2);
+          addRing(m.cx, m.cy, 18, maxR * 0.72, 0.46, '#ffffff', 0.68, true, 5.2);
+          addRing(m.cx, m.cy, 14, m.cw * 2.1, 0.38, '#ffe394', 0.95, true, 4.0);
+          emitSparks(m.cx, m.cy, 34, '#fff4cf', 140, 420 * power, 0.72, true, 40);
+          triggerFlash('radial-gradient(circle, rgba(255,255,255,0.85) 0%, rgba(255,232,162,0.45) 45%, transparent 78%)', 'blast-flash-fade');
+          setPhase('burst');
+        }
+
+        function enterOpened() {
+          const finalPalette = TIER_PALETTES[targetTierKey];
+          setRootTierVars(finalPalette);
+          applyVisualColor(finalPalette.rgbArr, finalPalette.lightArr, true);
+          updateLadderUI(targetTierIdx, true);
+          setPhase('opened');
+
+          chestBob.style.transform = '';
+          seamSvg.style.opacity = '0';
+          lockFlareNeutral.style.opacity = '0';
+          lockFlareTier.style.opacity = '0';
+          lockCrossH.style.opacity = '0';
+          lockCrossV.style.opacity = '0';
+          auraNeutral.style.opacity = '0';
+          auraTier.style.opacity = '0.96';
+
+          triggerFlash(`radial-gradient(circle, #ffffff 10%, ${finalPalette.light} 42%, rgba(${finalPalette.rgb}, 0.42) 72%, transparent 100%)`, 'gacha-flash-fade');
+          const maxR = Math.max(m.stageW, m.stageH) * 0.55;
+          addRing(m.cx, m.cy - m.ch * 0.05, 20, maxR, 0.72, finalPalette.light, 0.56, true, 5.5);
+          addRing(m.cx, m.cy - m.ch * 0.05, 12, maxR * 0.78, 0.58, finalPalette.main, 0.56, true, 4.2);
+          emitSparks(m.cx, m.cy - m.ch * 0.08, 48, finalPalette.light, 85, 360, 1.1, true, 110);
+          emitSparks(m.cx, m.cy - m.ch * 0.08, 28, finalPalette.main, 65, 270, 1.15, false, 90);
+          emitSparks(m.cx, m.cy - m.ch * 0.08, 20, '#ffffff', 55, 310, 0.85, true, 130);
+        }
+
+        // ================= DRAW HELPERS =================
+        function drawCelestialHaloRings(ctx, strength, rgb, time, speedMul = 1) {
+          if (strength <= 0.02) return;
+          sim.backHasContent = true;
+          const rOuter = m.cw * (0.94 + strength * 0.24);
+          const rInner = m.cw * (0.68 + strength * 0.16);
+          ctx.save();
+          ctx.translate(m.cx, m.cy - m.ch * 0.14);
+          ctx.globalCompositeOperation = 'lighter';
+
+          // Outer segmented rotating celestial ring
+          ctx.save();
+          ctx.rotate(time * 0.65 * speedMul);
+          ctx.strokeStyle = `rgba(${rgb}, ${(0.42 * strength).toFixed(3)})`;
+          ctx.lineWidth = 2.4 + strength * 2.2;
+          ctx.setLineDash([42, 22, 14, 18]);
+          ctx.beginPath();
+          ctx.arc(0, 0, rOuter, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+
+          // Inner counter-rotating fine halo ring
+          ctx.save();
+          ctx.rotate(-time * 1.05 * speedMul);
+          ctx.strokeStyle = `rgba(255, 250, 232, ${(0.34 * strength).toFixed(3)})`;
+          ctx.lineWidth = 1.6 + strength * 1.2;
+          ctx.setLineDash([28, 16]);
+          ctx.beginPath();
+          ctx.arc(0, 0, rInner, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.restore();
+        }
+
+        function drawLeakSheets(ctx, intensity, time, rgb) {
+          if (intensity <= 0.01) return;
+          sim.frontHasContent = true;
+          const sprite = getBeamSprite(rgb);
+          const maxLen = Math.max(m.stageW, m.stageH) * 0.96;
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          for (let idx = 0; idx < LIGHT_APERTURES.length; idx += 1) {
+            const ap = LIGHT_APERTURES[idx];
+            const localP = Math.max(0, Math.min(1, (intensity - ap.delay) / Math.max(0.28, 1 - ap.delay)));
+            if (localP <= 0.01) continue;
+            const ease = localP * localP * (3 - 2 * localP);
+            const flicker = 0.89 + 0.11 * Math.sin(time * (13 + idx * 2.7) + idx * 1.9);
+            const a = Math.min(1, ease * flicker * ap.str);
+            const mx = (m.chestLeft + m.chestW * ap.p1[0] + m.chestLeft + m.chestW * ap.p2[0]) * 0.5;
+            const my = (m.chestTop + m.chestH * ap.p1[1] + m.chestTop + m.chestH * ap.p2[1]) * 0.5;
+            const midAng = ((ap.ang1 + ap.ang2) * 0.5) * DEG2RAD;
+            const spreadRad = Math.abs(ap.ang2 - ap.ang1) * DEG2RAD;
+            const len = maxLen * ap.lenMul * (0.36 + ease * 0.64);
+            const farWidth = Math.max(96, len * Math.tan(Math.min(0.58, spreadRad * 0.56)) * 1.65);
+            ctx.save();
+            ctx.translate(mx, my);
+            ctx.rotate(midAng + Math.PI * 0.5);
+            ctx.globalAlpha = a * 0.72;
+            ctx.drawImage(sprite, -farWidth * 0.5, -len, farWidth, len);
+            ctx.rotate(Math.sin(time * (2.2 + idx * 0.6) + idx * 1.7) * 0.045);
+            ctx.globalAlpha = a * 0.44;
+            ctx.drawImage(sprite, -farWidth * 0.22, -len * 0.88, farWidth * 0.44, len * 0.88);
+            ctx.restore();
+          }
+          ctx.restore();
+        }
+
+        function drawPetal(ctx, p) {
+          const sprite = petalSprites[p.type];
+          const depth01 = Math.max(0, Math.min(1, (p.z + 1) * 0.5));
+          const scaleBase = p.mode === 'blasted'
+            ? Math.max(0.55, Math.min(2.25, 0.72 + depth01 * 0.65 + Math.max(0, p.z - 0.5) * 0.78))
+            : 0.68 + 0.48 * depth01;
+          const w = sprite.width * p.size * scaleBase;
+          const tumbleY = 0.62 + 0.38 * Math.abs(Math.cos(p.tumble));
+          const h = sprite.height * p.size * scaleBase * tumbleY;
+          ctx.save();
+          ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.scale(p.scaleX, 1);
+          ctx.globalAlpha = Math.max(0, Math.min(1, p.alpha));
+          ctx.drawImage(sprite, -w * 0.5, -h * 0.5, w, h);
+          ctx.restore();
+        }
+
+        function drawSpark(ctx, p) {
+          const frac = 1 - p.life / p.maxLife;
+          if (frac <= 0) return;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.globalAlpha = Math.max(0, frac * (p.star ? 0.95 : 0.85));
+          ctx.fillStyle = p.color;
+          if (p.star) {
+            const r = p.r * (0.8 + frac * 1.2);
+            ctx.beginPath();
+            ctx.moveTo(0, -r * 1.7); ctx.lineTo(r * 0.35, -r * 0.35);
+            ctx.lineTo(r * 1.7, 0); ctx.lineTo(r * 0.35, r * 0.35);
+            ctx.lineTo(0, r * 1.7); ctx.lineTo(-r * 0.35, r * 0.35);
+            ctx.lineTo(-r * 1.7, 0); ctx.lineTo(-r * 0.35, -r * 0.35);
+            ctx.closePath(); ctx.fill();
+          } else {
+            ctx.beginPath(); ctx.arc(0, 0, p.r * (0.5 + frac * 0.7), 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        // ================= MAIN LOOP =================
+        updateMetrics();
+        applyModel(currentModel);
+        if (typeof ResizeObserver !== 'undefined') {
+          const ro = new ResizeObserver(updateMetrics);
+          ro.observe(sceneEl); ro.observe(chestWrap);
+        }
+        window.addEventListener('resize', updateMetrics);
+
+        let lastTime = performance.now();
+        function tick(now) {
+          const t0 = performance.now();
+          const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+          lastTime = now;
+          sim.elapsed += dt;
+          sim.phaseTime += dt;
+
+          if (sim.backHasContent) { backCtx.clearRect(0, 0, m.stageW, m.stageH); sim.backHasContent = false; }
+          if (sim.frontHasContent) { frontCtx.clearRect(0, 0, m.stageW, m.stageH); sim.frontHasContent = false; }
+
+          let chiIntensity = 0;
+          const totalPostDur = getTotalPostReleaseDuration();
+
+          if (sim.phase === 'idle') {
+            sim.charge = 0;
+            auraNeutral.style.opacity = '0.36';
+            lockFlareNeutral.style.opacity = '0.06';
+            lockFlareNeutral.style.transform = 'scale(0.45)';
+          } else if (sim.phase === 'charging') {
+            sim.charge = Math.min(1, sim.charge + dt / 2.6);
+            chiIntensity = 0.25 + sim.charge * 0.78;
+            let surge = 0;
+            if (sim.charge >= 0.94) {
+              sim.surgePhase += dt / 0.95;
+              const srp = sim.surgePhase % 1;
+              surge = Math.max(0, Math.sin(srp * Math.PI) * (1 - srp * 0.5));
+            }
+            const spawnRate = 10 + Math.pow(sim.charge, 1.3) * 48;
+            sim.spawnAccum += dt * spawnRate;
+            while (sim.spawnAccum >= 1 && sim.petals.length < MAX_PETALS) {
+              sim.spawnAccum -= 1; sim.petals.push(spawnSwirlPetal(sim.charge));
+            }
+            if (sim.flames.length < FLAME_COUNT && Math.random() < dt * (28 + sim.charge * 34)) {
+              sim.flames.push(spawnChiFlame());
+            }
+            const tx = Math.sin(sim.elapsed * 52) * sim.charge * 2.6;
+            const ty = sim.charge * 6.5 + Math.cos(sim.elapsed * 46) * sim.charge * 1.4;
+            const sc = 1 + sim.charge * 0.045 + surge * 0.025;
+            chestBob.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) scale(${sc.toFixed(3)})`;
+            auraNeutral.style.opacity = (0.4 + sim.charge * 0.52 + surge * 0.2).toFixed(3);
+            lockFlareNeutral.style.opacity = (0.08 + sim.charge * 0.45 + surge * 0.25).toFixed(3);
+            lockFlareNeutral.style.transform = `scale(${(0.5 + sim.charge * 0.58 + surge * 0.22).toFixed(3)})`;
+            chargeFill.style.width = `${Math.round(sim.charge * 100)}%`;
+            timerMeta.textContent = `Tụ lực ${Math.round(sim.charge * 100)}%`;
+          } else if (sim.phase === 'burst') {
+            sim.postReleaseTime += dt;
+            const bp = Math.min(1, sim.phaseTime / BURST_DURATION);
+            chiIntensity = Math.max(0, 1 - bp * 1.45);
+            const ease = 1 - Math.pow(1 - bp, 3);
+            chestBob.style.transform = `translate3d(0px, ${(-Math.sin(bp * Math.PI) * 10).toFixed(2)}px, 0) scale(${(1 + Math.sin(bp * Math.PI) * 0.085).toFixed(3)}, ${(1 - Math.sin(bp * Math.PI) * 0.065).toFixed(3)})`;
+            auraNeutral.style.opacity = (0.85 - ease * 0.25).toFixed(3);
+            lockFlareNeutral.style.opacity = (0.72 * (1 - ease * 0.4)).toFixed(3);
+            if (bp >= 1) {
+              sim.flames.length = 0;
+              sim.stepIdx = 0; sim.stepTime = 0; sim.stepRecoil = 0;
+              sim.inSegPause = false; sim.segPauseTime = 0;
+              sim.checkedCpCount = 0; sim.contSurge = 0; sim.lastOverdriveRingIdx = -1;
+              sim.prevTierIdx = 0; sim.activeTierIdx = 0; sim.morphTime = 1;
+              applyVisualColor(TIER_PALETTES.tier1.rgbArr, TIER_PALETTES.tier1.lightArr, true);
+              updateLadderUI(0, true);
+              setPhase('shaking');
+            }
+          } else if (sim.phase === 'shaking') {
+            sim.postReleaseTime += dt;
+
+            if (currentModel === 'segmented') {
+              // ========== MODEL 1: STRICT IDENTICAL-TO-T1 STAGE + 0.50s SNAP-CUT PAUSE ==========
+              const curPal = TIER_PALETTES[TIER_ORDER[sim.stepIdx]];
+
+              if (sim.inSegPause) {
+                sim.segPauseTime += dt;
+                const pp = Math.min(1, sim.segPauseTime / SEG_PAUSE_DURATION);
+                // Tense quiet coiled stance between tiers (old beams cut off!)
+                const pulse = Math.sin(pp * Math.PI);
+                const microX = Math.sin(sim.segPauseTime * 58) * 1.8 * pp;
+                const scX = 1 - pulse * 0.03;
+                const scY = 1 + pulse * 0.03;
+                chestBob.style.transform = `translate3d(${microX.toFixed(2)}px, ${(-pulse * 6).toFixed(2)}px, 0) scale(${scX.toFixed(3)}, ${scY.toFixed(3)})`;
+
+                auraNeutral.style.opacity = '0';
+                auraTier.style.opacity = (0.08 + pulse * 0.24).toFixed(3);
+                seamSvg.style.opacity = '0';
+                lockFlareNeutral.style.opacity = '0';
+                lockFlareTier.style.opacity = (0.08 + pulse * 0.36).toFixed(3);
+                lockFlareTier.style.transform = `scale(${(0.78 + pulse * 0.42).toFixed(3)})`;
+                lockCrossH.style.opacity = '0';
+                lockCrossV.style.opacity = '0';
+
+                if (sim.segPauseTime >= SEG_PAUSE_DURATION) {
+                  sim.inSegPause = false;
+                  sim.stepTime = 0;
+                  phaseBadge.textContent = `Đang Rung · ${curPal.label}`;
+                }
+              } else {
+                // Strict identical-to-T1 stage: never reads targetTierIdx, isFinal, or scales by stepIdx
+                sim.stepTime += dt;
+                const sp = Math.min(1, sim.stepTime / SEG_STEP_DURATION);
+                const compStart = 0.88;
+                const leak = Math.min(1, 0.08 + Math.pow(sp, 1.1) * 0.94);
+                const tWave = sim.stepTime;
+
+                if (sp < compStart) {
+                  const amp = Math.pow(sp / compStart, 1.75);
+                  const freq = 26 + amp * 34;
+                  const jx = Math.sin(tWave * freq * 1.13) * (1.4 + amp * 7.8);
+                  const jy = Math.cos(tWave * freq * 1.41) * (0.9 + amp * 4.2) - Math.abs(Math.sin(tWave * (6 + amp * 14))) * (amp * 6.0);
+                  const rot = Math.sin(tWave * freq * 0.92) * (0.45 + amp * 2.9);
+                  const scX = 1 + Math.sin(tWave * freq * 1.6) * (amp * 0.03);
+                  const scY = 1 - Math.sin(tWave * freq * 1.6) * (amp * 0.026);
+                  chestBob.style.transform = `translate3d(${jx.toFixed(2)}px, ${jy.toFixed(2)}px, 0) rotate(${rot.toFixed(2)}deg) scale(${scX.toFixed(3)}, ${scY.toFixed(3)})`;
+                } else {
+                  const cp = (sp - compStart) / (1 - compStart);
+                  chestBob.style.transform = `translate3d(0px, ${(cp * 8).toFixed(2)}px, 0) scale(${(1 + cp * 0.065).toFixed(3)}, ${(1 - cp * 0.08).toFixed(3)})`;
+                }
+
+                auraNeutral.style.opacity = sim.stepIdx === 0 ? Math.max(0, 0.38 * (1 - sp * 2.6)).toFixed(3) : '0';
+                auraTier.style.opacity = (leak * 0.94).toFixed(3);
+                seamSvg.style.opacity = leak.toFixed(3);
+                lockFlareNeutral.style.opacity = '0';
+                lockFlareTier.style.opacity = (leak * 0.82).toFixed(3);
+                lockFlareTier.style.transform = `scale(${(1.15 + Math.sin(tWave * 32) * 0.12 + sp * 0.16).toFixed(3)})`;
+                lockCrossH.style.opacity = (leak * 0.72).toFixed(3);
+                lockCrossH.style.transform = `translate(-50%, -50%) scaleX(${Math.min(1, sp * 1.4).toFixed(3)})`;
+                lockCrossV.style.opacity = (leak * 0.72).toFixed(3);
+                lockCrossV.style.transform = `translate(-50%, -50%) scaleY(${Math.min(1, sp * 1.4).toFixed(3)})`;
+
+                drawLeakSheets(frontCtx, leak, tWave, curPal.rgb);
+
+                if (Math.random() < dt * (18 + sp * 62)) {
+                  const pick = Math.random();
+                  const sx = m.chestLeft + m.chestW * (pick < 0.35 ? 0.5 + (Math.random() - 0.5) * 0.14 : pick < 0.68 ? 0.22 + Math.random() * 0.56 : Math.random() < 0.5 ? 0.18 : 0.82);
+                  const sy = m.chestTop + m.chestH * (pick < 0.68 ? 0.625 : 0.495);
+                  sim.sparks.push({
+                    x: sx, y: sy, vx: (sx - m.cx) * 1.1 + (Math.random() - 0.5) * 60,
+                    vy: -(90 + Math.random() * (135 + sp * 180)), r: 1.4 + Math.random() * 2.3,
+                    color: Math.random() < 0.4 ? '#ffffff' : curPal.light,
+                    life: 0, maxLife: 0.42 + Math.random() * 0.32, front: true, star: Math.random() < 0.38,
+                  });
+                }
+
+                if (sp >= 1) {
+                  if (sim.stepIdx < targetTierIdx) {
+                    // SNAP CUT -> 0.50s quiet suspense pause + upgrade flash -> Restart identical stage on next tier!
+                    sim.stepIdx += 1;
+                    sim.activeTierIdx = sim.stepIdx;
+                    sim.inSegPause = true;
+                    sim.segPauseTime = 0;
+                    const nextPal = TIER_PALETTES[TIER_ORDER[sim.stepIdx]];
+                    applyVisualColor(nextPal.rgbArr, nextPal.lightArr, true);
+                    seamSvg.style.opacity = '0';
+                    auraTier.style.opacity = '0.08';
+                    lockFlareTier.style.opacity = '0.14';
+                    lockCrossH.style.opacity = '0';
+                    lockCrossV.style.opacity = '0';
+                    updateLadderUI(sim.stepIdx, true);
+                    phaseBadge.textContent = `Nâng Bậc → ${nextPal.label}!`;
+                    addRing(m.lx, m.ly, 16, m.cw * 1.8, 0.48, nextPal.light, 0.62, true, 5.2);
+                    addRing(m.cx, m.cy + m.ch * 0.45, 22, m.cw * 2.05, 0.44, nextPal.main, 0.3, true, 4.0);
+                    emitSparks(m.lx, m.ly, 26, nextPal.light, 90, 295, 0.58, true, 75);
+                    triggerFlash(`radial-gradient(circle, #ffffff 8%, ${nextPal.light} 38%, rgba(${nextPal.rgb}, 0.36) 72%, transparent 100%)`, 'upgrade-flash-fade');
+                  } else {
+                    enterOpened();
+                  }
+                }
+              }
+            } else {
+              // ========== MODEL 2: 5-ACT UNIFIED 10.00s CINEMATIC CONTINUOUS REVEAL ==========
+              const sp = Math.min(1, sim.phaseTime / CONT_SHAKE_DURATION);
+              sim.contSurge = Math.max(0, sim.contSurge - dt * 3.8);
+
+              // Checkpoints at 0.22 / 0.46 / 0.70 — real upgrade OR fake-out tension thud!
+              for (let cpIdx = 0; cpIdx < CONT_CHECKPOINTS.length; cpIdx += 1) {
+                const nextTierIdx = cpIdx + 1;
+                if (sp >= CONT_CHECKPOINTS[cpIdx] && sim.checkedCpCount <= cpIdx) {
+                  sim.checkedCpCount = cpIdx + 1;
+                  sim.contSurge = 1.0;
+                  if (targetTierIdx >= nextTierIdx) {
+                    sim.prevTierIdx = sim.activeTierIdx;
+                    sim.activeTierIdx = nextTierIdx;
+                    sim.morphTime = 0;
+                    const nextPal = TIER_PALETTES[TIER_ORDER[nextTierIdx]];
+                    updateLadderUI(nextTierIdx, true);
+                    phaseBadge.textContent = `Nâng Bậc → ${nextPal.label}!`;
+                    addRing(m.lx, m.ly, 14, m.cw * 1.75, 0.5, nextPal.light, 0.62, true, 5.0);
+                    addRing(m.cx, m.cy + m.ch * 0.42, 20, m.cw * 1.95, 0.46, nextPal.main, 0.3, true, 3.8);
+                    emitSparks(m.lx, m.ly, 26, nextPal.light, 85, 275, 0.58, true, 70);
+                    triggerFlash(`radial-gradient(circle, rgba(255,255,255,0.68) 6%, rgba(${nextPal.rgb}, 0.3) 46%, transparent 78%)`, 'upgrade-flash-fade');
+                  } else {
+                    const stayPal = TIER_PALETTES[TIER_ORDER[sim.activeTierIdx]];
+                    addRing(m.lx, m.ly, 12, m.cw * 1.15, 0.42, stayPal.light, 0.62, true, 3.2);
+                    emitSparks(m.lx, m.ly, 10, stayPal.light, 55, 165, 0.44, true, 35);
+                  }
+                }
+              }
+
+              sim.morphTime = Math.min(1, sim.morphTime + dt / CONT_MORPH_DURATION);
+              const prevPal = TIER_PALETTES[TIER_ORDER[sim.prevTierIdx]];
+              const curPal = TIER_PALETTES[TIER_ORDER[sim.activeTierIdx]];
+              const mainArr = lerpArr(prevPal.rgbArr, curPal.rgbArr, sim.morphTime);
+              const lightArr = lerpArr(prevPal.lightArr, curPal.lightArr, sim.morphTime);
+              const mainRgb = rgbStr(mainArr);
+              applyVisualColor(mainArr, lightArr, true);
+
+              // 5-Act Choreography across sp = 0..1 (9.72s)
+              let leak = 0.06;
+              let haloStrength = 0;
+              let haloSpeed = 1;
+              if (sp < 0.22) {
+                // Act 1: Awakening Heartbeat
+                const u = sp / 0.22;
+                const beat = Math.pow(Math.max(0, Math.sin(u * Math.PI * 6)), 6);
+                leak = 0.06 + u * 0.22 + beat * 0.08;
+                const jx = Math.sin(sim.elapsed * 28) * (0.8 + u * 1.8);
+                const jy = Math.cos(sim.elapsed * 22) * (0.5 + u * 1.0) - beat * 4;
+                const sc = 1 + beat * 0.028 + sim.contSurge * 0.03;
+                chestBob.style.transform = `translate3d(${jx.toFixed(2)}px, ${jy.toFixed(2)}px, 0) scale(${sc.toFixed(3)})`;
+              } else if (sp < 0.46) {
+                // Act 2: Levitation & Rotating Celestial Halo Rings
+                const u = (sp - 0.22) / 0.24;
+                const ease = u * u * (3 - 2 * u);
+                leak = 0.28 + ease * 0.24;
+                haloStrength = ease * 0.72;
+                haloSpeed = 1.0;
+                const liftY = -ease * 18;
+                const jx = Math.sin(sim.elapsed * 32) * (1.8 + ease * 2.2);
+                const jy = liftY + Math.sin(sim.elapsed * 4.5) * 4.0;
+                const rot = Math.sin(sim.elapsed * 5.2) * (1.2 + ease * 1.4);
+                const sc = 1 + sim.contSurge * 0.04;
+                chestBob.style.transform = `translate3d(${jx.toFixed(2)}px, ${jy.toFixed(2)}px, 0) rotate(${rot.toFixed(2)}deg) scale(${sc.toFixed(3)})`;
+              } else if (sp < 0.7) {
+                // Act 3: Resonance Hops & Inward Suction Motes
+                const u = (sp - 0.46) / 0.24;
+                leak = 0.52 + u * 0.24;
+                haloStrength = 0.72 + u * 0.2;
+                haloSpeed = 1.55 + u * 0.5;
+                const liftY = -18 - u * 6;
+                const hop = -Math.abs(Math.sin(sim.elapsed * (6.2 + u * 4))) * (6 + u * 4);
+                const jx = Math.sin(sim.elapsed * (38 + u * 12)) * (3.2 + u * 2.4);
+                const rot = Math.sin(sim.elapsed * 24) * (1.6 + u * 1.1);
+                const sc = 1 + sim.contSurge * 0.045;
+                chestBob.style.transform = `translate3d(${jx.toFixed(2)}px, ${(liftY + hop).toFixed(2)}px, 0) rotate(${rot.toFixed(2)}deg) scale(${sc.toFixed(3)})`;
+
+                // Inward-sucking energy motes pulled straight into the keyhole!
+                if (Math.random() < dt * (24 + u * 22)) {
+                  const ang = Math.random() * Math.PI * 2;
+                  const dist = m.cw * (0.85 + Math.random() * 0.75);
+                  const px = m.lx + Math.cos(ang) * dist;
+                  const py = m.ly + Math.sin(ang) * dist * 0.65;
+                  sim.sparks.push({
+                    x: px, y: py,
+                    vx: (m.lx - px) * 2.25, vy: (m.ly - py) * 2.25,
+                    r: 1.8 + Math.random() * 2.4,
+                    color: Math.random() < 0.4 ? '#ffffff' : `rgb(${rgbStr(lightArr)})`,
+                    life: 0, maxLife: 0.44, front: true, star: Math.random() < 0.45,
+                  });
+                }
+              } else if (sp < 0.91) {
+                // Act 4: Overdrive Climax + Periodic Energy Shockwave Rings
+                const u = (sp - 0.7) / 0.21;
+                leak = Math.min(1, 0.76 + u * 0.28);
+                haloStrength = 0.92 + u * 0.14;
+                haloSpeed = 2.4 + u * 1.4;
+                const liftY = -24;
+                const freq = 48 + u * 18;
+                const jx = Math.sin(sim.elapsed * freq * 1.13) * (5.2 + u * 4.5);
+                const jy = liftY + Math.cos(sim.elapsed * freq * 1.41) * (3.2 + u * 2.6);
+                const rot = Math.sin(sim.elapsed * freq * 0.9) * (2.2 + u * 1.5);
+                const sx = 1 + Math.sin(sim.elapsed * freq * 1.5) * 0.036 + sim.contSurge * 0.04;
+                const sy = 1 - Math.sin(sim.elapsed * freq * 1.5) * 0.032;
+                chestBob.style.transform = `translate3d(${jx.toFixed(2)}px, ${jy.toFixed(2)}px, 0) rotate(${rot.toFixed(2)}deg) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`;
+
+                const ringIdx = Math.floor((sim.phaseTime - 0.7 * CONT_SHAKE_DURATION) / 0.68);
+                if (ringIdx >= 0 && ringIdx !== sim.lastOverdriveRingIdx) {
+                  sim.lastOverdriveRingIdx = ringIdx;
+                  addRing(m.cx, m.cy - 18, 20, m.cw * 2.1, 0.56, `rgb(${mainRgb})`, 0.52, true, 4.2);
+                }
+              } else if (sp < 0.945) {
+                // Act 5a: ~0.34s Dead-Still High Hover Freeze!
+                leak = 1.0;
+                haloStrength = 1.06;
+                haloSpeed = 3.8;
+                chestBob.style.transform = 'translate3d(0px, -24px, 0) scale(1.03, 0.97)';
+                if (Math.random() < dt * 52) {
+                  const ang = Math.random() * Math.PI * 2;
+                  const dist = m.cw * (0.75 + Math.random() * 0.55);
+                  const px = m.lx + Math.cos(ang) * dist;
+                  const py = m.ly + Math.sin(ang) * dist * 0.6;
+                  sim.sparks.push({
+                    x: px, y: py,
+                    vx: (m.lx - px) * 3.1, vy: (m.ly - py) * 3.1,
+                    r: 1.8 + Math.random() * 2.6, color: '#ffffff',
+                    life: 0, maxLife: 0.3, front: true, star: true,
+                  });
+                }
+              } else {
+                // Act 5b: ~0.53s Heavy Slam-Down Compression -> OPEN!
+                const cp = (sp - 0.945) / 0.055;
+                const ease = cp * cp;
+                leak = 1.0;
+                haloStrength = 1.06 * (1 - ease * 0.3);
+                haloSpeed = 4.2;
+                const ly = -24 + ease * 36;
+                const sx = 1.03 + ease * 0.06;
+                const sy = 0.97 - ease * 0.09;
+                chestBob.style.transform = `translate3d(0px, ${ly.toFixed(2)}px, 0) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`;
+              }
+
+              if (haloStrength > 0.02) {
+                drawCelestialHaloRings(backCtx, haloStrength, mainRgb, sim.elapsed, haloSpeed);
+              }
+
+              auraNeutral.style.opacity = Math.max(0, 0.35 * (1 - sp * 4)).toFixed(3);
+              auraTier.style.opacity = (leak * 0.94).toFixed(3);
+              seamSvg.style.opacity = leak.toFixed(3);
+              lockFlareNeutral.style.opacity = '0';
+              lockFlareTier.style.opacity = (leak * 0.86).toFixed(3);
+              lockFlareTier.style.transform = `scale(${(1.04 + Math.sin(sim.elapsed * 32) * 0.12 + sp * 0.24).toFixed(3)})`;
+              lockCrossH.style.opacity = (leak * 0.78).toFixed(3);
+              lockCrossH.style.transform = `translate(-50%, -50%) scaleX(${Math.min(1, sp * 2.2).toFixed(3)})`;
+              lockCrossV.style.opacity = (leak * 0.78).toFixed(3);
+              lockCrossV.style.transform = `translate(-50%, -50%) scaleY(${Math.min(1, sp * 2.2).toFixed(3)})`;
+
+              // Dual-blit silky volumetric beam cross-fade from pre-baked Map cache
+              if (sim.morphTime < 0.99 && sim.prevTierIdx !== sim.activeTierIdx) {
+                drawLeakSheets(frontCtx, leak * (1 - sim.morphTime), sim.elapsed, prevPal.rgb);
+                drawLeakSheets(frontCtx, leak * sim.morphTime, sim.elapsed, curPal.rgb);
+              } else {
+                drawLeakSheets(frontCtx, leak, sim.elapsed, curPal.rgb);
+              }
+
+              if (Math.random() < dt * (14 + sp * 68)) {
+                const pick = Math.random();
+                const sx = m.chestLeft + m.chestW * (pick < 0.35 ? 0.5 + (Math.random() - 0.5) * 0.14 : pick < 0.68 ? 0.22 + Math.random() * 0.56 : Math.random() < 0.5 ? 0.18 : 0.82);
+                const sy = m.chestTop + m.chestH * (pick < 0.68 ? 0.625 : 0.495);
+                sim.sparks.push({
+                  x: sx, y: sy, vx: (sx - m.cx) * 1.1 + (Math.random() - 0.5) * 60,
+                  vy: -(90 + Math.random() * (135 + sp * 195)), r: 1.4 + Math.random() * 2.4,
+                  color: Math.random() < 0.38 ? '#ffffff' : `rgb(${rgbStr(lightArr)})`,
+                  life: 0, maxLife: 0.42 + Math.random() * 0.34, front: true, star: Math.random() < 0.38,
+                });
+              }
+
+              if (sp >= 1) enterOpened();
+            }
+
+            const pFrac = Math.min(1, sim.postReleaseTime / totalPostDur);
+            chargeFill.style.width = `${Math.round(pFrac * 100)}%`;
+            timerMeta.textContent = `${sim.postReleaseTime.toFixed(2)}s / ${totalPostDur.toFixed(2)}s`;
+          } else if (sim.phase === 'opened') {
+            const finalPal = TIER_PALETTES[targetTierKey];
+            if (sim.phaseTime < 0.38) drawLeakSheets(frontCtx, 1 - sim.phaseTime / 0.38, sim.elapsed, finalPal.rgb);
+            if (Math.random() < dt * 24) {
+              sim.sparks.push({
+                x: m.cx + (Math.random() - 0.5) * m.cw * 0.62, y: m.cy + m.ch * 0.04,
+                vx: (Math.random() - 0.5) * 40, vy: -(65 + Math.random() * 140),
+                r: 1.4 + Math.random() * 2.6,
+                color: Math.random() < 0.45 ? '#ffffff' : (Math.random() < 0.5 ? finalPal.light : finalPal.main),
+                life: 0, maxLife: 0.9 + Math.random() * 0.7, front: Math.random() < 0.65, star: Math.random() < 0.4,
+              });
+            }
+            chargeFill.style.width = '100%';
+          }
+
+          // Render tight chest-hugging Saiyan chi flames (charging/burst fade only)
+          if (sim.flames.length > 0 && chiIntensity > 0.01) {
+            const neutralFlame = getFlameSprite('255, 212, 108');
+            const brightFlame = getFlameSprite('255, 245, 212');
+            for (let i = sim.flames.length - 1; i >= 0; i -= 1) {
+              const f = sim.flames[i];
+              f.life += dt;
+              if (f.life >= f.maxLife) { sim.flames.splice(i, 1); continue; }
+              const p = f.life / f.maxLife, env = Math.sin(p * Math.PI);
+              f.y -= f.riseSpeed * (0.7 + chiIntensity * 0.8) * dt;
+              const fx = f.x + Math.sin(sim.elapsed * 11 + f.swayPhase) * f.swayAmp;
+              const fw = f.w * (0.85 + chiIntensity * 0.42), fh = f.h * (0.45 + chiIntensity * 0.78);
+              const ctx = f.isFront ? frontCtx : backCtx;
+              if (f.isFront) sim.frontHasContent = true; else sim.backHasContent = true;
+              ctx.save(); ctx.globalCompositeOperation = 'lighter';
+              ctx.translate(fx, f.y); ctx.rotate(f.tilt || 0);
+              ctx.globalAlpha = env * chiIntensity * (f.isFront ? 0.2 : 0.56);
+              ctx.drawImage(f.isBright ? brightFlame : neutralFlame, -fw * 0.5, -fh, fw, fh);
+              ctx.restore();
+            }
+          }
+
+          // Update & draw lotus petals (true 3D cylindrical foreshortening)
+          const steerAngle = (cur, target, rate) => {
+            const diff = ((target - cur + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+            return cur + diff * Math.min(1, rate);
+          };
+          for (let i = sim.petals.length - 1; i >= 0; i -= 1) {
+            const p = sim.petals[i];
+            p.life += dt;
+            if (p.mode === 'swirl') {
+              p.alpha = Math.min(1, p.alpha + dt * 3.6);
+              p.theta += p.omega * (1 + sim.charge * 1.05) * dt;
+              p.yOff -= p.vyUp * (0.68 + sim.charge * 0.65) * dt;
+              p.radius += (p.targetRadius - p.radius) * Math.min(1, dt * 1.8);
+              p.tumble += p.vTumble * dt;
+              if (p.yOff < -m.ch * 1.38) {
+                p.yOff = m.ch * (0.44 + Math.random() * 0.24);
+                p.radius = m.cw * (0.62 + Math.random() * 0.52);
+              }
+              const ct = Math.cos(p.tilt), st = Math.sin(p.tilt);
+              const x0 = Math.cos(p.theta) * p.radius, z0 = Math.sin(p.theta);
+              p.z = z0;
+              p.x = m.cx + x0 * ct - z0 * m.ch * 0.26 * st;
+              p.y = m.cy + p.yOff + x0 * st + z0 * m.ch * 0.26 * ct;
+              p.scaleX = -Math.sin(p.theta);
+              p.rot = p.tilt - Math.cos(p.theta) * 0.22 + Math.sin(p.tumble) * 0.12;
+            } else {
+              const drag = Math.pow(0.14, dt);
+              p.vx *= drag; p.vy = p.vy * drag + 42 * dt;
+              p.x += p.vx * dt + Math.sin(sim.elapsed * 2.6 + p.theta) * 28 * dt;
+              p.y += p.vy * dt; p.z += p.zVel * dt; p.tumble += p.vTumble * dt;
+              const targetScaleX = p.vx >= 0 ? 1 : -1;
+              p.scaleX += (targetScaleX - p.scaleX) * Math.min(1, dt * 8);
+              if (Math.hypot(p.vx, p.vy) > 12) {
+                const targetRot = p.vx >= 0
+                  ? Math.atan2(p.vy, p.vx) + Math.sin(p.tumble) * 0.22
+                  : Math.atan2(-p.vy, Math.abs(p.vx)) - Math.sin(p.tumble) * 0.22;
+                p.rot = steerAngle(p.rot, targetRot, dt * 8);
+              }
+              const frac = p.life / p.maxLife;
+              p.alpha = frac > 0.58 ? Math.max(0, 1 - (frac - 0.58) / 0.42) : 1;
+              if (p.life >= p.maxLife || p.x < -120 || p.x > m.stageW + 120 || p.y < -120 || p.y > m.stageH + 120) {
+                sim.petals.splice(i, 1); continue;
+              }
+            }
+            if (p.z < 0) { backHasContent(true); drawPetal(backCtx, p); }
+            else { frontHasContent(true); drawPetal(frontCtx, p); }
+          }
+
+          // Shockwaves & Sparks
+          for (let i = sim.shockwaves.length - 1; i >= 0; i -= 1) {
+            const sw = sim.shockwaves[i];
+            sw.life += dt;
+            if (sw.life >= sw.maxLife) { sim.shockwaves.splice(i, 1); continue; }
+            const f = sw.life / sw.maxLife, ease = 1 - Math.pow(1 - f, 3);
+            const r = sw.r + (sw.maxR - sw.r) * ease;
+            const ctx = sw.front ? frontCtx : backCtx;
+            if (sw.front) sim.frontHasContent = true; else sim.backHasContent = true;
+            ctx.save(); ctx.strokeStyle = sw.color; ctx.globalAlpha = (1 - f) * 0.72;
+            ctx.lineWidth = Math.max(1.2, (sw.width || 4.8) * (1 - f));
+            ctx.beginPath(); ctx.ellipse(sw.x, sw.y, r, r * (sw.aspect || 0.56), 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+          }
+          for (let i = sim.sparks.length - 1; i >= 0; i -= 1) {
+            const p = sim.sparks[i];
+            p.life += dt;
+            if (p.life >= p.maxLife) { sim.sparks.splice(i, 1); continue; }
+            p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.96; p.vy *= 0.975;
+            if (p.front) sim.frontHasContent = true; else sim.backHasContent = true;
+            drawSpark(p.front ? frontCtx : backCtx, p);
+          }
+
+          drawMsSum += performance.now() - t0;
+          fpsFrames += 1; fpsTimer += dt;
+          if (fpsTimer >= 0.45) {
+            perfPill.textContent = `${Math.round(fpsFrames / fpsTimer)} FPS · ${(drawMsSum / Math.max(1, fpsFrames)).toFixed(2)}ms`;
+            fpsFrames = 0; fpsTimer = 0; drawMsSum = 0;
+          }
+
+          requestAnimationFrame(tick);
+        }
+
+        function backHasContent(v) { sim.backHasContent = v; }
+        function frontHasContent(v) { sim.frontHasContent = v; }
+
+        // ================= EVENTS =================
+        document.querySelectorAll('#modelTabs .tab-btn').forEach((btn) => {
+          btn.addEventListener('click', () => applyModel(btn.dataset.model));
+        });
+        document.querySelectorAll('#tierGroup .tier-btn').forEach((btn) => {
+          btn.addEventListener('click', () => applyTargetTier(btn.dataset.tier));
+        });
+        resetBtn.addEventListener('click', resetToIdle);
+
+        function onPointerDown(ev) {
+          if (ev.button !== undefined && ev.button !== 0) return;
+          if (sim.phase === 'opened') {
+            if (ev.target.closest('#holdBtn')) resetToIdle();
+            return;
+          }
+          if (sim.phase !== 'idle') return;
+          ev.preventDefault();
+          sim.holdingSource = 'pointer'; sim.holdingPointerId = ev.pointerId ?? 'mouse';
+          if (ev.currentTarget.setPointerCapture && ev.pointerId != null) {
+            try { ev.currentTarget.setPointerCapture(ev.pointerId); } catch {}
+          }
+          enterCharging();
+        }
+        function onPointerUp(ev) {
+          if (sim.holdingSource !== 'pointer') return;
+          if (ev.pointerId != null && sim.holdingPointerId !== null && ev.pointerId !== sim.holdingPointerId) return;
+          if (sim.phase === 'charging') startReleaseBlast();
+        }
+        chestWrap.addEventListener('pointerdown', onPointerDown);
+        holdBtn.addEventListener('pointerdown', onPointerDown);
+        window.addEventListener('pointerup', onPointerUp);
+        window.addEventListener('pointercancel', onPointerUp);
+        window.addEventListener('contextmenu', (e) => {
+          if (e.target.closest('.chest-wrap') || e.target.closest('#holdBtn')) e.preventDefault();
+        });
+        window.addEventListener('keydown', (e) => {
+          if (e.repeat) return;
+          if (e.code === 'KeyR') { resetToIdle(); return; }
+          if (e.code !== 'Space') return;
+          e.preventDefault();
+          if (sim.phase === 'opened') { resetToIdle(); return; }
+          if (sim.phase === 'idle') { sim.holdingSource = 'key'; enterCharging(); }
+        });
+        window.addEventListener('keyup', (e) => {
+          if (e.code === 'Space' && sim.holdingSource === 'key' && sim.phase === 'charging') startReleaseBlast();
+        });
+
+        requestAnimationFrame(tick);
+      })();
+    </script>
+  </body>
+</html>
