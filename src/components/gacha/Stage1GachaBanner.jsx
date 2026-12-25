@@ -1220,7 +1220,6 @@ export default function Stage1GachaBanner({
   onChestRevealReady,
   onOpenAdminUnlock,
   onDismissReveal,
-  onGoToStage2,
 }) {
   const players = getSortedPlayers(gachaState?.players);
   const prizes = Array.isArray(gachaState?.prizes) ? gachaState.prizes : [];
@@ -1282,18 +1281,9 @@ export default function Stage1GachaBanner({
             Đã dùng hết lượt quay
           </h2>
           {totalRemaining > 0 && (
-            <>
-              <p className="mt-3 text-sm text-[#fbefd2]/75 tabular-nums">
-                Còn {totalRemaining} món quà
-              </p>
-              {isAdmin && (
-                <div className="mt-6 sm:mt-7">
-                  <GufengActionButton variant="crimson" onClick={onGoToStage2}>
-                    Mở Giveaway
-                  </GufengActionButton>
-                </div>
-              )}
-            </>
+            <p className="mt-3 text-sm text-[#fbefd2]/75 tabular-nums">
+              Còn {totalRemaining} món quà
+            </p>
           )}
         </div>
       ) : revealResult && !isDrawing ? (
@@ -1334,16 +1324,10 @@ export default function Stage1GachaBanner({
           </h3>
 
           <div className="mt-5 sm:mt-6">
-            {stage1Done && totalRemaining > 0 && isAdmin ? (
-              <GufengActionButton variant="crimson" onClick={onGoToStage2}>
-                Mở Giveaway
+            {isAdmin && (
+              <GufengActionButton variant="gold" onClick={onDismissReveal}>
+                {stage1Done ? 'Hoàn tất' : 'Lượt tiếp'}
               </GufengActionButton>
-            ) : (
-              isAdmin && (
-                <GufengActionButton variant="gold" onClick={onDismissReveal}>
-                  Lượt tiếp
-                </GufengActionButton>
-              )
             )}
           </div>
         </div>
@@ -1378,12 +1362,14 @@ export default function Stage1GachaBanner({
                 className={isHolding ? 'scale-[0.97] brightness-110' : ''}
               >
                 {uiPhase === 'charging'
-                  ? 'Thả để mở'
-                  : isDrawing
-                    ? 'Đang mở...'
-                    : 'Nhấn giữ rương'}
+                  ? 'Thả Tay Phá Ấn'
+                  : uiPhase === 'opened'
+                    ? 'Bảo Vật Xuất Thế'
+                    : isDrawing
+                      ? 'Phá Phong Ấn...'
+                      : 'Giữ Để Tụ Khí'}
               </GufengActionButton>
-            ) : (
+            ) : isDrawing ? null : (
               <button
                 type="button"
                 onClick={onOpenAdminUnlock}

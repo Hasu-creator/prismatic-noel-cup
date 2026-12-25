@@ -358,11 +358,49 @@ export function pickDefaultNextStage2Prize(prizes = []) {
   );
 }
 
+export const MAX_STAGE2_EXTRA_PLAYERS = 2;
+
+/**
+ * Chuẩn hóa danh sách khách mời đặc biệt chỉ dành riêng cho Giveaway (tối đa 2 người).
+ */
+export function normalizeStage2ExtraPlayers(extraPlayers = []) {
+  if (!Array.isArray(extraPlayers)) return [];
+  const seenIds = new Set();
+  return extraPlayers.slice(0, MAX_STAGE2_EXTRA_PLAYERS).map((item, idx) => {
+    let id = String(item?.id || `ga_guest_${idx + 1}`).trim() || `ga_guest_${idx + 1}`;
+    if (seenIds.has(id)) {
+      id = `ga_guest_${idx + 1}_${seenIds.size + 1}`;
+    }
+    seenIds.add(id);
+    const defaultName = `Khách mời ${idx + 1}`;
+    const name = String(item?.name ?? defaultName).trim() || defaultName;
+    return {
+      id,
+      name,
+      isGuest: true,
+      teamName: 'Khách mời GA',
+    };
+  });
+}
+
+/**
+ * Danh sách toàn bộ người chơi tham gia Giveaway (8 tuyển thủ chính + 0–2 khách mời đặc biệt).
+ */
+export function getStage2AllPlayers(players = [], stage2 = {}) {
+  const base = getSortedPlayers(players);
+  const guests = normalizeStage2ExtraPlayers(stage2?.extraPlayers).map((g, idx) => ({
+    ...g,
+    rank: base.length + idx + 1,
+    guestIndex: idx + 1,
+  }));
+  return [...base, ...guests];
+}
+
 /**
  * Danh sách người chơi đủ điều kiện tham gia lượt hiện tại ở Giai đoạn 2.
  */
 export function getStage2EligiblePlayers(players = [], stage2 = {}) {
-  const sorted = getSortedPlayers(players);
+  const sorted = getStage2AllPlayers(players, stage2);
   if (!stage2?.excludeStage2Winners) {
     return sorted;
   }
@@ -395,7 +433,7 @@ export function validateStage2Guesses(eligiblePlayers = [], guesses = {}) {
       return;
     }
     const num = Number(str);
-    if (!Number.isInteger(num) || num < 1 || num > 100) {
+    if (!Number.isInteger(num) || num < 1 || num > 99) {
       invalidPlayerIds.push(player.id);
       return;
     }
@@ -422,9 +460,9 @@ export function validateStage2Guesses(eligiblePlayers = [], guesses = {}) {
   if (duplicateDescriptions.length > 0) {
     errorMessage = `Bị trùng ${duplicateDescriptions.join(' · ')}. Vui lòng đổi số trước khi quay!`;
   } else if (invalidPlayerIds.length > 0) {
-    errorMessage = 'Mỗi người phải nhập số nguyên hợp lệ từ 1 đến 100.';
+    errorMessage = 'Mỗi người phải nhập số nguyên hợp lệ từ 1 đến 99.';
   } else if (missingPlayerIds.length > 0) {
-    errorMessage = `Còn ${missingPlayerIds.length} người chưa nhập số dự đoán (1–100).`;
+    errorMessage = `Còn ${missingPlayerIds.length} người chưa nhập số dự đoán (1–99).`;
   }
 
   return {
@@ -449,7 +487,7 @@ export function generateRandomStage2Guesses(
   existingGuesses = {},
   randomFn = Math.random
 ) {
-  const pool = Array.from({ length: 100 }, (_, idx) => idx + 1);
+  const pool = Array.from({ length: 99 }, (_, idx) => idx + 1);
   for (let i = pool.length - 1; i > 0; i -= 1) {
     const j = Math.floor(randomFn() * (i + 1));
     [pool[i], pool[j]] = [pool[j], pool[i]];
@@ -472,7 +510,7 @@ function finalizeStage2Winner(
   winnerPlayerId,
   resolvedBy = 'closest'
 ) {
-  const players = getSortedPlayers(gachaState?.players);
+  const players = getStage2AllPlayers(gachaState?.players, gachaState?.stage2);
   const prizes = Array.isArray(gachaState?.prizes)
     ? gachaState.prizes.map((p) => ({ ...p }))
     : [];
@@ -806,6 +844,7 @@ export function createResetGachaState(
 
   return {
     activeStage: 'stage1',
+    giveawayUnlocked: false,
     players: players.map((p) => ({
       ...p,
       totalRolls: restoreDefaults ? 1 : getPlayerTotalRolls(p),
@@ -816,6 +855,7 @@ export function createResetGachaState(
       activePlayerId: null,
       rolledPlayerIds: [],
       history: [],
+      liveDraw: null,
     },
     stage2: {
       selectedPrizeId: defaultPrize ? defaultPrize.id : null,
@@ -824,6 +864,7 @@ export function createResetGachaState(
       excludeStage2Winners: true,
       keepNumbersAfterRound: false,
       excludedPlayerIds: [],
+      extraPlayers: [],
       cycleCount: 1,
       guesses: {},
       submittedMeta: {},

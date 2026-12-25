@@ -7,6 +7,7 @@ import {
   LockOpen,
   RotateCcw,
   Settings2,
+  Sparkles,
   Volume2,
   VolumeX,
   X,
@@ -35,6 +36,7 @@ import {
   getTotalRemainingPrizes,
   getTotalRollsGranted,
   normalizeRarity,
+  normalizeStage2ExtraPlayers,
   pickDefaultNextStage2Prize,
   prepareNextStage2Round,
   RARITY_ORDER,
@@ -73,8 +75,10 @@ export default function GachaGiveawayPage() {
   // Trạng thái hiệu ứng Giai đoạn 2
   const [isRollingNumber, setIsRollingNumber] = useState(false);
   const [rollingDisplayNumber, setRollingDisplayNumber] = useState(null);
+  const [stage2Seeker, setStage2Seeker] = useState(null);
   const [isSpotlightRunning, setIsSpotlightRunning] = useState(false);
   const [spotlightPlayerId, setSpotlightPlayerId] = useState(null);
+  const isSeekingWinner = Boolean(stage2Seeker);
 
   // Modals
   const [showAuthModal, setShowAuthModal] = useState(false);
@@ -94,6 +98,12 @@ export default function GachaGiveawayPage() {
   const rafRef = useRef(null);
   const timersRef = useRef([]);
   const pendingStage1DrawRef = useRef(null);
+  const localStage1DrawIdRef = useRef(null);
+  const remoteStage1OpeningRef = useRef(null);
+  const celebratedStage1DrawIdRef = useRef(null);
+  const remoteStage1SafetyTimerRef = useRef(null);
+  const pendingStage2RollRef = useRef(null);
+  const stage2SeekerSeqRef = useRef(0);
 
   const registerTimer = useCallback((id) => {
     timersRef.current.push(id);
@@ -121,6 +131,10 @@ export default function GachaGiveawayPage() {
       unsubData();
       unsubAuth();
       clearAllTimers();
+      if (remoteStage1SafetyTimerRef.current) {
+        clearTimeout(remoteStage1SafetyTimerRef.current);
+        remoteStage1SafetyTimerRef.current = null;
+      }
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
     };
   }, [clearAllTimers]);
@@ -217,7 +231,9 @@ export default function GachaGiveawayPage() {
   }, []);
 
   const gachaState = tournament?.gachaState || null;
-  const activeStage = gachaState?.activeStage === 'stage2' ? 'stage2' : 'stage1';
+  const giveawayUnlocked = Boolean(gachaState?.giveawayUnlocked);
+  const activeStage =
+    giveawayUnlocked && gachaState?.activeStage === 'stage2' ? 'stage2' : 'stage1';
   const prizes = Array.isArray(gachaState?.prizes) ? gachaState.prizes : [];
   const players = getSortedPlayers(gachaState?.players);
   const stage1History = Array.isArray(gachaState?.stage1?.history)
@@ -227,11 +243,11 @@ export default function GachaGiveawayPage() {
     ? gachaState.stage2.history
     : [];
   const combinedHistory = useMemo(() => {
-    const list = [...stage1History, ...stage2History];
+    const list = giveawayUnlocked ? [...stage1History, ...stage2History] : [...stage1History];
     return list.sort((a, b) =>
       String(b.timestamp || '').localeCompare(String(a.timestamp || ''))
     );
-  }, [stage1History, stage2History]);
+  }, [giveawayUnlocked, stage1History, stage2History]);
 
   const totalRemaining = getTotalRemainingPrizes(prizes);
   const totalSlots = getTotalPrizeSlots(prizes);
@@ -327,11 +343,20 @@ export default function GachaGiveawayPage() {
 
   // Chuyển qua lại giữa Giai đoạn 1 và Giai đoạn 2
   const handleSwitchStage = async (nextStage) => {
-    if (!gachaState || isDrawingStage1 || isRollingNumber || isSpotlightRunning) return;
+    if (!gachaState || isDrawingStage1 || isRollingNumber || isSeekingWinner || isSpotlightRunning) return;
     if (!isAdmin) return;
+    if (nextStage === 'stage2' && !giveawayUnlocked) return;
     setActionError('');
     setStage1Reveal(null);
     pendingStage1DrawRef.current = null;
+    localStage1DrawIdRef.current = null;
+    remoteStage1OpeningRef.current = null;
+    if (remoteStage1SafetyTimerRef.current) {
+      clearTimeout(remoteStage1SafetyTimerRef.current);
+      remoteStage1SafetyTimerRef.current = null;
+    }
+    pendingStage2RollRef.current = null;
+    setStage2Seeker(null);
     let nextPrizeId = gachaState.stage2?.selectedPrizeId;
     const stillHas = gachaState.prizes?.some(
       (p) => p.id === nextPrizeId && (Number(p.remaining) || 0) > 0
@@ -342,6 +367,10 @@ export default function GachaGiveawayPage() {
     await persistGachaState({
       ...gachaState,
       activeStage: nextStage,
+      stage1: {
+        ...(gachaState.stage1 || {}),
+        liveDraw: null,
+      },
       stage2: {
         ...(gachaState.stage2 || {}),
         selectedPrizeId: nextPrizeId,
@@ -349,33 +378,140 @@ export default function GachaGiveawayPage() {
     });
   };
 
+  const handleToggleGiveawayUnlocked = async () => {
+    if (!isAdmin || !gachaState || isDrawingStage1 || isRollingNumber || isSeekingWinner || isSpotlightRunning) return;
+    setActionError('');
+    const nextUnlocked = !Boolean(gachaState.giveawayUnlocked);
+    if (!nextUnlocked) {
+      setStage1Reveal(null);
+    }
+    await persistGachaState({
+      ...gachaState,
+      giveawayUnlocked: nextUnlocked,
+      activeStage: nextUnlocked ? gachaState.activeStage : 'stage1',
+      stage2: {
+        ...(gachaState.stage2 || {}),
+        inputUnlocked: nextUnlocked ? Boolean(gachaState.stage2?.inputUnlocked) : false,
+      },
+    });
+  };
+
   // ================= HANDLERS GIAI ĐOẠN 1 =================
+  const celebrateStage1Entry = useCallback(
+    (entry) => {
+      if (!entry?.id) return;
+      if (celebratedStage1DrawIdRef.current === entry.id) return;
+      celebratedStage1DrawIdRef.current = entry.id;
+      const pickedRarity = entry.rarity;
+      const meta = getRarityMeta(pickedRarity);
+      if (soundEnabled) {
+        playRarityReveal(audioCtxRef, pickedRarity);
+      }
+      if (meta.key === 'tier4') {
+        launchConfetti(6, meta.confettiPalette);
+        registerTimer(setTimeout(() => launchConfetti(4, meta.confettiPalette), 420));
+      } else if (meta.key === 'tier3') {
+        launchConfetti(4, meta.confettiPalette);
+      } else if (meta.key === 'tier2') {
+        launchConfetti(3, meta.confettiPalette);
+      } else {
+        launchConfetti(2, meta.confettiPalette);
+      }
+    },
+    [soundEnabled, launchConfetti, registerTimer]
+  );
+
+  // Đồng bộ hiệu ứng mở rương & kết quả Giai đoạn 1 trực tiếp cho máy người xem
+  useEffect(() => {
+    const liveDraw = gachaState?.stage1?.liveDraw || null;
+    if (liveDraw && localStage1DrawIdRef.current === liveDraw.drawId) {
+      return;
+    }
+
+    if (!liveDraw || activeStage !== 'stage1') {
+      if (!localStage1DrawIdRef.current) {
+        if (remoteStage1SafetyTimerRef.current) {
+          clearTimeout(remoteStage1SafetyTimerRef.current);
+          remoteStage1SafetyTimerRef.current = null;
+        }
+        remoteStage1OpeningRef.current = null;
+        setIsDrawingStage1(false);
+        setStage1Reveal(null);
+      }
+      return;
+    }
+
+    if (liveDraw.phase === 'opening') {
+      if (Date.now() - (Number(liveDraw.startedAt) || 0) > 25000) return;
+      if (
+        remoteStage1OpeningRef.current?.drawId === liveDraw.drawId ||
+        celebratedStage1DrawIdRef.current === liveDraw.drawId
+      ) {
+        return;
+      }
+
+      remoteStage1OpeningRef.current = { drawId: liveDraw.drawId, entry: liveDraw.entry };
+      setStage1Reveal(null);
+      setDrawingRarity(normalizeRarity(liveDraw.rarity));
+      setIsDrawingStage1(true);
+
+      if (remoteStage1SafetyTimerRef.current) {
+        clearTimeout(remoteStage1SafetyTimerRef.current);
+      }
+      remoteStage1SafetyTimerRef.current = setTimeout(() => {
+        if (remoteStage1OpeningRef.current?.drawId !== liveDraw.drawId) return;
+        remoteStage1OpeningRef.current = null;
+        remoteStage1SafetyTimerRef.current = null;
+        setStage1Reveal(liveDraw.entry);
+        setIsDrawingStage1(false);
+        celebrateStage1Entry(liveDraw.entry);
+      }, 16000);
+      return;
+    }
+
+    if (liveDraw.phase === 'revealed') {
+      if (remoteStage1OpeningRef.current?.drawId === liveDraw.drawId) {
+        remoteStage1OpeningRef.current = { drawId: liveDraw.drawId, entry: liveDraw.entry };
+        return;
+      }
+      if (remoteStage1SafetyTimerRef.current) {
+        clearTimeout(remoteStage1SafetyTimerRef.current);
+        remoteStage1SafetyTimerRef.current = null;
+      }
+      remoteStage1OpeningRef.current = null;
+      setIsDrawingStage1(false);
+      setStage1Reveal(liveDraw.entry);
+      if (Date.now() - (Number(liveDraw.startedAt) || 0) < 20000) {
+        celebrateStage1Entry(liveDraw.entry);
+      }
+    }
+  }, [gachaState?.stage1?.liveDraw, activeStage, celebrateStage1Entry]);
+
   const completeStage1Reveal = useCallback(
     async (drawResult) => {
-      const pickedRarity = drawResult.entry.rarity;
+      const pickedRarity = normalizeRarity(drawResult.entry.rarity);
       try {
         // Đặt revealResult TRƯỚC khi lưu Firebase để tránh snapshot mới về sớm làm Tinh Bàn giật 2 lần
         setStage1Reveal(drawResult.entry);
-        await persistGachaState(drawResult.nextGachaState);
-        const meta = getRarityMeta(pickedRarity);
-        if (soundEnabled) {
-          playRarityReveal(audioCtxRef, pickedRarity);
-        }
-        if (meta.key === 'tier4') {
-          launchConfetti(6, meta.confettiPalette);
-          registerTimer(setTimeout(() => launchConfetti(4, meta.confettiPalette), 420));
-        } else if (meta.key === 'tier3') {
-          launchConfetti(4, meta.confettiPalette);
-        } else if (meta.key === 'tier2') {
-          launchConfetti(3, meta.confettiPalette);
-        } else {
-          launchConfetti(2, meta.confettiPalette);
-        }
+        await persistGachaState({
+          ...drawResult.nextGachaState,
+          stage1: {
+            ...(drawResult.nextGachaState?.stage1 || {}),
+            liveDraw: {
+              drawId: drawResult.entry.id,
+              phase: 'revealed',
+              rarity: pickedRarity,
+              entry: drawResult.entry,
+              startedAt: Date.now(),
+            },
+          },
+        });
+        celebrateStage1Entry(drawResult.entry);
       } finally {
         setIsDrawingStage1(false);
       }
     },
-    [persistGachaState, soundEnabled, launchConfetti, registerTimer]
+    [persistGachaState, celebrateStage1Entry]
   );
 
   const runBuiltInStage1Chest = useCallback((drawResult) => {
@@ -387,21 +523,60 @@ export default function GachaGiveawayPage() {
 
   const handleStage1ChestRevealReady = useCallback(() => {
     const pending = pendingStage1DrawRef.current;
-    pendingStage1DrawRef.current = null;
-    if (!pending) return;
-    completeStage1Reveal(pending);
-  }, [completeStage1Reveal]);
+    if (pending) {
+      pendingStage1DrawRef.current = null;
+      completeStage1Reveal(pending);
+      return;
+    }
+    const remote = remoteStage1OpeningRef.current;
+    if (remote) {
+      remoteStage1OpeningRef.current = null;
+      if (remoteStage1SafetyTimerRef.current) {
+        clearTimeout(remoteStage1SafetyTimerRef.current);
+        remoteStage1SafetyTimerRef.current = null;
+      }
+      setStage1Reveal(remote.entry);
+      setIsDrawingStage1(false);
+      celebrateStage1Entry(remote.entry);
+    }
+  }, [completeStage1Reveal, celebrateStage1Entry]);
+
+  const handleDismissStage1Reveal = async () => {
+    localStage1DrawIdRef.current = null;
+    remoteStage1OpeningRef.current = null;
+    if (remoteStage1SafetyTimerRef.current) {
+      clearTimeout(remoteStage1SafetyTimerRef.current);
+      remoteStage1SafetyTimerRef.current = null;
+    }
+    setStage1Reveal(null);
+    if (isAdmin && gachaState?.stage1?.liveDraw) {
+      await persistGachaState({
+        ...gachaState,
+        stage1: {
+          ...(gachaState.stage1 || {}),
+          liveDraw: null,
+        },
+      });
+    }
+  };
 
   const handleSelectStage1Player = async (playerId) => {
     if (!isAdmin || !gachaState || isDrawingStage1 || activeCutscene) return;
     setActionError('');
     setStage1Reveal(null);
     pendingStage1DrawRef.current = null;
+    localStage1DrawIdRef.current = null;
+    remoteStage1OpeningRef.current = null;
+    if (remoteStage1SafetyTimerRef.current) {
+      clearTimeout(remoteStage1SafetyTimerRef.current);
+      remoteStage1SafetyTimerRef.current = null;
+    }
     await persistGachaState({
       ...gachaState,
       stage1: {
         ...(gachaState.stage1 || {}),
         activePlayerId: String(playerId),
+        liveDraw: null,
       },
     });
   };
@@ -417,6 +592,22 @@ export default function GachaGiveawayPage() {
       setActionError(drawResult.reason || 'Không thể mở rương.');
       return;
     }
+
+    localStage1DrawIdRef.current = drawResult.entry.id;
+    // Phát ngay tín hiệu mở rương cho các máy người xem (chưa trừ kho quà / chưa ghi lịch sử)
+    persistGachaState({
+      ...gachaState,
+      stage1: {
+        ...(gachaState.stage1 || {}),
+        liveDraw: {
+          drawId: drawResult.entry.id,
+          phase: 'opening',
+          rarity: normalizeRarity(drawResult.entry.rarity),
+          entry: drawResult.entry,
+          startedAt: Date.now(),
+        },
+      },
+    });
 
     const pickedMeta = getRarityMeta(drawResult.entry.rarity);
     const clipSrc = clipMap[pickedMeta.mediaKey] || clipMap[pickedMeta.key];
@@ -554,11 +745,70 @@ export default function GachaGiveawayPage() {
     });
   };
 
-  const handleStage2Roll = () => {
-    if (!isAdmin || !gachaState || isRollingNumber || isSpotlightRunning) return;
-    setActionError('');
+  const handleUpdateStage2ExtraPlayers = async (nextExtraPlayers) => {
+    if (!isAdmin || !gachaState || isRollingNumber || isSeekingWinner || isSpotlightRunning) return;
+    const sanitized = normalizeStage2ExtraPlayers(nextExtraPlayers);
+    const validIds = new Set([
+      ...(Array.isArray(gachaState.players) ? gachaState.players : []).map((p) => String(p.id)),
+      ...sanitized.map((p) => String(p.id)),
+    ]);
+    const stage2 = gachaState.stage2 || {};
+    const nextGuesses = {};
+    Object.entries(stage2.guesses || {}).forEach(([id, val]) => {
+      if (validIds.has(String(id))) nextGuesses[id] = val;
+    });
+    const nextMeta = {};
+    Object.entries(stage2.submittedMeta || {}).forEach(([id, meta]) => {
+      if (validIds.has(String(id))) nextMeta[id] = meta;
+    });
+    const nextExcluded = (Array.isArray(stage2.excludedPlayerIds)
+      ? stage2.excludedPlayerIds
+      : []
+    ).filter((id) => validIds.has(String(id)));
 
-    const finalNumber = Math.floor(Math.random() * 100) + 1;
+    await persistGachaState({
+      ...gachaState,
+      stage2: {
+        ...stage2,
+        extraPlayers: sanitized,
+        guesses: nextGuesses,
+        submittedMeta: nextMeta,
+        excludedPlayerIds: nextExcluded,
+      },
+    });
+  };
+
+  const handleStage2SeekerComplete = useCallback(async () => {
+    const pending = pendingStage2RollRef.current;
+    pendingStage2RollRef.current = null;
+    setStage2Seeker(null);
+    if (!pending) return;
+
+    await persistGachaState(pending.nextGachaState);
+
+    if (pending.status === 'resolved') {
+      if (soundEnabled) {
+        playGiveawayWin(audioCtxRef, pending.winner?.isExact);
+      }
+      launchConfetti(pending.winner?.isExact ? 7 : 4, [
+        '#ffffff',
+        '#fff3b0',
+        '#ffd24d',
+        '#f59e0b',
+        '#d9452b',
+      ]);
+    } else if (soundEnabled) {
+      playTick(audioCtxRef, 300, 0.25, 0.08, 'sawtooth');
+    }
+  }, [persistGachaState, soundEnabled, launchConfetti]);
+
+  const handleStage2Roll = () => {
+    if (!isAdmin || !gachaState || isRollingNumber || isSeekingWinner || isSpotlightRunning) return;
+    setActionError('');
+    pendingStage2RollRef.current = null;
+    setStage2Seeker(null);
+
+    const finalNumber = Math.floor(Math.random() * 99) + 1;
     const testEval = evaluateStage2Roll(gachaState, finalNumber);
     if (!testEval.ok) {
       setActionError(testEval.reason || 'Vui lòng kiểm tra lại các số dự đoán.');
@@ -582,7 +832,7 @@ export default function GachaGiveawayPage() {
     scheduleOffsets.forEach((offsetMs, idx) => {
       registerTimer(
         setTimeout(() => {
-          const fakeNum = Math.floor(Math.random() * 100) + 1;
+          const fakeNum = Math.floor(Math.random() * 99) + 1;
           setRollingDisplayNumber(fakeNum);
           if (soundEnabled) {
             playTick(audioCtxRef, 520 + (idx % 6) * 40, 0.04, 0.042);
@@ -592,25 +842,27 @@ export default function GachaGiveawayPage() {
     });
 
     registerTimer(
-      setTimeout(async () => {
+      setTimeout(() => {
         setRollingDisplayNumber(finalNumber);
         setIsRollingNumber(false);
-        await persistGachaState(testEval.nextGachaState);
-
-        if (testEval.status === 'resolved') {
-          if (soundEnabled) {
-            playGiveawayWin(audioCtxRef, testEval.winner?.isExact);
-          }
-          launchConfetti(testEval.winner?.isExact ? 7 : 4, [
-            '#ffffff',
-            '#fff3b0',
-            '#ffd24d',
-            '#f59e0b',
-            '#d9452b',
-          ]);
-        } else if (soundEnabled) {
-          playTick(audioCtxRef, 300, 0.25, 0.08, 'sawtooth');
+        if (soundEnabled) {
+          playTick(audioCtxRef, 880, 0.14, 0.065, 'sine');
         }
+        pendingStage2RollRef.current = testEval;
+        const lastRollNext = testEval.nextGachaState?.stage2?.lastRoll || {};
+        const targetPlayerIds =
+          testEval.status === 'resolved'
+            ? [String(lastRollNext.winnerId)]
+            : (lastRollNext.tiedPlayerIds || []).map(String);
+        const eligiblePlayerIds = (lastRollNext.diffs || []).map((d) => String(d.playerId));
+        stage2SeekerSeqRef.current += 1;
+        setStage2Seeker({
+          seq: stage2SeekerSeqRef.current,
+          finalNumber,
+          targetPlayerIds,
+          eligiblePlayerIds,
+          status: testEval.status,
+        });
       }, t + 140)
     );
   };
@@ -618,7 +870,7 @@ export default function GachaGiveawayPage() {
   // Đèn định đoạt khi có hòa khoảng cách
   const handleRunSpotlightTieBreak = () => {
     const lastRoll = gachaState?.stage2?.lastRoll;
-    if (!isAdmin || !lastRoll || lastRoll.status !== 'tie' || isSpotlightRunning) return;
+    if (!isAdmin || !lastRoll || lastRoll.status !== 'tie' || isSeekingWinner || isSpotlightRunning) return;
     const tiedIds = (lastRoll.tiedPlayerIds || []).map(String);
     if (tiedIds.length < 2) return;
 
@@ -762,6 +1014,14 @@ export default function GachaGiveawayPage() {
     if (!isAdmin || !gachaState) return;
     clearAllTimers();
     pendingStage1DrawRef.current = null;
+    localStage1DrawIdRef.current = null;
+    remoteStage1OpeningRef.current = null;
+    if (remoteStage1SafetyTimerRef.current) {
+      clearTimeout(remoteStage1SafetyTimerRef.current);
+      remoteStage1SafetyTimerRef.current = null;
+    }
+    pendingStage2RollRef.current = null;
+    setStage2Seeker(null);
     setIsDrawingStage1(false);
     setIsRollingNumber(false);
     setIsSpotlightRunning(false);
@@ -964,7 +1224,7 @@ export default function GachaGiveawayPage() {
                   <button
                     key={prize.id}
                     type="button"
-                    disabled={!isAdmin || activeStage !== 'stage2' || outOfStock || isRollingNumber}
+                    disabled={!isAdmin || activeStage !== 'stage2' || outOfStock || isRollingNumber || isSeekingWinner}
                     onClick={() => {
                       handleSelectStage2Prize(prize.id);
                       setShowPrizeDrawer(false);
@@ -1247,12 +1507,32 @@ export default function GachaGiveawayPage() {
         .tyhb-tier-dot-ping { animation: tyhbTierDotPing 0.9s cubic-bezier(0.16, 1, 0.3, 1) both; }
         .tyhb-bar-shimmer { animation: tyhbBarShimmer 0.95s ease-out both; }
         .tyhb-rate-bump { will-change: transform; animation: tyhbRateBump 0.65s cubic-bezier(0.2, 1.3, 0.35, 1) both; }
+        @keyframes tyhbGaEntryPop {
+          0% { transform: scale(0.72) translateY(-10px); opacity: 0; }
+          65% { transform: scale(1.06) translateY(0); opacity: 1; }
+          100% { transform: scale(1) translateY(0); opacity: 1; }
+        }
+        @keyframes tyhbGaBeaconGlow {
+          0%, 100% {
+            box-shadow: 0 0 18px rgba(233, 194, 122, 0.55), 0 0 38px rgba(217, 69, 43, 0.38), inset 0 1px 0 rgba(255, 245, 200, 0.55);
+          }
+          50% {
+            box-shadow: 0 0 28px rgba(255, 232, 148, 0.92), 0 0 58px rgba(224, 71, 58, 0.62), inset 0 1px 0 rgba(255, 250, 224, 0.85);
+          }
+        }
+        @keyframes tyhbGaShimmer {
+          0% { transform: translateX(-140%) skewX(-22deg); }
+          55%, 100% { transform: translateX(260%) skewX(-22deg); }
+        }
+        .tyhb-ga-entry { animation: tyhbGaEntryPop 0.55s cubic-bezier(0.18, 1.25, 0.32, 1) both; }
+        .tyhb-ga-beacon { animation: tyhbGaBeaconGlow 2.1s ease-in-out infinite; }
+        .tyhb-ga-shimmer { animation: tyhbGaShimmer 2.8s cubic-bezier(0.22, 0.8, 0.32, 1) infinite; }
       `}</style>
 
       <LandingDefs />
       <LanternCanvas
         count={3}
-        paused={isDrawingStage1 || isRollingNumber || isSpotlightRunning}
+        paused={isDrawingStage1 || isRollingNumber || isSeekingWinner || isSpotlightRunning}
         opacity={0.28}
       />
 
@@ -1264,7 +1544,7 @@ export default function GachaGiveawayPage() {
 
       <div className="relative z-10 mx-auto flex min-h-0 w-full max-w-[1880px] flex-1 flex-col gap-2.5 sm:gap-3">
         {/* ================= HEADER CỔ PHONG (TIÊU ĐỀ LỆCH TRÁI GIỐNG ẢNH MẪU) ================= */}
-        <header className="flex items-center justify-between gap-2 pb-1.5 sm:gap-4 sm:pb-2">
+        <header className="relative z-40 flex flex-wrap items-center justify-between gap-2 pb-1.5 sm:gap-4 sm:pb-2">
           {/* Trái: Nút quay lại + | + Tên sự kiện + đường chỉ vàng kéo mờ phải */}
           <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
             <Link
@@ -1286,6 +1566,66 @@ export default function GachaGiveawayPage() {
               className="hidden h-px w-24 shrink-0 bg-gradient-to-r from-[#e9c27a]/65 to-transparent md:inline-block lg:w-40"
             />
           </div>
+
+          {/* Giữa trên cùng: Nút GIVEAWAY nổi bật (chỉ xuất hiện khi Admin mở khóa) */}
+          {giveawayUnlocked && (
+            <div className="tyhb-ga-entry order-3 flex w-full items-center justify-center pt-1 md:pointer-events-none md:order-none md:absolute md:top-1/2 md:left-1/2 md:w-auto md:-translate-x-1/2 md:-translate-y-1/2 md:pt-0">
+              {activeStage === 'stage1' ? (
+                <button
+                  type="button"
+                  disabled={isDrawingStage1}
+                  onClick={() => {
+                    if (isAdmin) {
+                      handleSwitchStage('stage2');
+                    } else {
+                      setAuthError('');
+                      setShowAuthModal(true);
+                    }
+                  }}
+                  className="tyhb-ga-beacon group pointer-events-auto relative inline-flex cursor-pointer items-center justify-center gap-2.5 overflow-hidden rounded-full border-2 border-[#ffebaa] bg-gradient-to-b from-[#d9452b] via-[#a32318] to-[#68100a] px-6 py-2 text-[#fff6d6] transition duration-200 hover:scale-[1.04] hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-55 sm:px-8 sm:py-2.5"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="tyhb-ga-shimmer pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-[#fff3c4]/55 to-transparent"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="relative h-2 w-2 shrink-0 rounded-full bg-[#ffe69a] shadow-[0_0_10px_#ffe69a] animate-pulse"
+                  />
+                  <Gift className="relative h-4 w-4 shrink-0 text-[#ffe69a] drop-shadow-[0_0_8px_rgba(255,230,154,0.75)]" />
+                  <span className="relative font-['Chonburi','Maitree',serif] text-sm font-normal tracking-[0.18em] uppercase [text-shadow:0_2px_10px_rgba(30,4,0,0.88)] sm:text-base">
+                    Giveaway
+                  </span>
+                  <Sparkles className="relative h-4 w-4 shrink-0 text-[#ffe69a] drop-shadow-[0_0_8px_rgba(255,230,154,0.75)]" />
+                </button>
+              ) : (
+                <div className="pointer-events-auto inline-flex items-center gap-2">
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      disabled={isRollingNumber || isSeekingWinner || isSpotlightRunning}
+                      onClick={() => handleSwitchStage('stage1')}
+                      className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-[#e9c27a]/48 bg-[#082b29]/88 px-3.5 text-[11px] font-bold tracking-[0.1em] text-[#fff4d6] uppercase transition hover:border-[#ffe49e] hover:text-white disabled:opacity-45"
+                    >
+                      <ArrowLeft className="h-3.5 w-3.5 text-[#ffe69a]" />
+                      <span className="font-['Maitree',serif]">Rương Báu</span>
+                    </button>
+                  )}
+                  <span className="tyhb-ga-beacon inline-flex items-center gap-2 rounded-full border-2 border-[#ffebaa] bg-gradient-to-b from-[#0f4a40] via-[#0a332d] to-[#06201c] px-5 py-1.5 text-[#fff6d6]">
+                    <span
+                      aria-hidden="true"
+                      className="h-2 w-2 shrink-0 rounded-full bg-[#6ee7b7] shadow-[0_0_10px_#6ee7b7]"
+                    />
+                    <Gift className="h-3.5 w-3.5 text-[#ffe69a]" />
+                    <span className="font-['Chonburi','Maitree',serif] text-xs font-normal tracking-[0.18em] uppercase sm:text-sm">
+                      Giveaway
+                    </span>
+                    <Sparkles className="h-3.5 w-3.5 text-[#ffe69a]" />
+                  </span>
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Phải: Lịch sử + Loa + BTC (+ nút mở lại Kho quà khi thu gọn trên desktop hoặc trên mobile) */}
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
@@ -1345,7 +1685,7 @@ export default function GachaGiveawayPage() {
                 <button
                   type="button"
                   onClick={() => setShowConfigModal(true)}
-                  disabled={isDrawingStage1 || isRollingNumber || isSpotlightRunning}
+                  disabled={isDrawingStage1 || isRollingNumber || isSeekingWinner || isSpotlightRunning}
                   aria-label="Cấu hình"
                   title="Cấu hình"
                   className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-[#e9c27a]/40 bg-[#0a2f2a]/76 text-[#fff4d6] transition hover:border-[#ffe49e] hover:text-white disabled:opacity-40"
@@ -1355,7 +1695,7 @@ export default function GachaGiveawayPage() {
                 <button
                   type="button"
                   onClick={() => setShowResetModal(true)}
-                  disabled={isDrawingStage1 || isRollingNumber || isSpotlightRunning}
+                  disabled={isDrawingStage1 || isRollingNumber || isSeekingWinner || isSpotlightRunning}
                   aria-label="Đặt lại"
                   title="Đặt lại"
                   className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-[#ff7a66]/55 bg-[#4a1611]/78 text-[#ffb2a4] transition hover:border-[#ff8b7a] hover:text-white disabled:opacity-40"
@@ -1433,15 +1773,7 @@ export default function GachaGiveawayPage() {
                       setAuthError('');
                       setShowAuthModal(true);
                     }}
-                    onDismissReveal={() => setStage1Reveal(null)}
-                    onGoToStage2={() => {
-                      if (isAdmin) {
-                        handleSwitchStage('stage2');
-                      } else {
-                        setAuthError('');
-                        setShowAuthModal(true);
-                      }
-                    }}
+                    onDismissReveal={handleDismissStage1Reveal}
                   />
                 ) : (
                   <Stage2GiveawayStage
@@ -1449,6 +1781,8 @@ export default function GachaGiveawayPage() {
                     isAdmin={isAdmin}
                     isRollingNumber={isRollingNumber}
                     rollingDisplayNumber={rollingDisplayNumber}
+                    stage2Seeker={stage2Seeker}
+                    onSeekerComplete={handleStage2SeekerComplete}
                     isSpotlightRunning={isSpotlightRunning}
                     spotlightPlayerId={spotlightPlayerId}
                     onSelectPrize={handleSelectStage2Prize}
@@ -1456,6 +1790,7 @@ export default function GachaGiveawayPage() {
                     onToggleExcludeWinners={handleToggleExcludeWinners}
                     onToggleKeepNumbers={handleToggleKeepNumbers}
                     onUpdateGuess={handleUpdateGuess}
+                    onUpdateExtraPlayers={handleUpdateStage2ExtraPlayers}
                     onFillRandom={handleFillRandom}
                     onClearGuesses={handleClearGuesses}
                     onRollNumber={handleStage2Roll}
@@ -1718,6 +2053,8 @@ export default function GachaGiveawayPage() {
         gachaState={gachaState}
         onSaveConfig={handleSaveConfig}
         onOpenResetConfirm={() => setShowResetModal(true)}
+        onToggleGiveawayUnlocked={handleToggleGiveawayUnlocked}
+        onUpdateExtraPlayers={handleUpdateStage2ExtraPlayers}
       />
 
       {/* Preload ẩn clip mở rương nếu có trong public/gacha-clips/ */}

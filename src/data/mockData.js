@@ -284,6 +284,7 @@ export const DEFAULT_GACHA_PRIZES = [
 
 export const initialGachaState = {
   activeStage: 'stage1',
+  giveawayUnlocked: false,
   players: DEFAULT_GACHA_PLAYERS,
   prizes: DEFAULT_GACHA_PRIZES,
   rarityRates: { ...DEFAULT_RARITY_RATES },

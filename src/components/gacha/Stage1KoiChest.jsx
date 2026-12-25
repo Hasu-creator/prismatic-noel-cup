@@ -769,45 +769,62 @@ export default function Stage1KoiChest({
 
     const invBuf = document.createElement('canvas');
     invBuf.width = 256;
-    invBuf.height = 200;
+    invBuf.height = 128;
     const iCtx = invBuf.getContext('2d');
     const tmpBuf = document.createElement('canvas');
     tmpBuf.width = 128;
-    tmpBuf.height = 100;
+    tmpBuf.height = 64;
     const tCtx = tmpBuf.getContext('2d');
+    const reflBuf = document.createElement('canvas');
+    reflBuf.width = 288;
+    reflBuf.height = 128;
+    const rCtx = reflBuf.getContext('2d');
 
     const ensureInvBuffer = (wantOpen) => {
       if (lastInvOpen === wantOpen) return true;
       const img = wantOpen ? openChestImg : closedChestImg;
-      if (!img.complete || img.naturalWidth === 0 || !iCtx || !tCtx) return false;
+      if (!img.complete || img.naturalWidth === 0 || !iCtx || !tCtx || !rCtx) return false;
       const srcW = img.naturalWidth;
       const srcH = img.naturalHeight;
       const syBottom = srcH * 0.9297;
       const syTop = srcH * 0.35;
       const cropH = syBottom - syTop;
 
-      iCtx.clearRect(0, 0, 256, 200);
-      tCtx.clearRect(0, 0, 128, 100);
+      iCtx.clearRect(0, 0, 256, 128);
+      tCtx.clearRect(0, 0, 128, 64);
       tCtx.save();
-      tCtx.translate(0, 100);
+      tCtx.translate(0, 64);
       tCtx.scale(1, -1);
-      tCtx.drawImage(img, 0, syTop, srcW, cropH, 0, 0, 128, 100);
+      tCtx.drawImage(img, 0, syTop, srcW, cropH, 0, 0, 128, 64);
       tCtx.restore();
 
       iCtx.save();
-      if ('filter' in iCtx) iCtx.filter = 'blur(1.6px)';
-      iCtx.drawImage(tmpBuf, 0, 0, 128, 100, 0, 0, 256, 200);
+      if ('filter' in iCtx) iCtx.filter = 'blur(2px)';
+      iCtx.drawImage(tmpBuf, 0, 0, 128, 64, 0, 0, 256, 128);
       if ('filter' in iCtx) iCtx.filter = 'none';
       iCtx.restore();
 
       iCtx.save();
       iCtx.globalCompositeOperation = 'source-atop';
-      const tint = iCtx.createLinearGradient(0, 0, 0, 185);
+      const tint = iCtx.createLinearGradient(0, 0, 0, 120);
       tint.addColorStop(0, 'rgba(14, 64, 70, 0.38)');
       tint.addColorStop(0.45, 'rgba(12, 54, 64, 0.58)');
       tint.addColorStop(1, 'rgba(6, 32, 40, 0.84)');
       iCtx.fillStyle = tint;
-      iCtx.fillRect(0, 0, 256, 200);
+      iCtx.fillRect(0, 0, 256, 128);
+      iCtx.restore();
+
+      iCtx.save();
+      iCtx.globalCompositeOperation = 'destination-in';
+      const fade = iCtx.createLinearGradient(0, 0, 0, 128);
+      fade.addColorStop(0, 'rgba(0, 0, 0, 1)');
+      fade.addColorStop(0.18, 'rgba(0, 0, 0, 0.74)');
+      fade.addColorStop(0.38, 'rgba(0, 0, 0, 0.48)');
+      fade.addColorStop(0.6, 'rgba(0, 0, 0, 0.24)');
+      fade.addColorStop(0.82, 'rgba(0, 0, 0, 0.08)');
+      fade.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      iCtx.fillStyle = fade;
+      iCtx.fillRect(0, 0, 256, 128);
       iCtx.restore();
 
       lastInvOpen = wantOpen;
@@ -870,49 +887,41 @@ export default function Stage1KoiChest({
       // Softened inverted reflection clipped strictly below waterlineY
       if (ensureInvBuffer(wantOpen)) {
         const reflH = wBase * 0.38;
-        const reflAlpha = 0.52;
-        const stripPx = 2;
-        const waveAmp = 2.6;
+        const reflDrawW = wBase * (288 / 256);
+
+        rCtx.clearRect(0, 0, 288, 128);
+        for (let y = 0; y < 128; y += 2) {
+          const p = y / 128;
+          const disp =
+            Math.sin(tSec * 1.25 - p * 11.5) * 2.0 * (0.12 + p * 0.88) +
+            Math.cos(tSec * 0.85 - p * 6.5) * 0.85 * p;
+          const spread = p * 5.2;
+          rCtx.drawImage(invBuf, 0, y, 256, 2, 16 - spread + disp, y, 256 + spread * 2, 2);
+        }
 
         backCtx.save();
         backCtx.beginPath();
         backCtx.rect(0, waterlineY - 1, m.stageW, Math.max(0, m.stageH - waterlineY + 1));
         backCtx.clip();
 
-        for (let y = 0; y < reflH; y += stripPx) {
-          const p = y / reflH;
-          const srcY = p * 200;
-          const srcH = Math.max(1, (stripPx / reflH) * 200);
-          const disp =
-            Math.sin(tSec * 1.9 - p * 14.5) * waveAmp * (0.14 + p * 0.92) +
-            Math.cos(tSec * 1.25 - p * 8.2) * (waveAmp * 0.42) * p;
-          const alpha = reflAlpha * Math.pow(1 - p, 1.5) * (0.88 + 0.12 * Math.sin(tSec * 2.4 - p * 11));
-          if (alpha <= 0.008) continue;
-          backCtx.globalAlpha = alpha;
-          const spreadW = wBase * (1 + p * 0.05);
-          backCtx.drawImage(
-            invBuf,
-            0, srcY, 256, srcH,
-            waterCx - spreadW * 0.5 + disp,
-            reflAnchorY + y,
-            spreadW,
-            stripPx + 0.7
-          );
-        }
+        backCtx.save();
+        backCtx.globalAlpha = 0.48;
+        backCtx.drawImage(reflBuf, 0, 0, 288, 128, waterCx - reflDrawW * 0.5, reflAnchorY, reflDrawW, reflH);
+        backCtx.restore();
 
         // 6 feathered horizontal lake-water wash bands slicing across the reflection
         for (let i = 0; i < 6; i += 1) {
           const frac = (i + 0.5) / 6;
-          const by = waterlineY + 4 + frac * reflH * 0.85 + Math.sin(tSec * 0.9 + i * 1.8) * 2;
+          const by = waterlineY + 4 + frac * reflH * 0.85 + Math.sin(tSec * 0.55 + i * 1.8) * 1.5;
           const bw = wBase * (0.48 + (i % 3) * 0.14);
-          const bx = waterCx + Math.sin(tSec * 0.7 + i * 2.3) * 16;
+          const bx = waterCx + Math.sin(tSec * 0.45 + i * 2.3) * 10;
           const bh = 2.6 + frac * 3.8;
           backCtx.save();
           backCtx.translate(bx, by);
           backCtx.scale(1, bh / (bw * 0.5));
           const wg = backCtx.createRadialGradient(0, 0, bw * 0.08, 0, 0, bw * 0.5);
-          wg.addColorStop(0, `rgba(22, 86, 92, ${0.2 - frac * 0.08})`);
-          wg.addColorStop(0.65, `rgba(18, 76, 84, ${0.12 - frac * 0.05})`);
+          wg.addColorStop(0, `rgba(22, 86, 92, ${0.15 - frac * 0.07})`);
+          wg.addColorStop(0.65, `rgba(18, 76, 84, ${0.09 - frac * 0.04})`);
           wg.addColorStop(1, 'rgba(18, 76, 84, 0)');
           backCtx.fillStyle = wg;
           backCtx.beginPath();
@@ -928,9 +937,9 @@ export default function Stage1KoiChest({
       backCtx.globalCompositeOperation = 'screen';
       for (let i = 0; i < 4; i += 1) {
         const wy = waterlineY + 12 + i * 13;
-        const ww = wBase * (0.24 + i * 0.08) + Math.sin(tSec * 1.4 + i * 1.5) * 9;
-        const wx = waterCx + Math.sin(tSec * 1.0 + i * 1.9) * 8;
-        const a = 0.13 - i * 0.022;
+        const ww = wBase * (0.24 + i * 0.08) + Math.sin(tSec * 0.65 + i * 1.5) * 4;
+        const wx = waterCx + Math.sin(tSec * 0.5 + i * 1.9) * 4;
+        const a = 0.055 - i * 0.011;
         if (a <= 0.008) continue;
         backCtx.save();
         backCtx.translate(wx, wy);
@@ -955,14 +964,14 @@ export default function Stage1KoiChest({
         const phase = (tSec * rippleSpeed + def.phaseOff) % 1;
         const rx = wBase * (def.rx + phase * 0.36);
         const ry = rx * 0.165;
-        const env = Math.sin(phase * Math.PI);
+        const env = Math.pow(Math.sin(phase * Math.PI), 1.4);
         if (env <= 0.03) return;
         const drift = Math.sin(tSec * 0.6 + idx * 2.1) * 0.05;
         def.segs.forEach(([s0, s1]) => {
           const a0 = (s0 + drift) * Math.PI;
           const a1 = (s1 + drift) * Math.PI;
-          drawBrokenArc(backCtx, waterCx, waterlineY + 1.2, rx, ry, a0, a1, '6, 36, 44', env * 0.32, 1.35);
-          drawBrokenArc(backCtx, waterCx, waterlineY, rx, ry, a0 + 0.03, a1 - 0.03, hiRgb, env * (isActivePhase ? 0.36 : 0.24), 0.85);
+          drawBrokenArc(backCtx, waterCx, waterlineY + 1.2, rx, ry, a0, a1, '6, 36, 44', env * 0.28, 1.45);
+          drawBrokenArc(backCtx, waterCx, waterlineY, rx, ry, a0 + 0.03, a1 - 0.03, hiRgb, env * (isActivePhase ? 0.28 : 0.17), 1.15);
         });
       });
       backCtx.restore();
@@ -998,13 +1007,13 @@ export default function Stage1KoiChest({
 
       frontCtx.globalCompositeOperation = 'screen';
       [
-        { ox: -0.05, oy: 0.2, rx: 0.082, a: 0.14 },
-        { ox: 0.09, oy: 0.8, rx: 0.068, a: 0.12 },
+        { ox: -0.05, oy: 0.2, rx: 0.082, a: 0.055 },
+        { ox: 0.09, oy: 0.8, rx: 0.068, a: 0.045 },
       ].forEach((gl, idx) => {
-        const gx = waterCx + gl.ox * wBase + Math.sin(tSec * 1.15 + idx * 2.4) * 5;
-        const gy = waterlineY + gl.oy + Math.cos(tSec * 0.9 + idx * 1.8) * 0.7;
+        const gx = waterCx + gl.ox * wBase + Math.sin(tSec * 0.55 + idx * 2.4) * 3;
+        const gy = waterlineY + gl.oy + Math.cos(tSec * 0.45 + idx * 1.8) * 0.4;
         const grx = wBase * gl.rx;
-        const pulse = 0.72 + 0.28 * Math.sin(tSec * 1.9 + idx * 1.6);
+        const pulse = 0.94 + 0.06 * Math.sin(tSec * 0.7 + idx * 1.6);
         frontCtx.save();
         frontCtx.translate(gx, gy);
         frontCtx.scale(1, 1.8 / grx);
@@ -1509,12 +1518,6 @@ export default function Stage1KoiChest({
   const isBurstOrShaking = uiPhase === 'burst' || uiPhase === 'shaking';
   const showTierColor = uiPhase === 'shaking' || isOpened;
   const activePalette = displayTierKey ? TIER_PALETTES[displayTierKey] || TIER_PALETTES.tier1 : palette;
-  const phaseHint =
-    uiPhase === 'charging'
-      ? 'Thả để mở'
-      : isBurstOrShaking
-        ? 'Khai Bảo'
-        : null;
 
   return (
     <div
@@ -1816,17 +1819,8 @@ export default function Stage1KoiChest({
           </div>
         </div>
 
-        {/* Phase status caption */}
-        <p
-          className={`mt-1 h-4 text-[11px] font-bold tracking-[0.26em] uppercase [text-shadow:0_1px_8px_rgba(0,0,0,0.9)] transition-opacity duration-200 ${
-            phaseHint ? 'text-[#ffe69a] opacity-100' : 'opacity-0'
-          }`}
-        >
-          {phaseHint || ' '}
-        </p>
-
         {/* Controls slot (receives unified holdProps so button & chest behave identically) */}
-        <div className="mt-1 sm:mt-1.5">
+        <div className="mt-4 sm:mt-5">
           {renderControls ? renderControls({ uiPhase, isHolding, holdProps }) : null}
         </div>
       </div>

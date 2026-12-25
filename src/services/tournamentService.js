@@ -117,6 +117,28 @@ function normalizeGachaState(rawGacha, fallbackGacha) {
     : { ...fb.rarityRates };
 
   const rawS1 = rawGacha.stage1 || {};
+  const rawLiveDraw = rawS1.liveDraw;
+  const liveDraw =
+    rawLiveDraw &&
+    typeof rawLiveDraw === 'object' &&
+    rawLiveDraw.drawId &&
+    rawLiveDraw.entry &&
+    typeof rawLiveDraw.entry === 'object'
+      ? {
+          drawId: String(rawLiveDraw.drawId),
+          phase: rawLiveDraw.phase === 'revealed' ? 'revealed' : 'opening',
+          rarity: normalizeRarity(rawLiveDraw.rarity || rawLiveDraw.entry.rarity),
+          startedAt: Number.isFinite(Number(rawLiveDraw.startedAt))
+            ? Number(rawLiveDraw.startedAt)
+            : 0,
+          entry: {
+            ...rawLiveDraw.entry,
+            rarity: normalizeRarity(rawLiveDraw.entry.rarity),
+            image: normalizeImage(rawLiveDraw.entry.image),
+          },
+        }
+      : null;
+
   const stage1 = {
     activePlayerId: rawS1.activePlayerId ? String(rawS1.activePlayerId) : null,
     rolledPlayerIds: Array.isArray(rawS1.rolledPlayerIds)
@@ -129,6 +151,7 @@ function normalizeGachaState(rawGacha, fallbackGacha) {
           image: normalizeImage(entry?.image),
         }))
       : [],
+    liveDraw,
   };
 
   const rawS2 = rawGacha.stage2 || {};
@@ -213,6 +236,14 @@ function normalizeGachaState(rawGacha, fallbackGacha) {
     excludedPlayerIds: Array.isArray(rawS2.excludedPlayerIds)
       ? rawS2.excludedPlayerIds.map(String)
       : [],
+    extraPlayers: Array.isArray(rawS2.extraPlayers)
+      ? rawS2.extraPlayers.slice(0, 2).map((item, idx) => ({
+          id: String(item?.id || `ga_guest_${idx + 1}`).trim() || `ga_guest_${idx + 1}`,
+          name: String(item?.name || `Khách mời ${idx + 1}`).trim() || `Khách mời ${idx + 1}`,
+          isGuest: true,
+          teamName: 'Khách mời GA',
+        }))
+      : [],
     cycleCount: Number.isFinite(Number(rawS2.cycleCount))
       ? Math.max(1, Number(rawS2.cycleCount))
       : 1,
@@ -229,6 +260,7 @@ function normalizeGachaState(rawGacha, fallbackGacha) {
 
   return {
     activeStage: rawGacha.activeStage === 'stage2' ? 'stage2' : 'stage1',
+    giveawayUnlocked: Boolean(rawGacha.giveawayUnlocked),
     players,
     prizes,
     rarityRates,
@@ -549,10 +581,10 @@ export function subscribeSyncStatus(onStatus) {
  */
 export async function submitPlayerGiveawayGuess({ playerId, playerName, guessNumber }) {
   const num = Number(guessNumber);
-  if (!Number.isInteger(num) || num < 1 || num > 100) {
+  if (!Number.isInteger(num) || num < 1 || num > 99) {
     return {
       ok: false,
-      error: 'Vui lòng nhập số nguyên hợp lệ từ 1 đến 100.',
+      error: 'Vui lòng nhập số nguyên hợp lệ từ 1 đến 99.',
     };
   }
   const safeId = String(playerId || '').trim();
@@ -599,7 +631,11 @@ export async function submitPlayerGiveawayGuess({ playerId, playerName, guessNum
     ([otherId, otherVal]) => otherId !== safeId && Number(otherVal) === num
   );
   if (duplicateEntry) {
-    const otherPlayer = (gacha.players || []).find((p) => String(p.id) === duplicateEntry[0]);
+    const allStage2Players = [
+      ...(gacha.players || []),
+      ...(Array.isArray(stage2.extraPlayers) ? stage2.extraPlayers : []),
+    ];
+    const otherPlayer = allStage2Players.find((p) => String(p.id) === duplicateEntry[0]);
     const otherName = otherPlayer?.name || 'người chơi khác';
     return {
       ok: false,

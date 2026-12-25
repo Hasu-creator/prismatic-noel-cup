@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { X } from 'lucide-react';
 import {
-  getSortedPlayers,
+  getStage2AllPlayers,
   getStage2EligiblePlayers,
 } from '../../utils/gachaGiveaway';
 import { submitPlayerGiveawayGuess } from '../../services/tournamentService';
@@ -22,9 +22,9 @@ export default function PlayerGiveawayPortal({ gachaState, onWinnerCelebrate }) 
   const [isSpotlightOpen, setIsSpotlightOpen] = useState(false);
   const [celebratedRoundKey, setCelebratedRoundKey] = useState('');
 
-  const players = getSortedPlayers(gachaState?.players);
-  const prizes = Array.isArray(gachaState?.prizes) ? gachaState.prizes : [];
   const stage2 = gachaState?.stage2 || {};
+  const players = getStage2AllPlayers(gachaState?.players, stage2);
+  const prizes = Array.isArray(gachaState?.prizes) ? gachaState.prizes : [];
   const inputUnlocked = Boolean(stage2.inputUnlocked);
   const lastRoll = stage2.lastRoll || null;
   const roundId = Number(stage2.roundId) || 1;
@@ -122,12 +122,12 @@ export default function PlayerGiveawayPortal({ gachaState, onWinnerCelebrate }) 
 
     const numStr = String(numberInput).trim();
     if (!/^\d+$/.test(numStr)) {
-      setFormError('Vui lòng nhập số nguyên từ 1 đến 100.');
+      setFormError('Vui lòng nhập số nguyên từ 1 đến 99.');
       return;
     }
     const num = Number(numStr);
-    if (!Number.isInteger(num) || num < 1 || num > 100) {
-      setFormError('Số Giveaway phải nằm trong khoảng từ 1 đến 100.');
+    if (!Number.isInteger(num) || num < 1 || num > 99) {
+      setFormError('Số Giveaway phải nằm trong khoảng từ 1 đến 99.');
       return;
     }
 
@@ -137,7 +137,7 @@ export default function PlayerGiveawayPortal({ gachaState, onWinnerCelebrate }) 
         (p) => p.name.trim().toLowerCase() === trimmedName.toLowerCase()
       );
       if (!matchedByName) {
-        setFormError('Vui lòng chọn đúng tên của bạn trong danh sách 8 người chơi phía trên.');
+        setFormError('Vui lòng chọn đúng tên của bạn trong danh sách người chơi phía trên.');
         return;
       }
       resolvedId = String(matchedByName.id);
@@ -274,7 +274,7 @@ export default function PlayerGiveawayPortal({ gachaState, onWinnerCelebrate }) 
             </button>
 
             <h3 className="font-['Maitree',serif] text-xl font-bold tracking-wide text-[#fffdf7]">
-              Chọn số 1–100
+              Chọn số 1–99
             </h3>
 
             <form onSubmit={handleSubmit} className="mt-4 space-y-4">
@@ -294,7 +294,7 @@ export default function PlayerGiveawayPortal({ gachaState, onWinnerCelebrate }) 
                           : 'border-white/10 bg-black/20 text-[#fbefd2]/80 hover:border-[#e9c27a]/45'
                       }`}
                     >
-                      {p.rank}. {p.name}
+                      {p.isGuest ? `KM${p.guestIndex}` : `${p.rank}.`} {p.name}
                     </button>
                   );
                 })}
@@ -313,7 +313,7 @@ export default function PlayerGiveawayPortal({ gachaState, onWinnerCelebrate }) 
                 id="player-ga-number"
                 type="number"
                 min={1}
-                max={100}
+                max={99}
                 step={1}
                 inputMode="numeric"
                 autoFocus
@@ -322,7 +322,7 @@ export default function PlayerGiveawayPortal({ gachaState, onWinnerCelebrate }) 
                   setNumberInput(e.target.value);
                   setFormError('');
                 }}
-                placeholder="1–100"
+                placeholder="1–99"
                 className="w-full rounded-2xl border border-[#6ee7b7]/45 bg-[#04110f] px-4 py-3 text-center font-['Chonburi','Maitree',serif] text-5xl font-normal text-[#fffdf7] lining-nums tabular-nums outline-none [appearance:textfield] focus:border-[#e9c27a] [&::-webkit-inner-spin-button]:m-0 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:m-0 [&::-webkit-outer-spin-button]:appearance-none"
               />
 
