@@ -31,12 +31,13 @@ import {
   getNextStage1Player,
   getRarityMeta,
   getSortedPlayers,
+  getStage1AllPlayers,
   getStage2EligiblePlayers,
   getTotalPrizeSlots,
   getTotalRemainingPrizes,
   getTotalRollsGranted,
   normalizeRarity,
-  normalizeStage2ExtraPlayers,
+  normalizeStage1ExtraPlayers,
   pickDefaultNextStage2Prize,
   prepareNextStage2Round,
   RARITY_ORDER,
@@ -275,6 +276,7 @@ export default function GachaGiveawayPage() {
     giveawayUnlocked && gachaState?.activeStage === 'stage2' ? 'stage2' : 'stage1';
   const prizes = Array.isArray(gachaState?.prizes) ? gachaState.prizes : [];
   const players = getSortedPlayers(gachaState?.players);
+  const stage1Players = getStage1AllPlayers(players, gachaState?.stage1);
   const stage1History = Array.isArray(gachaState?.stage1?.history)
     ? gachaState.stage1.history
     : [];
@@ -290,7 +292,7 @@ export default function GachaGiveawayPage() {
 
   const totalRemaining = getTotalRemainingPrizes(prizes);
   const totalSlots = getTotalPrizeSlots(prizes);
-  const totalRollsGranted = getTotalRollsGranted(players);
+  const totalRollsGranted = getTotalRollsGranted(stage1Players);
   const groupedPrizes = useMemo(() => {
     return RARITY_ORDER.map((rarity) => ({
       rarity,
@@ -801,39 +803,6 @@ export default function GachaGiveawayPage() {
     });
   };
 
-  const handleUpdateStage2ExtraPlayers = async (nextExtraPlayers) => {
-    if (!isAdmin || !gachaState || isRollingNumber || isSeekingWinner || isSpotlightRunning) return;
-    const sanitized = normalizeStage2ExtraPlayers(nextExtraPlayers);
-    const validIds = new Set([
-      ...(Array.isArray(gachaState.players) ? gachaState.players : []).map((p) => String(p.id)),
-      ...sanitized.map((p) => String(p.id)),
-    ]);
-    const stage2 = gachaState.stage2 || {};
-    const nextGuesses = {};
-    Object.entries(stage2.guesses || {}).forEach(([id, val]) => {
-      if (validIds.has(String(id))) nextGuesses[id] = val;
-    });
-    const nextMeta = {};
-    Object.entries(stage2.submittedMeta || {}).forEach(([id, meta]) => {
-      if (validIds.has(String(id))) nextMeta[id] = meta;
-    });
-    const nextExcluded = (Array.isArray(stage2.excludedPlayerIds)
-      ? stage2.excludedPlayerIds
-      : []
-    ).filter((id) => validIds.has(String(id)));
-
-    await persistGachaState({
-      ...gachaState,
-      stage2: {
-        ...stage2,
-        extraPlayers: sanitized,
-        guesses: nextGuesses,
-        submittedMeta: nextMeta,
-        excludedPlayerIds: nextExcluded,
-      },
-    });
-  };
-
   latestStage2LastRollRef.current = gachaState?.stage2?.lastRoll || null;
 
   const celebrateStage2Outcome = useCallback(
@@ -1116,18 +1085,42 @@ export default function GachaGiveawayPage() {
   };
 
   // ================= QUẢN TRỊ & RESET =================
-  const handleSaveConfig = async ({ players: nextPlayers, prizes: nextPrizes, rarityRates: nextRates }) => {
+  const handleSaveConfig = async ({
+    players: nextPlayers,
+    prizes: nextPrizes,
+    rarityRates: nextRates,
+    stage1ExtraPlayers,
+  }) => {
     if (!isAdmin || !gachaState || !tournament) return;
     let nextSelected = gachaState.stage2?.selectedPrizeId;
     if (!nextPrizes.some((p) => p.id === nextSelected && p.remaining > 0)) {
       nextSelected = pickDefaultNextStage2Prize(nextPrizes)?.id || null;
     }
 
+    const nextStage1Guests =
+      stage1ExtraPlayers !== undefined
+        ? normalizeStage1ExtraPlayers(stage1ExtraPlayers)
+        : normalizeStage1ExtraPlayers(gachaState.stage1?.extraPlayers);
+    const validStage1Ids = new Set([
+      ...nextPlayers.map((p) => String(p.id)),
+      ...nextStage1Guests.map((g) => String(g.id)),
+    ]);
+    const prevActiveId = gachaState.stage1?.activePlayerId
+      ? String(gachaState.stage1.activePlayerId)
+      : null;
+    const nextActivePlayerId =
+      prevActiveId && validStage1Ids.has(prevActiveId) ? prevActiveId : null;
+
     const nextGachaState = {
       ...gachaState,
       players: nextPlayers,
       prizes: nextPrizes,
       rarityRates: nextRates,
+      stage1: {
+        ...(gachaState.stage1 || {}),
+        activePlayerId: nextActivePlayerId,
+        extraPlayers: nextStage1Guests,
+      },
       stage2: {
         ...(gachaState.stage2 || {}),
         selectedPrizeId: nextSelected,
@@ -1168,6 +1161,8 @@ export default function GachaGiveawayPage() {
         ...team,
         player1: m1 ? String(m1.name || team.player1).trim() : team.player1,
         player2: m2 ? String(m2.name || team.player2).trim() : team.player2,
+        player1Avatar: m1 ? (m1.avatar || null) : (team.player1Avatar || null),
+        player2Avatar: m2 ? (m2.avatar || null) : (team.player2Avatar || null),
       };
     });
 
@@ -1177,10 +1172,10 @@ export default function GachaGiveawayPage() {
       if (teamIdx === -1) return player;
       const team = syncedTeams[teamIdx];
       if (Number(player.id) === teamIdx * 2 + 1) {
-        return { ...player, name: team.player1, teamName: team.teamName };
+        return { ...player, name: team.player1, teamName: team.teamName, avatar: team.player1Avatar || null };
       }
       if (Number(player.id) === teamIdx * 2 + 2) {
-        return { ...player, name: team.player2, teamName: team.teamName };
+        return { ...player, name: team.player2, teamName: team.teamName, avatar: team.player2Avatar || null };
       }
       return { ...player, teamName: team.teamName };
     });
@@ -1228,7 +1223,8 @@ export default function GachaGiveawayPage() {
       gachaState.players,
       gachaState.prizes,
       gachaState.rarityRates,
-      restoreDefaults
+      restoreDefaults,
+      gachaState.stage1?.extraPlayers
     );
     await persistGachaState(resetState);
   };
@@ -1256,7 +1252,7 @@ export default function GachaGiveawayPage() {
     setShowConfigModal(false);
   };
 
-  const stage1NextPlayer = getNextStage1Player(players, gachaState?.stage1);
+  const stage1NextPlayer = getNextStage1Player(stage1Players, gachaState?.stage1);
 
   const tierGroups = groupedPrizes.filter(({ items }) => items.length > 0);
   const TIER_STYLES = {
@@ -1980,7 +1976,6 @@ export default function GachaGiveawayPage() {
                     onToggleExcludeWinners={handleToggleExcludeWinners}
                     onToggleKeepNumbers={handleToggleKeepNumbers}
                     onUpdateGuess={handleUpdateGuess}
-                    onUpdateExtraPlayers={handleUpdateStage2ExtraPlayers}
                     onFillRandom={handleFillRandom}
                     onClearGuesses={handleClearGuesses}
                     onRollNumber={handleStage2Roll}
@@ -2051,7 +2046,7 @@ export default function GachaGiveawayPage() {
                 >
                   <Stage1PlayerDock
                     layout="vertical"
-                    players={players}
+                    players={stage1Players}
                     history={stage1History}
                     nextPlayer={stage1NextPlayer}
                     isAdmin={isAdmin}
@@ -2068,7 +2063,7 @@ export default function GachaGiveawayPage() {
               <div className="lg:hidden">
                 <Stage1PlayerDock
                   layout="horizontal"
-                  players={players}
+                  players={stage1Players}
                   history={stage1History}
                   nextPlayer={stage1NextPlayer}
                   isAdmin={isAdmin}
@@ -2150,7 +2145,10 @@ export default function GachaGiveawayPage() {
                   <p className="text-sm text-white/40">Chưa có lượt trúng</p>
                   {stage1NextPlayer && (
                     <p className="mt-1.5 text-xs text-[#e9c27a]/75">
-                      Top {stage1NextPlayer.rank} · {stage1NextPlayer.name}
+                      {stage1NextPlayer.isGuest
+                        ? `KM${stage1NextPlayer.guestIndex}`
+                        : `Top ${stage1NextPlayer.rank}`}{' '}
+                      · {stage1NextPlayer.name}
                     </p>
                   )}
                 </div>
@@ -2244,7 +2242,6 @@ export default function GachaGiveawayPage() {
         onSaveConfig={handleSaveConfig}
         onOpenResetConfirm={() => setShowResetModal(true)}
         onToggleGiveawayUnlocked={handleToggleGiveawayUnlocked}
-        onUpdateExtraPlayers={handleUpdateStage2ExtraPlayers}
       />
 
       {/* Preload ẩn clip mở rương nếu có trong public/gacha-clips/ */}

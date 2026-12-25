@@ -70,26 +70,83 @@ function normalizeGachaState(rawGacha, fallbackGacha) {
           teamId: p?.teamId ?? null,
           teamName: String(p?.teamName || ''),
           mascotId: p?.mascotId ?? null,
+          avatar: typeof p?.avatar === 'string' && p.avatar.trim() ? p.avatar.trim() : null,
           totalRolls: Number.isFinite(Number(p?.totalRolls))
             ? Math.max(0, Math.floor(Number(p.totalRolls)))
             : 1,
         }))
       : fb.players;
 
+  const rawPrizes = Array.isArray(rawGacha.prizes) ? rawGacha.prizes : [];
+  const hasSplitVcsIds = rawPrizes.some(
+    (item) =>
+      item?.id === 'gift-vcs-lanyard' ||
+      item?.id === 'gift-vcs-holder' ||
+      item?.id === 'gift-vcs-wallet'
+  );
+  const normalizeEntryImage = (entry) => {
+    const img = normalizeImage(entry?.image);
+    if (entry?.prizeId === 'gift-capybara' && img === '/landing/img/prizes/other-gifts.png') {
+      return '/landing/img/prizes/capybara.png';
+    }
+    return img;
+  };
+
   const prizes =
-    Array.isArray(rawGacha.prizes) && rawGacha.prizes.length > 0
-      ? rawGacha.prizes.map((item, idx) => {
+    rawPrizes.length > 0
+      ? rawPrizes.flatMap((item, idx) => {
           const total = Math.max(0, Number(item?.total) || 0);
           const rawRem = Number(item?.remaining);
           const remaining = Number.isFinite(rawRem) ? Math.max(0, Math.min(rawRem, total)) : total;
-          return {
-            id: String(item?.id || `gift-${idx + 1}`),
-            name: String(item?.name || `Phần quà ${idx + 1}`),
-            rarity: normalizeRarity(item?.rarity),
-            total,
-            remaining,
-            image: normalizeImage(item?.image),
-          };
+          const rarity = normalizeRarity(item?.rarity);
+          const id = String(item?.id || `gift-${idx + 1}`);
+
+          if (id === 'gift-vcs-acc' && !hasSplitVcsIds) {
+            const extraTotal = Math.max(0, total - 3);
+            const extraRem = Math.min(extraTotal, Math.max(0, remaining - 3));
+            return [
+              {
+                id: 'gift-vcs-lanyard',
+                name: 'Dây đeo thẻ VCS',
+                rarity,
+                total: 1 + extraTotal,
+                remaining: (remaining >= 1 ? 1 : 0) + extraRem,
+                image: '/landing/img/prizes/vcs-lanyard.png',
+              },
+              {
+                id: 'gift-vcs-holder',
+                name: 'Bao đựng thẻ VCS',
+                rarity,
+                total: 1,
+                remaining: remaining >= 2 ? 1 : 0,
+                image: '/landing/img/prizes/vcs-holder.png',
+              },
+              {
+                id: 'gift-vcs-wallet',
+                name: 'Ví đựng thẻ VCS',
+                rarity,
+                total: 1,
+                remaining: remaining >= 3 ? 1 : 0,
+                image: '/landing/img/prizes/vcs-wallet.png',
+              },
+            ];
+          }
+
+          let image = normalizeImage(item?.image);
+          if (id === 'gift-capybara' && image === '/landing/img/prizes/other-gifts.png') {
+            image = '/landing/img/prizes/capybara.png';
+          }
+
+          return [
+            {
+              id,
+              name: String(item?.name || `Phần quà ${idx + 1}`),
+              rarity,
+              total,
+              remaining,
+              image,
+            },
+          ];
         })
       : fb.prizes;
 
@@ -134,7 +191,7 @@ function normalizeGachaState(rawGacha, fallbackGacha) {
           entry: {
             ...rawLiveDraw.entry,
             rarity: normalizeRarity(rawLiveDraw.entry.rarity),
-            image: normalizeImage(rawLiveDraw.entry.image),
+            image: normalizeEntryImage(rawLiveDraw.entry),
           },
         }
       : null;
@@ -148,7 +205,19 @@ function normalizeGachaState(rawGacha, fallbackGacha) {
       ? rawS1.history.map((entry) => ({
           ...entry,
           rarity: normalizeRarity(entry?.rarity),
-          image: normalizeImage(entry?.image),
+          image: normalizeEntryImage(entry),
+        }))
+      : [],
+    extraPlayers: Array.isArray(rawS1.extraPlayers)
+      ? rawS1.extraPlayers.slice(0, 4).map((item, idx) => ({
+          id: String(item?.id || `s1_guest_${idx + 1}`).trim() || `s1_guest_${idx + 1}`,
+          name: String(item?.name || `Khách mời ${idx + 1}`).trim() || `Khách mời ${idx + 1}`,
+          isGuest: true,
+          teamName: 'Khách mời Rút thăm',
+          avatar: typeof item?.avatar === 'string' && item.avatar.trim() ? item.avatar.trim() : null,
+          totalRolls: Number.isFinite(Number(item?.totalRolls))
+            ? Math.max(0, Math.floor(Number(item.totalRolls)))
+            : 1,
         }))
       : [],
     liveDraw,
@@ -258,14 +327,7 @@ function normalizeGachaState(rawGacha, fallbackGacha) {
     excludedPlayerIds: Array.isArray(rawS2.excludedPlayerIds)
       ? rawS2.excludedPlayerIds.map(String)
       : [],
-    extraPlayers: Array.isArray(rawS2.extraPlayers)
-      ? rawS2.extraPlayers.slice(0, 2).map((item, idx) => ({
-          id: String(item?.id || `ga_guest_${idx + 1}`).trim() || `ga_guest_${idx + 1}`,
-          name: String(item?.name || `Khách mời ${idx + 1}`).trim() || `Khách mời ${idx + 1}`,
-          isGuest: true,
-          teamName: 'Khách mời GA',
-        }))
-      : [],
+    extraPlayers: [],
     cycleCount: Number.isFinite(Number(rawS2.cycleCount))
       ? Math.max(1, Number(rawS2.cycleCount))
       : 1,
@@ -276,7 +338,7 @@ function normalizeGachaState(rawGacha, fallbackGacha) {
     history: Array.isArray(rawS2.history)
       ? rawS2.history.map((entry) => ({
           ...entry,
-          image: normalizeImage(entry?.image),
+          image: normalizeEntryImage(entry),
         }))
       : [],
   };
@@ -654,10 +716,7 @@ export async function submitPlayerGiveawayGuess({ playerId, playerName, guessNum
     ([otherId, otherVal]) => otherId !== safeId && Number(otherVal) === num
   );
   if (duplicateEntry) {
-    const allStage2Players = [
-      ...(gacha.players || []),
-      ...(Array.isArray(stage2.extraPlayers) ? stage2.extraPlayers : []),
-    ];
+    const allStage2Players = Array.isArray(gacha.players) ? gacha.players : [];
     const otherPlayer = allStage2Players.find((p) => String(p.id) === duplicateEntry[0]);
     const otherName = otherPlayer?.name || 'người chơi khác';
     return {

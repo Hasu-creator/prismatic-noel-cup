@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import {
   ArrowDown,
   ArrowUp,
+  Camera,
   Gift,
   Lock,
   LockOpen,
@@ -14,16 +15,18 @@ import {
   X,
 } from 'lucide-react';
 import { GACHA_IMAGE_OPTIONS } from '../../data/mockData';
+import { compressAvatarFile } from '../../utils/avatarUpload';
 import {
   getPlayerTotalRolls,
   getPlayerUsedRolls,
   getSortedPlayers,
-  MAX_STAGE2_EXTRA_PLAYERS,
+  MAX_STAGE1_EXTRA_PLAYERS,
   normalizeRarity,
-  normalizeStage2ExtraPlayers,
+  normalizeStage1ExtraPlayers,
   syncPlayersFromStandings,
 } from '../../utils/gachaGiveaway';
 import { PrizeThumbnail } from './PrizeVisual';
+import { getPlayerMascot } from './Stage1GachaBanner';
 
 export default function GachaConfigModal({
   open,
@@ -33,7 +36,6 @@ export default function GachaConfigModal({
   onSaveConfig,
   onOpenResetConfirm,
   onToggleGiveawayUnlocked,
-  onUpdateExtraPlayers,
 }) {
   const [activeTab, setActiveTab] = useState('players');
   const [draftPlayers, setDraftPlayers] = useState([]);
@@ -59,7 +61,7 @@ export default function GachaConfigModal({
       tier2: Number(gachaState.rarityRates?.tier2) || 0,
       tier1: Number(gachaState.rarityRates?.tier1) || 0,
     });
-    setDraftExtraPlayers(normalizeStage2ExtraPlayers(gachaState.stage2?.extraPlayers));
+    setDraftExtraPlayers(normalizeStage1ExtraPlayers(gachaState.stage1?.extraPlayers));
     setSaveMessage('');
   }, [open, gachaState]);
 
@@ -131,11 +133,42 @@ export default function GachaConfigModal({
     setDraftPrizes((prev) => prev.filter((item) => item.id !== id));
   };
 
+  const handleUploadPlayerAvatar = async (playerId, event) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    try {
+      const dataUrl = await compressAvatarFile(file);
+      setDraftPlayers((prev) =>
+        prev.map((p) => (p.id === playerId ? { ...p, avatar: dataUrl } : p))
+      );
+      setSaveMessage('Đã tải ảnh người chơi. Bấm "Lưu thay đổi" để áp dụng.');
+    } catch (err) {
+      setSaveMessage(err?.message || 'Không thể xử lý ảnh người chơi.');
+    }
+  };
+
+  const handleUploadGuestAvatar = async (guestId, event) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    try {
+      const dataUrl = await compressAvatarFile(file);
+      setDraftExtraPlayers((prev) =>
+        prev.map((g) => (g.id === guestId ? { ...g, avatar: dataUrl } : g))
+      );
+      setSaveMessage('Đã tải ảnh khách mời. Bấm "Lưu thay đổi" để áp dụng.');
+    } catch (err) {
+      setSaveMessage(err?.message || 'Không thể xử lý ảnh khách mời.');
+    }
+  };
+
   const handleSave = async () => {
     const cleanedPlayers = draftPlayers.map((p, idx) => ({
       ...p,
       rank: idx + 1,
       name: String(p.name || `Người chơi ${idx + 1}`).trim(),
+      avatar: p.avatar || null,
       totalRolls: getPlayerTotalRolls(p),
     }));
     const cleanedPrizes = draftPrizes
@@ -166,14 +199,8 @@ export default function GachaConfigModal({
         tier2: Math.max(0, Number(draftRates.tier2) || 0),
         tier1: Math.max(0, Number(draftRates.tier1) || 0),
       },
+      stage1ExtraPlayers: normalizeStage1ExtraPlayers(draftExtraPlayers),
     });
-    if (onUpdateExtraPlayers) {
-      const prevGuests = normalizeStage2ExtraPlayers(gachaState?.stage2?.extraPlayers);
-      const nextGuests = normalizeStage2ExtraPlayers(draftExtraPlayers);
-      if (JSON.stringify(prevGuests) !== JSON.stringify(nextGuests)) {
-        await onUpdateExtraPlayers(nextGuests);
-      }
-    }
     setSaveMessage('Đã lưu cấu hình thành công!');
   };
 
@@ -210,7 +237,7 @@ export default function GachaConfigModal({
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e9c27a]/15 bg-black/20 px-4 py-2.5 sm:px-6">
           <div className="flex flex-wrap gap-1.5 sm:gap-2">
             {[
-              { id: 'players', label: '8 Người chơi' },
+              { id: 'players', label: `Người chơi (${draftPlayers.length + draftExtraPlayers.length})` },
               { id: 'prizes', label: `Kho quà (${draftPrizes.length})` },
               { id: 'rates', label: 'Tỉ lệ rơi' },
               {
@@ -251,7 +278,8 @@ export default function GachaConfigModal({
                 <p className="text-xs text-white/70">
                   Cấp số lượt quay cho từng tuyển thủ (tổng:{' '}
                   <span className="font-bold text-[#ffe29b] tabular-nums">
-                    {draftPlayers.reduce((s, p) => s + getPlayerTotalRolls(p), 0)}
+                    {draftPlayers.reduce((s, p) => s + getPlayerTotalRolls(p), 0) +
+                      draftExtraPlayers.reduce((s, g) => s + getPlayerTotalRolls(g), 0)}
                   </span>{' '}
                   lượt).
                 </p>
@@ -272,25 +300,74 @@ export default function GachaConfigModal({
                     gachaState?.stage1?.history || []
                   );
                   const totalRolls = getPlayerTotalRolls(player);
+                  const mascot = getPlayerMascot(player, idx);
                   return (
                     <div
                       key={player.id}
                       className="flex flex-wrap items-center gap-2.5 rounded-xl border border-[#e9c27a]/20 bg-black/25 p-2.5 sm:flex-nowrap"
                     >
-                      <span className="grid h-8 w-14 shrink-0 place-items-center rounded-lg bg-[#e9c27a]/18 text-xs font-extrabold text-[#ffe29b]">
-                        Top {idx + 1}
-                      </span>
-                      <input
-                        type="text"
-                        value={player.name}
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          setDraftPlayers((prev) =>
-                            prev.map((p) => (p.id === player.id ? { ...p, name: val } : p))
-                          );
-                        }}
-                        className="min-w-0 flex-1 rounded-lg border border-[#e9c27a]/25 bg-[#051412] px-3 py-1.5 text-sm font-semibold text-[#fffdf7] outline-none focus:border-[#ffe29b]"
-                      />
+                      <div className="flex w-full min-w-0 items-center gap-2 sm:flex-1">
+                        <span className="grid h-8 w-11 shrink-0 place-items-center rounded-lg bg-[#e9c27a]/18 text-[11px] font-extrabold text-[#ffe29b] sm:w-14 sm:text-xs">
+                          Top {idx + 1}
+                        </span>
+                        <div className="relative shrink-0">
+                          <label
+                            title="Tải ảnh người chơi"
+                            className="relative flex h-10 w-10 cursor-pointer items-center justify-center overflow-hidden rounded-full border border-[#e9c27a]/55 bg-[#051412] transition hover:border-[#ffe29b] sm:h-9 sm:w-9"
+                          >
+                            {player.avatar ? (
+                              <img
+                                src={player.avatar}
+                                alt={player.name}
+                                className="h-full w-full object-cover"
+                              />
+                            ) : mascot ? (
+                              <img
+                                src={mascot.image}
+                                alt={mascot.name}
+                                className="h-full w-full scale-[1.42] object-cover object-center opacity-85"
+                              />
+                            ) : (
+                              <Camera className="h-3.5 w-3.5 text-[#e9c27a]/75" />
+                            )}
+                            <span className="absolute right-0 bottom-0 flex h-4 w-4 items-center justify-center rounded-full bg-black/75 text-[#ffe29b] ring-1 ring-[#e9c27a]/45">
+                              <Camera className="h-2.5 w-2.5" />
+                            </span>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              className="hidden"
+                              onChange={(e) => handleUploadPlayerAvatar(player.id, e)}
+                            />
+                          </label>
+                          {player.avatar && (
+                            <button
+                              type="button"
+                              aria-label={`Xóa ảnh ${player.name}`}
+                              title="Xóa ảnh (quay về linh thú)"
+                              onClick={() =>
+                                setDraftPlayers((prev) =>
+                                  prev.map((p) => (p.id === player.id ? { ...p, avatar: null } : p))
+                                )
+                              }
+                              className="absolute -top-1 -right-1 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full border border-[#ffb2a4]/70 bg-[#5c1610] text-[#ffe9d6] hover:bg-[#7e1f17] sm:h-4 sm:w-4"
+                            >
+                              <X className="h-3 w-3 sm:h-2.5 sm:w-2.5" />
+                            </button>
+                          )}
+                        </div>
+                        <input
+                          type="text"
+                          value={player.name}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setDraftPlayers((prev) =>
+                              prev.map((p) => (p.id === player.id ? { ...p, name: val } : p))
+                            );
+                          }}
+                          className="min-w-0 flex-1 rounded-lg border border-[#e9c27a]/25 bg-[#051412] px-2.5 py-2 text-sm font-semibold text-[#fffdf7] outline-none focus:border-[#ffe29b] sm:px-3 sm:py-1.5"
+                        />
+                      </div>
                       <div className="flex w-full shrink-0 items-center justify-between gap-2 sm:w-auto sm:justify-end">
                         <div className="flex shrink-0 items-center gap-1 rounded-lg border border-[#e9c27a]/20 bg-[#051412]/80 px-2 py-1">
                           <span className="text-[10px] font-semibold text-white/50">Lượt</span>
@@ -306,7 +383,7 @@ export default function GachaConfigModal({
                                 )
                               )
                             }
-                            className="h-6 w-6 cursor-pointer rounded border border-white/15 bg-black/40 text-xs font-bold text-white disabled:opacity-30"
+                            className="h-7 w-7 cursor-pointer rounded border border-white/15 bg-black/40 text-xs font-bold text-white disabled:opacity-30 sm:h-6 sm:w-6"
                           >
                             -
                           </button>
@@ -324,7 +401,7 @@ export default function GachaConfigModal({
                                 )
                               )
                             }
-                            className="h-6 w-6 cursor-pointer rounded border border-white/15 bg-black/40 text-xs font-bold text-white"
+                            className="h-7 w-7 cursor-pointer rounded border border-white/15 bg-black/40 text-xs font-bold text-white sm:h-6 sm:w-6"
                           >
                             +
                           </button>
@@ -334,7 +411,7 @@ export default function GachaConfigModal({
                             type="button"
                             disabled={idx === 0}
                             onClick={() => movePlayer(idx, -1)}
-                            className="cursor-pointer rounded-lg border border-white/15 bg-black/30 p-1.5 text-white/80 hover:border-[#ffe29b] disabled:opacity-30"
+                            className="cursor-pointer rounded-lg border border-white/15 bg-black/30 p-2 text-white/80 hover:border-[#ffe29b] disabled:opacity-30 sm:p-1.5"
                             aria-label="Đưa lên"
                           >
                             <ArrowUp className="h-3.5 w-3.5" />
@@ -343,7 +420,7 @@ export default function GachaConfigModal({
                             type="button"
                             disabled={idx === draftPlayers.length - 1}
                             onClick={() => movePlayer(idx, 1)}
-                            className="cursor-pointer rounded-lg border border-white/15 bg-black/30 p-1.5 text-white/80 hover:border-[#ffe29b] disabled:opacity-30"
+                            className="cursor-pointer rounded-lg border border-white/15 bg-black/30 p-2 text-white/80 hover:border-[#ffe29b] disabled:opacity-30 sm:p-1.5"
                             aria-label="Đưa xuống"
                           >
                             <ArrowDown className="h-3.5 w-3.5" />
@@ -353,6 +430,191 @@ export default function GachaConfigModal({
                     </div>
                   );
                 })}
+              </div>
+
+              {/* Người được thêm vào Rút thăm (tối đa 4 người, rút sau 8 tuyển thủ bảng điểm) */}
+              <div className="mt-4 rounded-2xl border border-[#7ef0d6]/30 bg-[#041f21]/65 p-3.5 sm:p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <h3 className="font-['Maitree',serif] text-sm font-bold text-[#e6fffa] sm:text-base">
+                      Người được thêm vào Rút thăm (tối đa {MAX_STAGE1_EXTRA_PLAYERS} người)
+                    </h3>
+                    <p className="mt-0.5 text-[11px] text-[#b8e6dc]/75">
+                      Chỉ tham gia Rút thăm (GĐ1) và mặc định rút sau 8 tuyển thủ trong bảng điểm. Giveaway (GĐ2) cố định 8 tuyển thủ.
+                    </p>
+                  </div>
+                  {draftExtraPlayers.length < MAX_STAGE1_EXTRA_PLAYERS && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDraftExtraPlayers((prev) => {
+                          if (prev.length >= MAX_STAGE1_EXTRA_PLAYERS) return prev;
+                          const usedIds = new Set(prev.map((g) => String(g.id)));
+                          const slotIds = ['s1_guest_1', 's1_guest_2', 's1_guest_3', 's1_guest_4'];
+                          const nextId =
+                            slotIds.find((id) => !usedIds.has(id)) || `s1_guest_${Date.now().toString(36)}`;
+                          const nextSlotNum = slotIds.indexOf(nextId);
+                          const nextIdx = nextSlotNum >= 0 ? nextSlotNum + 1 : prev.length + 1;
+                          return [
+                            ...prev,
+                            {
+                              id: nextId,
+                              name: `Khách mời ${nextIdx}`,
+                              isGuest: true,
+                              teamName: 'Khách mời Rút thăm',
+                              avatar: null,
+                              totalRolls: 1,
+                            },
+                          ];
+                        });
+                      }}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#7ef0d6]/55 bg-[#0f4a45]/60 px-3.5 py-1.5 text-xs font-bold text-[#d8fff5] transition hover:border-[#b9ffec] hover:bg-[#135c56]/75"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      <span>Thêm người rút thăm</span>
+                    </button>
+                  )}
+                </div>
+
+                {draftExtraPlayers.length === 0 ? (
+                  <p className="mt-3 rounded-xl border border-dashed border-[#7ef0d6]/25 bg-black/20 px-3.5 py-2.5 text-xs text-[#b8e6dc]/60">
+                    Chưa có người được thêm. Hiện chỉ có 8 tuyển thủ bảng điểm tham gia Rút thăm.
+                  </p>
+                ) : (
+                  <div className="mt-3 space-y-2">
+                    {draftExtraPlayers.map((guest, idx) => {
+                      const guestUsedRolls = getPlayerUsedRolls(
+                        guest.id,
+                        gachaState?.stage1?.history || []
+                      );
+                      const guestTotalRolls = getPlayerTotalRolls(guest);
+                      return (
+                        <div
+                          key={guest.id}
+                          className="flex flex-wrap items-center gap-2 rounded-xl border border-[#7ef0d6]/30 bg-black/28 p-2.5 sm:flex-nowrap"
+                        >
+                          <div className="flex w-full min-w-0 items-center gap-2 sm:flex-1">
+                            <span
+                              title={`Rút mặc định ở lượt #${draftPlayers.length + idx + 1}`}
+                              className="inline-flex h-8 w-11 shrink-0 items-center justify-center rounded-lg border border-[#7ef0d6]/45 bg-[#0e423d]/70 text-[11px] font-bold text-[#9bfbe6] sm:w-14"
+                            >
+                              KM{idx + 1}
+                            </span>
+                            <div className="relative shrink-0">
+                              <label
+                                title={`Tải ảnh khách mời ${idx + 1}`}
+                                className="relative flex h-10 w-10 cursor-pointer items-center justify-center overflow-hidden rounded-full border border-[#7ef0d6]/55 bg-[#031314] text-[#7ef0d6]/80 transition hover:border-[#b9ffec] hover:text-[#d8fff5] sm:h-9 sm:w-9"
+                              >
+                                {guest.avatar ? (
+                                  <img
+                                    src={guest.avatar}
+                                    alt={guest.name}
+                                    className="h-full w-full object-cover"
+                                  />
+                                ) : (
+                                  <Camera className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+                                )}
+                                {guest.avatar && (
+                                  <span className="absolute right-0 bottom-0 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-black/75 text-[#9bfbe6] ring-1 ring-[#7ef0d6]/45">
+                                    <Camera className="h-2 w-2" />
+                                  </span>
+                                )}
+                                <input
+                                  type="file"
+                                  accept="image/*"
+                                  className="hidden"
+                                  onChange={(e) => handleUploadGuestAvatar(guest.id, e)}
+                                />
+                              </label>
+                              {guest.avatar && (
+                                <button
+                                  type="button"
+                                  aria-label={`Xóa ảnh khách mời ${idx + 1}`}
+                                  title="Xóa ảnh"
+                                  onClick={() =>
+                                    setDraftExtraPlayers((prev) =>
+                                      prev.map((g) => (g.id === guest.id ? { ...g, avatar: null } : g))
+                                    )
+                                  }
+                                  className="absolute -top-1 -right-1 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full border border-[#ffb2a4]/70 bg-[#5c1610] text-[#ffe9d6] hover:bg-[#7e1f17] sm:h-4 sm:w-4"
+                                >
+                                  <X className="h-2.5 w-2.5 sm:h-2 sm:w-2" />
+                                </button>
+                              )}
+                            </div>
+                            <input
+                              type="text"
+                              value={guest.name}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                setDraftExtraPlayers((prev) =>
+                                  prev.map((g) => (g.id === guest.id ? { ...g, name: val } : g))
+                                );
+                              }}
+                              placeholder={`Khách mời ${idx + 1}`}
+                              className="min-w-0 flex-1 rounded-lg border border-white/12 bg-[#031314] px-2.5 py-2 text-sm font-medium text-[#fffdf7] outline-none focus:border-[#7ef0d6] sm:py-1.5 sm:text-xs"
+                            />
+                          </div>
+                          <div className="flex w-full shrink-0 items-center justify-between gap-2 sm:w-auto sm:justify-end">
+                            <div className="flex shrink-0 items-center gap-1 rounded-lg border border-[#7ef0d6]/25 bg-[#031314]/85 px-2 py-1">
+                              <span className="text-[10px] font-semibold text-[#b8e6dc]/60">Lượt</span>
+                              <button
+                                type="button"
+                                disabled={guestTotalRolls <= guestUsedRolls}
+                                onClick={() =>
+                                  setDraftExtraPlayers((prev) =>
+                                    prev.map((g) =>
+                                      g.id === guest.id
+                                        ? {
+                                            ...g,
+                                            totalRolls: Math.max(
+                                              guestUsedRolls,
+                                              getPlayerTotalRolls(g) - 1
+                                            ),
+                                          }
+                                        : g
+                                    )
+                                  )
+                                }
+                                className="h-7 w-7 cursor-pointer rounded border border-white/15 bg-black/40 text-xs font-bold text-white disabled:opacity-30 sm:h-6 sm:w-6"
+                              >
+                                -
+                              </button>
+                              <span className="w-8 text-center text-xs font-extrabold text-[#9bfbe6] tabular-nums">
+                                {guestTotalRolls}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setDraftExtraPlayers((prev) =>
+                                    prev.map((g) =>
+                                      g.id === guest.id
+                                        ? { ...g, totalRolls: getPlayerTotalRolls(g) + 1 }
+                                        : g
+                                    )
+                                  )
+                                }
+                                className="h-7 w-7 cursor-pointer rounded border border-white/15 bg-black/40 text-xs font-bold text-white sm:h-6 sm:w-6"
+                              >
+                                +
+                              </button>
+                            </div>
+                            <button
+                              type="button"
+                              aria-label={`Xóa khách mời ${idx + 1}`}
+                              onClick={() =>
+                                setDraftExtraPlayers((prev) => prev.filter((g) => g.id !== guest.id))
+                              }
+                              className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/12 text-[#ffb2a4]/75 transition hover:border-[#ff6b57]/70 hover:bg-[#4a120d]/60 hover:text-white sm:h-7 sm:w-7"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             </div>
           )}
@@ -562,86 +824,9 @@ export default function GachaConfigModal({
                   </div>
                 </div>
 
-                {/* Khách mời đặc biệt GA (tối đa 2 người) */}
-                <div className="rounded-2xl border border-[#7ef0d6]/30 bg-[#041f21]/65 p-4 sm:p-5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <h3 className="font-['Maitree',serif] text-base font-bold text-[#e6fffa]">
-                        Khách mời đặc biệt GA (tối đa {MAX_STAGE2_EXTRA_PLAYERS} người)
-                      </h3>
-                      <p className="mt-0.5 text-[11px] text-[#b8e6dc]/75">
-                        Chỉ tham gia màn Giveaway (không ảnh hưởng Rương Báu GĐ1 hay Bảng điểm).
-                      </p>
-                    </div>
-                    {draftExtraPlayers.length < MAX_STAGE2_EXTRA_PLAYERS && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setDraftExtraPlayers((prev) => {
-                            if (prev.length >= MAX_STAGE2_EXTRA_PLAYERS) return prev;
-                            const usedIds = new Set(prev.map((g) => String(g.id)));
-                            const nextId = ['ga_guest_1', 'ga_guest_2'].find((id) => !usedIds.has(id)) || `ga_guest_${prev.length + 1}`;
-                            const nextIdx = nextId === 'ga_guest_2' ? 2 : prev.length + 1;
-                            return [
-                              ...prev,
-                              {
-                                id: nextId,
-                                name: `Khách mời ${nextIdx}`,
-                                isGuest: true,
-                                teamName: 'Khách mời GA',
-                              },
-                            ];
-                          });
-                        }}
-                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#7ef0d6]/55 bg-[#0f4a45]/60 px-3.5 py-1.5 text-xs font-bold text-[#d8fff5] transition hover:border-[#b9ffec] hover:bg-[#135c56]/75"
-                      >
-                        <Plus className="h-3.5 w-3.5" />
-                        <span>Thêm khách mời</span>
-                      </button>
-                    )}
-                  </div>
-
-                  {draftExtraPlayers.length === 0 ? (
-                    <p className="mt-3 rounded-xl border border-dashed border-[#7ef0d6]/25 bg-black/20 px-3.5 py-2.5 text-xs text-[#b8e6dc]/60">
-                      Chưa có khách mời đặc biệt nào. Hiện chỉ có 8 tuyển thủ chính tham gia GA.
-                    </p>
-                  ) : (
-                    <div className="mt-3 space-y-2">
-                      {draftExtraPlayers.map((guest, idx) => (
-                        <div
-                          key={guest.id}
-                          className="flex items-center gap-2 rounded-xl border border-[#7ef0d6]/30 bg-black/28 px-3 py-2"
-                        >
-                          <span className="inline-flex shrink-0 items-center rounded-full border border-[#7ef0d6]/45 bg-[#0e423d]/70 px-2 py-0.5 text-[10px] font-bold tracking-wider text-[#9bfbe6] uppercase">
-                            KM{idx + 1}
-                          </span>
-                          <input
-                            type="text"
-                            value={guest.name}
-                            onChange={(e) => {
-                              const val = e.target.value;
-                              setDraftExtraPlayers((prev) =>
-                                prev.map((g) => (g.id === guest.id ? { ...g, name: val } : g))
-                              );
-                            }}
-                            placeholder={`Khách mời ${idx + 1}`}
-                            className="min-w-0 flex-1 rounded-lg border border-white/12 bg-[#031314] px-2.5 py-1.5 text-xs font-medium text-[#fffdf7] outline-none focus:border-[#7ef0d6]"
-                          />
-                          <button
-                            type="button"
-                            aria-label={`Xóa khách mời ${idx + 1}`}
-                            onClick={() =>
-                              setDraftExtraPlayers((prev) => prev.filter((g) => g.id !== guest.id))
-                            }
-                            className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/12 text-[#ffb2a4]/75 transition hover:border-[#ff6b57]/70 hover:bg-[#4a120d]/60 hover:text-white"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
+                <p className="rounded-xl border border-[#e9c27a]/18 bg-black/22 px-3.5 py-2.5 text-xs text-[#fbefd2]/75">
+                  Giveaway (GA) cố định <span className="font-bold text-[#ffe29b]">8 tuyển thủ</span> trong bảng điểm. Nếu cần thêm người tham gia (tối đa {MAX_STAGE1_EXTRA_PLAYERS} khách mời), hãy thêm ở tab <span className="font-bold text-[#9bfbe6]">Người chơi</span> (chỉ áp dụng cho Rút thăm GĐ1).
+                </p>
               </div>
             );
           })()}

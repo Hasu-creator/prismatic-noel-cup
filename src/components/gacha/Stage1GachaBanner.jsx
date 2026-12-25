@@ -7,6 +7,7 @@ import {
   getPlayerUsedRolls,
   getRarityMeta,
   getSortedPlayers,
+  getStage1AllPlayers,
   getTotalRemainingPrizes,
   getTotalRollsGranted,
   normalizeRarity,
@@ -15,6 +16,7 @@ import { PrizeThumbnail, RarityBadge } from './PrizeVisual';
 import Stage1KoiChest from './Stage1KoiChest';
 
 export function getPlayerMascot(player, fallbackIndex = 0) {
+  if (player?.isGuest) return null;
   if (!Array.isArray(TEAM_MASCOTS) || TEAM_MASCOTS.length === 0) return null;
   if (player?.mascotId) {
     const found = TEAM_MASCOTS.find((m) => m.id === player.mascotId);
@@ -730,7 +732,15 @@ export function Stage1PlayerDock({
                                 : 'rgba(233,194,122,0.45)',
                         }}
                       >
-                        {mascot ? (
+                        {player.avatar ? (
+                          <img
+                            src={player.avatar}
+                            alt={player.name}
+                            className={`h-full w-full object-cover object-center ${
+                              done ? 'brightness-[0.72] saturate-[0.55]' : ''
+                            }`}
+                          />
+                        ) : mascot ? (
                           <img
                             src={mascot.image}
                             alt={mascot.name}
@@ -739,8 +749,12 @@ export function Stage1PlayerDock({
                             }`}
                           />
                         ) : (
-                          <span className="flex h-full w-full items-center justify-center text-[10px] font-bold text-[#e9c27a]">
-                            {String(player.rank).padStart(2, '0')}
+                          <span
+                            className={`flex h-full w-full items-center justify-center text-[10px] font-bold ${
+                              player.isGuest ? 'text-[#7ef0d6]' : 'text-[#e9c27a]'
+                            }`}
+                          >
+                            {player.isGuest ? '✦' : String(player.rank).padStart(2, '0')}
                           </span>
                         )}
                       </div>
@@ -824,15 +838,27 @@ export function Stage1PlayerDock({
                 <GlowingLotusAura size="lg" />
               </div>
               <div className="relative z-10 h-full w-full overflow-hidden rounded-full border-[2.5px] border-[#fff0bd] bg-[#061816] shadow-[0_0_22px_rgba(255,214,112,0.85),0_6px_18px_rgba(0,0,0,0.82),inset_0_0_0_1.5px_rgba(128,74,14,0.85)]">
-                {currMascot ? (
+                {displayCurrPlayer.avatar ? (
+                  <img
+                    src={displayCurrPlayer.avatar}
+                    alt={displayCurrPlayer.name}
+                    className="h-full w-full object-cover object-center brightness-[1.06] saturate-[1.06]"
+                  />
+                ) : currMascot ? (
                   <img
                     src={currMascot.image}
                     alt={currMascot.name}
                     className="h-full w-full scale-[1.42] object-cover object-center brightness-[1.1] saturate-[1.12]"
                   />
                 ) : (
-                  <span className="flex h-full w-full items-center justify-center text-sm font-bold text-[#ffe69a]">
-                    {String(displayCurrPlayer.rank).padStart(2, '0')}
+                  <span
+                    className={`flex h-full w-full items-center justify-center text-sm font-bold ${
+                      displayCurrPlayer.isGuest ? 'text-[#7ef0d6]' : 'text-[#ffe69a]'
+                    }`}
+                  >
+                    {displayCurrPlayer.isGuest
+                      ? '✦'
+                      : String(displayCurrPlayer.rank).padStart(2, '0')}
                   </span>
                 )}
               </div>
@@ -867,15 +893,27 @@ export function Stage1PlayerDock({
                   className="h-full w-full overflow-hidden rounded-full border-[1.8px] bg-[#061816] shadow-[0_4px_12px_rgba(0,0,0,0.82)]"
                   style={{ borderColor: `${prevWonColor}cc` }}
                 >
-                  {prevMascot ? (
+                  {displayPrevPlayer.avatar ? (
+                    <img
+                      src={displayPrevPlayer.avatar}
+                      alt={displayPrevPlayer.name}
+                      className="h-full w-full object-cover object-center brightness-[0.78] saturate-[0.58]"
+                    />
+                  ) : prevMascot ? (
                     <img
                       src={prevMascot.image}
                       alt={prevMascot.name}
                       className="h-full w-full scale-[1.42] object-cover object-center brightness-[0.78] saturate-[0.58]"
                     />
                   ) : (
-                    <span className="flex h-full w-full items-center justify-center text-[10px] font-bold text-[#e9c27a]">
-                      {String(displayPrevPlayer.rank).padStart(2, '0')}
+                    <span
+                      className={`flex h-full w-full items-center justify-center text-[10px] font-bold ${
+                        displayPrevPlayer.isGuest ? 'text-[#7ef0d6]' : 'text-[#e9c27a]'
+                      }`}
+                    >
+                      {displayPrevPlayer.isGuest
+                        ? '✦'
+                        : String(displayPrevPlayer.rank).padStart(2, '0')}
                     </span>
                   )}
                 </div>
@@ -957,7 +995,13 @@ export function Stage1PlayerDock({
                   }}
                 />
                 <div className="relative z-10 h-full w-full overflow-hidden rounded-full border-2 border-[#7ef0d6] bg-[#061816] shadow-[0_0_14px_rgba(110,231,183,0.52),0_4px_12px_rgba(0,0,0,0.82)] transition group-hover:border-[#b9ffea]">
-                  {upNextMascot ? (
+                  {displayUpNextPlayer.avatar ? (
+                    <img
+                      src={displayUpNextPlayer.avatar}
+                      alt={displayUpNextPlayer.name}
+                      className="h-full w-full object-cover object-center"
+                    />
+                  ) : upNextMascot ? (
                     <img
                       src={upNextMascot.image}
                       alt={upNextMascot.name}
@@ -965,7 +1009,9 @@ export function Stage1PlayerDock({
                     />
                   ) : (
                     <span className="flex h-full w-full items-center justify-center text-[10px] font-bold text-[#7ef0d6]">
-                      {String(displayUpNextPlayer.rank).padStart(2, '0')}
+                      {displayUpNextPlayer.isGuest
+                        ? '✦'
+                        : String(displayUpNextPlayer.rank).padStart(2, '0')}
                     </span>
                   )}
                 </div>
@@ -1038,7 +1084,7 @@ export function Stage1PlayerDock({
       <div className="mx-auto max-w-[1320px]">
         <div className="relative pb-1">
           {/* Bố cục lưới 4 cột cho mobile / tablet */}
-          <div className="relative z-10 grid grid-cols-4 items-end gap-x-2 gap-y-4 pt-2 sm:flex sm:flex-nowrap sm:items-end sm:justify-center sm:gap-x-3 md:gap-x-4">
+          <div className="relative z-10 grid grid-cols-4 items-end gap-x-2 gap-y-4 pt-2 sm:flex sm:flex-wrap sm:items-end sm:justify-center sm:gap-x-3 md:gap-x-4">
             {players.map((player, idx) => {
               const totalRolls = getPlayerTotalRolls(player);
               const usedRolls = getPlayerUsedRolls(player.id, history);
@@ -1134,7 +1180,19 @@ export function Stage1PlayerDock({
                           : undefined
                       }
                     >
-                      {mascot ? (
+                      {player.avatar ? (
+                        <img
+                          src={player.avatar}
+                          alt={player.name}
+                          className={`h-full w-full object-cover object-center transition-all duration-300 ${
+                            done
+                              ? 'brightness-[0.62] contrast-[1.06] saturate-[0.45]'
+                              : isCurrent
+                                ? 'brightness-[1.08] contrast-[1.04] saturate-[1.04]'
+                                : 'brightness-[0.98] contrast-[1.02]'
+                          }`}
+                        />
+                      ) : mascot ? (
                         <img
                           src={mascot.image}
                           alt={mascot.name}
@@ -1147,8 +1205,12 @@ export function Stage1PlayerDock({
                           }`}
                         />
                       ) : (
-                        <span className="flex h-full w-full items-center justify-center text-xs font-bold text-[#e9c27a]">
-                          {String(player.rank).padStart(2, '0')}
+                        <span
+                          className={`flex h-full w-full items-center justify-center text-xs font-bold ${
+                            player.isGuest ? 'text-[#7ef0d6]' : 'text-[#e9c27a]'
+                          }`}
+                        >
+                          {player.isGuest ? '✦' : String(player.rank).padStart(2, '0')}
                         </span>
                       )}
                     </div>
@@ -1221,7 +1283,7 @@ export default function Stage1GachaBanner({
   onOpenAdminUnlock,
   onDismissReveal,
 }) {
-  const players = getSortedPlayers(gachaState?.players);
+  const players = getStage1AllPlayers(gachaState?.players, gachaState?.stage1);
   const prizes = Array.isArray(gachaState?.prizes) ? gachaState.prizes : [];
   const stage1 = gachaState?.stage1 || { activePlayerId: null, rolledPlayerIds: [], history: [] };
   const history = Array.isArray(stage1.history) ? stage1.history : [];
@@ -1296,7 +1358,7 @@ export default function Stage1GachaBanner({
           }`}
         >
           <div className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-0.5 text-[11px] font-semibold tracking-[0.22em] text-[#fbefd2]/85 uppercase [text-shadow:0_1px_6px_rgba(0,0,0,0.85)] sm:gap-3 sm:text-xs">
-            <span>Top {revealResult.rank}</span>
+            <span>{revealResult.isGuest ? 'Khách mời' : `Top ${revealResult.rank}`}</span>
             <span>·</span>
             <span className="text-[#ffe69a]">{revealResult.playerName}</span>
           </div>

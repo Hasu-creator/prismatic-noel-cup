@@ -5,7 +5,6 @@ import {
   getStage2AllPlayers,
   getStage2EligiblePlayers,
   getTotalRemainingPrizes,
-  MAX_STAGE2_EXTRA_PLAYERS,
   validateStage2Guesses,
 } from '../../utils/gachaGiveaway';
 import { PrizeThumbnail, RarityBadge } from './PrizeVisual';
@@ -608,7 +607,6 @@ export default function Stage2GiveawayStage({
   onToggleExcludeWinners,
   onToggleKeepNumbers,
   onUpdateGuess,
-  onUpdateExtraPlayers,
   onFillRandom,
   onClearGuesses,
   onRollNumber,
@@ -623,7 +621,6 @@ export default function Stage2GiveawayStage({
   const totalRemaining = getTotalRemainingPrizes(prizes);
   const stage2 = gachaState?.stage2 || {};
   const allPlayers = getStage2AllPlayers(players, stage2);
-  const extraPlayers = allPlayers.filter((p) => p.isGuest);
   const guesses = stage2.guesses || {};
   const submittedMeta = stage2.submittedMeta || {};
   const lastRoll = stage2.lastRoll || null;
@@ -664,69 +661,6 @@ export default function Stage2GiveawayStage({
   const arenaRef = useRef(null);
   const centerSealRef = useRef(null);
   const slotRefs = useRef({});
-  const guestMenuRef = useRef(null);
-
-  const [showGuestMenu, setShowGuestMenu] = useState(false);
-  const [draftGuests, setDraftGuests] = useState([]);
-
-  useEffect(() => {
-    if (!showGuestMenu) return undefined;
-    const handleOutside = (e) => {
-      if (guestMenuRef.current && !guestMenuRef.current.contains(e.target)) {
-        setShowGuestMenu(false);
-      }
-    };
-    const handleEsc = (e) => {
-      if (e.key === 'Escape') setShowGuestMenu(false);
-    };
-    document.addEventListener('mousedown', handleOutside);
-    document.addEventListener('keydown', handleEsc);
-    return () => {
-      document.removeEventListener('mousedown', handleOutside);
-      document.removeEventListener('keydown', handleEsc);
-    };
-  }, [showGuestMenu]);
-
-  const openGuestPopover = () => {
-    if (!showGuestMenu) {
-      setDraftGuests(
-        extraPlayers.map((g, idx) => ({
-          id: g.id,
-          name: g.name,
-          isGuest: true,
-          teamName: 'Khách mời GA',
-          guestIndex: idx + 1,
-        }))
-      );
-    }
-    setShowGuestMenu((prev) => !prev);
-  };
-
-  const handleAddDraftGuest = () => {
-    setDraftGuests((prev) => {
-      if (prev.length >= MAX_STAGE2_EXTRA_PLAYERS) return prev;
-      const usedIds = new Set(prev.map((g) => String(g.id)));
-      const nextId =
-        ['ga_guest_1', 'ga_guest_2'].find((id) => !usedIds.has(id)) ||
-        `ga_guest_${prev.length + 1}`;
-      const nextIdx = nextId === 'ga_guest_2' ? 2 : prev.length + 1;
-      return [
-        ...prev,
-        {
-          id: nextId,
-          name: `Khách mời ${nextIdx}`,
-          isGuest: true,
-          teamName: 'Khách mời GA',
-          guestIndex: nextIdx,
-        },
-      ];
-    });
-  };
-
-  const handleApplyGuests = () => {
-    onUpdateExtraPlayers?.(draftGuests);
-    setShowGuestMenu(false);
-  };
 
   const isTieState = activeLastRoll?.status === 'tie';
   const isResolvedState = activeLastRoll?.status === 'resolved';
@@ -840,7 +774,31 @@ export default function Stage2GiveawayStage({
 
           {/* Hàng định danh: huy hiệu linh vật / khách mời + hạng + tên */}
           <div className="relative z-10 flex w-full min-w-0 items-center justify-center gap-1.5 text-[11px] leading-none sm:gap-2">
-            {player.isGuest ? (
+            {player.avatar ? (
+              <span
+                className={`shrink-0 overflow-hidden rounded-full border bg-[#041513] transition ${
+                  compact ? 'h-6 w-6 sm:h-7 sm:w-7' : 'h-7 w-7 sm:h-8 sm:w-8'
+                } ${
+                  isWinner
+                    ? 'border-[#fff0b3] shadow-[0_0_12px_rgba(255,230,154,0.65)]'
+                    : isSpotlightActive
+                      ? 'border-white shadow-[0_0_12px_rgba(255,255,255,0.7)]'
+                      : isTied
+                        ? 'border-[#d8b4fe]/85'
+                        : isExcludedThisCycle
+                          ? 'border-white/20 opacity-50 grayscale'
+                          : player.isGuest
+                            ? 'border-[#7ef0d6]/65 shadow-[0_2px_8px_rgba(0,0,0,0.5)]'
+                            : 'border-[#e9c27a]/55 shadow-[0_2px_8px_rgba(0,0,0,0.5)]'
+                }`}
+              >
+                <img
+                  src={player.avatar}
+                  alt={player.name}
+                  className="h-full w-full object-cover object-center"
+                />
+              </span>
+            ) : player.isGuest ? (
               <span
                 className={`flex shrink-0 items-center justify-center rounded-full border bg-[#062426] transition ${
                   compact ? 'h-6 w-6 sm:h-7 sm:w-7' : 'h-7 w-7 sm:h-8 sm:w-8'
@@ -1152,100 +1110,6 @@ export default function Stage2GiveawayStage({
                 ? `V${stage2.cycleCount || 1}: ${excludedIdSet.size}/${allPlayers.length}`
                 : 'Trúng lại'}
             </button>
-
-            {/* Nút & Popover Khách mời đặc biệt (1–2 người) */}
-            <div ref={guestMenuRef} className="relative">
-              <button
-                type="button"
-                disabled={isRollingNumber || isSeeking || isSpotlightRunning || isTieState || isResolvedState}
-                onClick={openGuestPopover}
-                className={`cursor-pointer rounded-full border px-3 py-1.5 text-[11px] font-semibold transition disabled:opacity-40 ${
-                  extraPlayers.length > 0
-                    ? 'border-[#7ef0d6]/60 bg-[#0d4640]/65 text-[#b9ffec] hover:border-[#b9ffec]'
-                    : 'border-white/15 bg-black/20 text-[#d8e3df]/75 hover:border-[#7ef0d6]/45 hover:text-[#d8fff5]'
-                }`}
-                title="Thêm tối đa 2 khách mời đặc biệt chỉ tham gia Giveaway"
-              >
-                Khách ({extraPlayers.length}/{MAX_STAGE2_EXTRA_PLAYERS})
-              </button>
-
-              {showGuestMenu && (
-                <div className="absolute top-full left-0 z-50 mt-2 w-[min(300px,calc(100vw-2rem))] rounded-2xl border border-[#7ef0d6]/40 bg-[#041a1d]/96 p-3.5 shadow-[0_20px_50px_rgba(0,0,0,0.72)] backdrop-blur-xl sm:right-0 sm:left-auto">
-                  <div className="flex items-center justify-between gap-2 border-b border-[#7ef0d6]/18 pb-2">
-                    <span className="font-['Maitree',serif] text-sm font-bold text-[#e6fffa]">
-                      Khách mời GA ({draftGuests.length}/{MAX_STAGE2_EXTRA_PLAYERS})
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setShowGuestMenu(false)}
-                      aria-label="Đóng"
-                      className="cursor-pointer rounded-full px-1.5 text-sm text-white/55 hover:text-white"
-                    >
-                      ×
-                    </button>
-                  </div>
-
-                  <div className="mt-2.5 space-y-2">
-                    {draftGuests.length === 0 ? (
-                      <p className="rounded-xl border border-dashed border-[#7ef0d6]/25 bg-black/25 px-3 py-2 text-[11px] text-[#b8e6dc]/65">
-                        Chỉ dùng cho màn Giveaway, không ảnh hưởng 8 tuyển thủ chính.
-                      </p>
-                    ) : (
-                      draftGuests.map((guest, idx) => (
-                        <div key={guest.id} className="flex items-center gap-1.5">
-                          <span className="inline-flex shrink-0 items-center rounded-full border border-[#7ef0d6]/45 bg-[#0e423d]/70 px-1.5 py-0.5 text-[10px] font-bold text-[#9bfbe6]">
-                            KM{idx + 1}
-                          </span>
-                          <input
-                            type="text"
-                            value={guest.name}
-                            onChange={(e) => {
-                              const val = e.target.value;
-                              setDraftGuests((prev) =>
-                                prev.map((g) => (g.id === guest.id ? { ...g, name: val } : g))
-                              );
-                            }}
-                            placeholder={`Khách mời ${idx + 1}`}
-                            className="min-w-0 flex-1 rounded-lg border border-[#7ef0d6]/25 bg-[#021214] px-2.5 py-1.5 text-xs text-[#fffdf7] outline-none focus:border-[#7ef0d6]"
-                          />
-                          <button
-                            type="button"
-                            aria-label={`Xóa khách mời ${idx + 1}`}
-                            onClick={() =>
-                              setDraftGuests((prev) => prev.filter((g) => g.id !== guest.id))
-                            }
-                            className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/15 text-[#ffb2a4]/80 hover:border-[#ff6b57]/70 hover:bg-[#4a120d]/60 hover:text-white"
-                          >
-                            ×
-                          </button>
-                        </div>
-                      ))
-                    )}
-                  </div>
-
-                  <div className="mt-3 flex items-center justify-between gap-2">
-                    {draftGuests.length < MAX_STAGE2_EXTRA_PLAYERS ? (
-                      <button
-                        type="button"
-                        onClick={handleAddDraftGuest}
-                        className="cursor-pointer rounded-full border border-[#7ef0d6]/45 bg-[#0c3d39]/55 px-3 py-1.5 text-[11px] font-semibold text-[#c5fff1] transition hover:border-[#b9ffec]"
-                      >
-                        + Thêm khách mời
-                      </button>
-                    ) : (
-                      <span className="text-[10.5px] text-[#7ef0d6]/70">Tối đa 2 khách</span>
-                    )}
-                    <button
-                      type="button"
-                      onClick={handleApplyGuests}
-                      className="cursor-pointer rounded-full border border-[#ffe29b]/80 bg-gradient-to-b from-[#e9c27a] to-[#b57a29] px-3.5 py-1.5 text-[11px] font-bold text-[#1c1208] transition hover:brightness-110"
-                    >
-                      Áp dụng
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
 
             <button
               type="button"

@@ -185,7 +185,10 @@ export function getTotalRollsGranted(players = []) {
  * Ưu tiên stage1.activePlayerId nếu BTC đã chọn và người đó vẫn còn lượt.
  */
 export function getNextStage1Player(players = [], stage1 = {}) {
-  const sorted = getSortedPlayers(players);
+  const sorted =
+    Array.isArray(players) && players.some((p) => p?.isGuest)
+      ? getSortedPlayers(players)
+      : getStage1AllPlayers(players, stage1);
   const history = Array.isArray(stage1?.history) ? stage1.history : [];
   const activeId = stage1?.activePlayerId ? String(stage1.activePlayerId) : null;
 
@@ -205,7 +208,7 @@ export function getNextStage1Player(players = [], stage1 = {}) {
  * - Rút không hoàn lại, không bao giờ mất trắng.
  */
 export function resolveStage1Draw(gachaState, randomFn = Math.random, preferredPlayerId = null) {
-  const players = getSortedPlayers(gachaState?.players);
+  const players = getStage1AllPlayers(gachaState?.players, gachaState?.stage1);
   const prizes = Array.isArray(gachaState?.prizes)
     ? gachaState.prizes.map((p) => ({ ...p, rarity: normalizeRarity(p.rarity) }))
     : [];
@@ -299,6 +302,7 @@ export function resolveStage1Draw(gachaState, randomFn = Math.random, preferredP
     playerName: nextPlayer.name,
     teamName: nextPlayer.teamName || '',
     rank: Number(nextPlayer.rank) || history.length + 1,
+    isGuest: Boolean(nextPlayer.isGuest),
     prizeId: pickedPrize.id,
     prizeName: pickedPrize.name,
     rarity: pickedPrize.rarity,
@@ -334,6 +338,7 @@ export function resolveStage1Draw(gachaState, randomFn = Math.random, preferredP
         activePlayerId: nextActivePlayerId,
         rolledPlayerIds: nextRolledIds,
         history: nextHistory,
+        extraPlayers: normalizeStage1ExtraPlayers(stage1.extraPlayers),
       },
       stage2: {
         ...(gachaState?.stage2 || {}),
@@ -358,42 +363,53 @@ export function pickDefaultNextStage2Prize(prizes = []) {
   );
 }
 
-export const MAX_STAGE2_EXTRA_PLAYERS = 2;
+export const MAX_STAGE1_EXTRA_PLAYERS = 4;
 
 /**
- * Chuẩn hóa danh sách khách mời đặc biệt chỉ dành riêng cho Giveaway (tối đa 2 người).
+ * Chuẩn hóa danh sách người được thêm vào Rút thăm (GĐ1, tối đa 4 người).
  */
-export function normalizeStage2ExtraPlayers(extraPlayers = []) {
+export function normalizeStage1ExtraPlayers(extraPlayers = []) {
   if (!Array.isArray(extraPlayers)) return [];
   const seenIds = new Set();
-  return extraPlayers.slice(0, MAX_STAGE2_EXTRA_PLAYERS).map((item, idx) => {
-    let id = String(item?.id || `ga_guest_${idx + 1}`).trim() || `ga_guest_${idx + 1}`;
+  return extraPlayers.slice(0, MAX_STAGE1_EXTRA_PLAYERS).map((item, idx) => {
+    let id = String(item?.id || `s1_guest_${idx + 1}`).trim() || `s1_guest_${idx + 1}`;
     if (seenIds.has(id)) {
-      id = `ga_guest_${idx + 1}_${seenIds.size + 1}`;
+      id = `s1_guest_${idx + 1}_${seenIds.size + 1}`;
     }
     seenIds.add(id);
     const defaultName = `Khách mời ${idx + 1}`;
     const name = String(item?.name ?? defaultName).trim() || defaultName;
+    const rawRolls = Number(item?.totalRolls);
+    const totalRolls = Number.isFinite(rawRolls) ? Math.max(0, Math.floor(rawRolls)) : 1;
     return {
       id,
       name,
       isGuest: true,
-      teamName: 'Khách mời GA',
+      teamName: 'Khách mời Rút thăm',
+      avatar: typeof item?.avatar === 'string' && item.avatar.trim() ? item.avatar.trim() : null,
+      totalRolls,
     };
   });
 }
 
 /**
- * Danh sách toàn bộ người chơi tham gia Giveaway (8 tuyển thủ chính + 0–2 khách mời đặc biệt).
+ * Danh sách toàn bộ người chơi Rút thăm (GĐ1): 8 tuyển thủ bảng điểm trước + 0–4 khách mời sau.
  */
-export function getStage2AllPlayers(players = [], stage2 = {}) {
+export function getStage1AllPlayers(players = [], stage1 = {}) {
   const base = getSortedPlayers(players);
-  const guests = normalizeStage2ExtraPlayers(stage2?.extraPlayers).map((g, idx) => ({
+  const guests = normalizeStage1ExtraPlayers(stage1?.extraPlayers).map((g, idx) => ({
     ...g,
     rank: base.length + idx + 1,
     guestIndex: idx + 1,
   }));
   return [...base, ...guests];
+}
+
+/**
+ * Danh sách người chơi tham gia Giveaway (GĐ2): cố định 8 tuyển thủ chính trong bảng điểm.
+ */
+export function getStage2AllPlayers(players = []) {
+  return getSortedPlayers(players);
 }
 
 /**
@@ -782,9 +798,10 @@ export function syncPlayersFromStandings(
   const synced = [];
   let rank = 1;
   standings.forEach((team) => {
-    [team.player1, team.player2].forEach((rawName) => {
+    [team.player1, team.player2].forEach((rawName, slotIdx) => {
       const name = String(rawName || `Tuyển thủ ${rank}`).trim();
       const matched = existingByName.get(name.toLowerCase());
+      const teamAvatar = slotIdx === 0 ? team.player1Avatar : team.player2Avatar;
       synced.push({
         id: matched?.id || `p${rank}`,
         rank,
@@ -792,6 +809,7 @@ export function syncPlayersFromStandings(
         teamId: team.teamId,
         teamName: team.teamName,
         mascotId: team.mascotId || matched?.mascotId || null,
+        avatar: teamAvatar || matched?.avatar || null,
       });
       rank += 1;
     });
@@ -816,7 +834,8 @@ export function createResetGachaState(
   currentPlayers = DEFAULT_GACHA_PLAYERS,
   currentPrizes = DEFAULT_GACHA_PRIZES,
   currentRates = DEFAULT_RARITY_RATES,
-  restoreDefaults = false
+  restoreDefaults = false,
+  currentStage1ExtraPlayers = []
 ) {
   const players = restoreDefaults
     ? DEFAULT_GACHA_PLAYERS.map((p) => ({ ...p }))
@@ -859,6 +878,12 @@ export function createResetGachaState(
       activePlayerId: null,
       rolledPlayerIds: [],
       history: [],
+      extraPlayers: restoreDefaults
+        ? []
+        : normalizeStage1ExtraPlayers(currentStage1ExtraPlayers).map((g) => ({
+            ...g,
+            totalRolls: getPlayerTotalRolls(g),
+          })),
       liveDraw: null,
     },
     stage2: {
