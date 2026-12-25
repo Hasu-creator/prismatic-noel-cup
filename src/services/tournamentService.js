@@ -354,6 +354,104 @@ function normalizeGachaState(rawGacha, fallbackGacha) {
   };
 }
 
+function normalizeAvatarString(value) {
+  return typeof value === 'string' && value.trim() ? value.trim() : null;
+}
+
+/**
+ * Đối chiếu & đồng bộ 2 chiều avatar + thông tin đội giữa `teams` (/bang-diem) và `gachaState.players` (/vong-quay).
+ * - Nếu 1 bên có avatar mà bên kia null (vd sau khi reset mặc định), tự bù lại để 2 trang luôn khớp.
+ * - Nếu cả 2 bên đều null (đã xóa ở cả 2 bên), giữ nguyên null.
+ */
+function reconcileTeamAndGachaPlayers(teams, gachaPlayers) {
+  const nextTeams = (Array.isArray(teams) ? teams : []).map((t) => ({ ...t }));
+  const nextGachaPlayers = (Array.isArray(gachaPlayers) ? gachaPlayers : []).map((p) => ({ ...p }));
+  const claimedIndices = new Set();
+
+  nextTeams.forEach((team, teamIdx) => {
+    const slot1Id = `p${teamIdx * 2 + 1}`;
+    const slot2Id = `p${teamIdx * 2 + 2}`;
+    const p1Name = String(team.player1 || '').trim().toLowerCase();
+    const p2Name = String(team.player2 || '').trim().toLowerCase();
+
+    const memberIndices = [];
+    nextGachaPlayers.forEach((p, idx) => {
+      if (
+        !claimedIndices.has(idx) &&
+        p?.teamId != null &&
+        Number(p.teamId) === Number(team.id)
+      ) {
+        memberIndices.push(idx);
+      }
+    });
+    if (memberIndices.length < 2) {
+      nextGachaPlayers.forEach((p, idx) => {
+        if (
+          !claimedIndices.has(idx) &&
+          !memberIndices.includes(idx) &&
+          (p?.id === slot1Id || p?.id === slot2Id)
+        ) {
+          memberIndices.push(idx);
+        }
+      });
+    }
+
+    let idx1 = memberIndices.find(
+      (i) => p1Name !== '' && String(nextGachaPlayers[i]?.name || '').trim().toLowerCase() === p1Name
+    );
+    let idx2 = memberIndices.find(
+      (i) =>
+        i !== idx1 &&
+        p2Name !== '' &&
+        String(nextGachaPlayers[i]?.name || '').trim().toLowerCase() === p2Name
+    );
+    if (idx1 === undefined) {
+      idx1 = memberIndices.find((i) => i !== idx2 && nextGachaPlayers[i]?.id === slot1Id);
+    }
+    if (idx2 === undefined) {
+      idx2 = memberIndices.find((i) => i !== idx1 && nextGachaPlayers[i]?.id === slot2Id);
+    }
+    if (idx1 === undefined) {
+      idx1 = memberIndices.find((i) => i !== idx2);
+    }
+    if (idx2 === undefined) {
+      idx2 = memberIndices.find((i) => i !== idx1);
+    }
+
+    if (idx1 !== undefined) {
+      claimedIndices.add(idx1);
+      const gp1 = nextGachaPlayers[idx1];
+      const resolvedAvatar1 =
+        normalizeAvatarString(team.player1Avatar) || normalizeAvatarString(gp1.avatar) || null;
+      team.player1Avatar = resolvedAvatar1;
+      nextGachaPlayers[idx1] = {
+        ...gp1,
+        teamId: team.id,
+        teamName: team.teamName || gp1.teamName,
+        mascotId: team.mascotId || gp1.mascotId || null,
+        avatar: resolvedAvatar1,
+      };
+    }
+
+    if (idx2 !== undefined) {
+      claimedIndices.add(idx2);
+      const gp2 = nextGachaPlayers[idx2];
+      const resolvedAvatar2 =
+        normalizeAvatarString(team.player2Avatar) || normalizeAvatarString(gp2.avatar) || null;
+      team.player2Avatar = resolvedAvatar2;
+      nextGachaPlayers[idx2] = {
+        ...gp2,
+        teamId: team.id,
+        teamName: team.teamName || gp2.teamName,
+        mascotId: team.mascotId || gp2.mascotId || null,
+        avatar: resolvedAvatar2,
+      };
+    }
+  });
+
+  return { teams: nextTeams, gachaPlayers: nextGachaPlayers };
+}
+
 /**
  * Chuẩn hóa dữ liệu đọc từ Firebase RTDB (vì Firebase bỏ qua mảng rỗng []).
  */
@@ -388,9 +486,23 @@ export function normalizeTournamentData(raw) {
         }
       : null;
 
+  const baseTeams = (Array.isArray(raw.teams) && raw.teams.length > 0 ? raw.teams : fallback.teams).map(
+    (team, idx) => ({
+      ...team,
+      id: Number(team?.id ?? idx + 1),
+      avatar: normalizeAvatarString(team?.avatar),
+      player1Avatar: normalizeAvatarString(team?.player1Avatar),
+      player2Avatar: normalizeAvatarString(team?.player2Avatar),
+    })
+  );
+
+  const normalizedGacha = normalizeGachaState(raw.gachaState, fallback.gachaState);
+  const { teams: reconciledTeams, gachaPlayers: reconciledGachaPlayers } =
+    reconcileTeamAndGachaPlayers(baseTeams, normalizedGacha.players);
+
   return {
     phase: raw.phase === 'stage2' ? 'stage2' : 'warmup',
-    teams: Array.isArray(raw.teams) && raw.teams.length > 0 ? raw.teams : fallback.teams,
+    teams: reconciledTeams,
     warmupMatches: Array.isArray(raw.warmupMatches) ? raw.warmupMatches : [],
     stage2Matches: Array.isArray(raw.stage2Matches) ? raw.stage2Matches : [],
     players:
@@ -422,7 +534,10 @@ export function normalizeTournamentData(raw) {
         : [],
       history: Array.isArray(raw.wheelState?.history) ? raw.wheelState.history : [],
     },
-    gachaState: normalizeGachaState(raw.gachaState, fallback.gachaState),
+    gachaState: {
+      ...normalizedGacha,
+      players: reconciledGachaPlayers,
+    },
     lastScoreEvent,
     updatedAt: raw.updatedAt ?? null,
   };

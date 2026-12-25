@@ -52,12 +52,12 @@ export const RARITY_META = {
     label: 'Tier 2 · Khá',
     shortLabel: 'Lam Ngọc',
     badgeClass:
-      'border-[#7dd3fc]/65 bg-gradient-to-r from-[#0284c7]/35 to-[#38bdf8]/20 text-[#e0f2fe]',
-    borderClass: 'border-[#7dd3fc]/65',
-    textClass: 'text-[#bae6fd]',
-    glowColor: 'rgba(125, 211, 252, 0.76)',
-    chestGradient: 'from-[#f0f9ff] via-[#38bdf8] to-[#0c4a6e]',
-    confettiPalette: ['#ffffff', '#e0f2fe', '#7dd3fc', '#67e8f9', '#fbefd2'],
+      'border-[#38bdf8]/75 bg-gradient-to-r from-[#0369a1]/45 to-[#0ea5e9]/28 text-[#bae6fd]',
+    borderClass: 'border-[#38bdf8]/75',
+    textClass: 'text-[#7dd3fc]',
+    glowColor: 'rgba(38, 156, 255, 0.84)',
+    chestGradient: 'from-[#bae6fd] via-[#0ea5e9] to-[#0c4a6e]',
+    confettiPalette: ['#bae6fd', '#38bdf8', '#0ea5e9', '#3b82f6', '#60a5fa'],
   },
   tier1: {
     key: 'tier1',
@@ -828,6 +828,188 @@ export function syncPlayersFromStandings(
 }
 
 /**
+ * Khởi tạo danh sách 8 tuyển thủ cho Gacha/Giveaway trực tiếp từ danh sách 4 đội hiện tại
+ * (giữ nguyên tên đội, tên tuyển thủ, linh thú và ảnh đại diện).
+ */
+export function buildGachaPlayersFromTeams(teams = []) {
+  if (!Array.isArray(teams) || teams.length === 0) {
+    return DEFAULT_GACHA_PLAYERS.map((p) => ({ ...p }));
+  }
+
+  const normAvatar = (val) =>
+    typeof val === 'string' && val.trim() ? val.trim() : null;
+
+  return teams.flatMap((team, teamIndex) => {
+    const teamId = team?.id ?? teamIndex + 1;
+    const teamName = String(team?.teamName || `Đội ${teamIndex + 1}`).trim();
+    const mascotId = team?.mascotId || null;
+    return [
+      {
+        id: `p${teamIndex * 2 + 1}`,
+        rank: teamIndex * 2 + 1,
+        name: String(team?.player1 || `Tuyển thủ ${teamIndex * 2 + 1}`).trim(),
+        teamId,
+        teamName,
+        mascotId,
+        avatar: normAvatar(team?.player1Avatar),
+        totalRolls: 1,
+      },
+      {
+        id: `p${teamIndex * 2 + 2}`,
+        rank: teamIndex * 2 + 2,
+        name: String(team?.player2 || `Tuyển thủ ${teamIndex * 2 + 2}`).trim(),
+        teamId,
+        teamName,
+        mascotId,
+        avatar: normAvatar(team?.player2Avatar),
+        totalRolls: 1,
+      },
+    ];
+  });
+}
+
+/**
+ * Hoàn tác đúng 1 lượt Rút thăm (GĐ1) gần nhất:
+ * - Gỡ bản ghi cuối trong stage1.history
+ * - Cộng trả +1 remaining cho đúng món quà trong kho
+ * - Trả lượt quay lại cho đúng người vừa mở
+ */
+export function undoLastStage1Draw(gachaState) {
+  const stage1 = gachaState?.stage1 || {};
+  const history = Array.isArray(stage1.history) ? [...stage1.history] : [];
+  if (history.length === 0) {
+    return { ok: false, reason: 'Chưa có lượt rút thăm nào để hoàn tác.' };
+  }
+
+  const removed = history[history.length - 1];
+  const nextHistory = history.slice(0, -1);
+
+  const nextPrizes = (Array.isArray(gachaState?.prizes) ? gachaState.prizes : []).map((p) => {
+    if (p.id !== removed.prizeId) return { ...p };
+    const nextRemaining = (Number(p.remaining) || 0) + 1;
+    const nextTotal = Math.max(Number(p.total) || 0, nextRemaining);
+    return { ...p, remaining: nextRemaining, total: nextTotal };
+  });
+
+  const nextRolledIds = Array.from(new Set(nextHistory.map((h) => String(h.playerId))));
+  const allStage1Players = getStage1AllPlayers(gachaState?.players, stage1);
+  const removedPlayer = allStage1Players.find(
+    (p) => String(p.id) === String(removed.playerId)
+  );
+  const nextActivePlayerId =
+    removedPlayer && getPlayerRemainingRolls(removedPlayer, nextHistory) > 0
+      ? String(removedPlayer.id)
+      : getNextStage1Player(allStage1Players, {
+          ...stage1,
+          activePlayerId: null,
+          history: nextHistory,
+        })?.id || null;
+
+  let nextSelectedPrizeId = gachaState?.stage2?.selectedPrizeId || null;
+  if (!nextPrizes.some((p) => p.id === nextSelectedPrizeId && (Number(p.remaining) || 0) > 0)) {
+    nextSelectedPrizeId = pickDefaultNextStage2Prize(nextPrizes)?.id || null;
+  }
+
+  return {
+    ok: true,
+    undoneEntry: removed,
+    nextGachaState: {
+      ...gachaState,
+      prizes: nextPrizes,
+      stage1: {
+        ...stage1,
+        activePlayerId: nextActivePlayerId,
+        rolledPlayerIds: nextRolledIds,
+        history: nextHistory,
+        liveDraw: null,
+      },
+      stage2: {
+        ...(gachaState?.stage2 || {}),
+        selectedPrizeId: nextSelectedPrizeId,
+      },
+    },
+  };
+}
+
+/**
+ * Hoàn tác đúng 1 lượt Giveaway (GĐ2) gần nhất:
+ * - Gỡ bản ghi cuối trong stage2.history
+ * - Cộng trả +1 remaining cho đúng món quà trong kho
+ * - Hoàn lại quyền tham gia (bao gồm trường hợp vừa tự mở vòng chia đều mới)
+ * - Giữ nguyên số dự đoán của mọi người để BTC quay lại ngay nếu muốn
+ */
+export function undoLastStage2Win(gachaState) {
+  const stage2 = gachaState?.stage2 || {};
+  const history = Array.isArray(stage2.history) ? [...stage2.history] : [];
+  if (history.length === 0) {
+    return { ok: false, reason: 'Chưa có lượt Giveaway nào để hoàn tác.' };
+  }
+
+  const removed = history[history.length - 1];
+  const nextHistory = history.slice(0, -1);
+
+  const nextPrizes = (Array.isArray(gachaState?.prizes) ? gachaState.prizes : []).map((p) => {
+    if (p.id !== removed.prizeId) return { ...p };
+    const nextRemaining = (Number(p.remaining) || 0) + 1;
+    const nextTotal = Math.max(Number(p.total) || 0, nextRemaining);
+    return { ...p, remaining: nextRemaining, total: nextTotal };
+  });
+
+  const players = getStage2AllPlayers(gachaState?.players);
+  let nextExcludedIds = Array.isArray(stage2.excludedPlayerIds)
+    ? [...stage2.excludedPlayerIds]
+    : [];
+  let nextCycleCount = Number(stage2.cycleCount) || 1;
+
+  if (stage2.excludeStage2Winners) {
+    if (nextExcludedIds.some((id) => String(id) === String(removed.playerId))) {
+      nextExcludedIds = nextExcludedIds.filter(
+        (id) => String(id) !== String(removed.playerId)
+      );
+    } else if (nextExcludedIds.length === 0 && nextCycleCount > 1) {
+      nextCycleCount -= 1;
+      nextExcludedIds = players
+        .filter((p) => String(p.id) !== String(removed.playerId))
+        .map((p) => p.id);
+    }
+  }
+
+  let nextSelectedPrizeId = stage2.selectedPrizeId || null;
+  if (nextPrizes.some((p) => p.id === removed.prizeId && (Number(p.remaining) || 0) > 0)) {
+    nextSelectedPrizeId = removed.prizeId;
+  } else if (!nextPrizes.some((p) => p.id === nextSelectedPrizeId && (Number(p.remaining) || 0) > 0)) {
+    nextSelectedPrizeId = pickDefaultNextStage2Prize(nextPrizes)?.id || null;
+  }
+
+  const currentRoundId = Number(stage2.roundId) || 1;
+  const removedRoundId = Number(removed.roundId);
+  const nextRoundId =
+    Number.isFinite(removedRoundId) && removedRoundId >= 1 && currentRoundId > removedRoundId
+      ? removedRoundId
+      : currentRoundId;
+
+  return {
+    ok: true,
+    undoneEntry: removed,
+    nextGachaState: {
+      ...gachaState,
+      prizes: nextPrizes,
+      stage2: {
+        ...stage2,
+        selectedPrizeId: nextSelectedPrizeId,
+        inputUnlocked: false,
+        roundId: nextRoundId,
+        excludedPlayerIds: nextExcludedIds,
+        cycleCount: nextCycleCount,
+        liveRoll: null,
+        lastRoll: null,
+        history: nextHistory,
+      },
+    },
+  };
+}
+
+/**
  * Tạo trạng thái reset phiên quay mới (tùy chọn giữ danh sách quà/người chơi hiện tại hoặc khôi phục mặc định).
  */
 export function createResetGachaState(
@@ -835,10 +1017,13 @@ export function createResetGachaState(
   currentPrizes = DEFAULT_GACHA_PRIZES,
   currentRates = DEFAULT_RARITY_RATES,
   restoreDefaults = false,
-  currentStage1ExtraPlayers = []
+  currentStage1ExtraPlayers = [],
+  currentTeams = null
 ) {
   const players = restoreDefaults
-    ? DEFAULT_GACHA_PLAYERS.map((p) => ({ ...p }))
+    ? Array.isArray(currentTeams) && currentTeams.length > 0
+      ? buildGachaPlayersFromTeams(currentTeams)
+      : DEFAULT_GACHA_PLAYERS.map((p) => ({ ...p }))
     : getSortedPlayers(currentPlayers).map((p, idx) => ({
         ...p,
         rank: Number(p.rank) || idx + 1,

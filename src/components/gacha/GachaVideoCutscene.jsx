@@ -192,7 +192,7 @@ export default function GachaVideoCutscene({
               : meta.key === 'tier3'
                 ? 'radial-gradient(circle, #ffffff 18%, #f5d0fe 60%, #c084fc 100%)'
                 : meta.key === 'tier2'
-                  ? 'radial-gradient(circle, #ffffff 25%, #e0f2fe 70%, #7dd3fc 100%)'
+                  ? 'radial-gradient(circle, #ffffff 12%, #7dd3fc 52%, #0ea5e9 100%)'
                   : 'radial-gradient(circle, #ffffff 22%, #d1fae5 65%, #6ee7b7 100%)',
         }}
       />

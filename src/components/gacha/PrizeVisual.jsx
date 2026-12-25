@@ -65,7 +65,7 @@ export function RarityBadge({ rarity = 'tier1', className = '' }) {
       : meta.key === 'tier3'
         ? '#c79cf7'
         : meta.key === 'tier2'
-          ? '#7dd3fc'
+          ? '#38bdf8'
           : '#6ee7b7';
 
   return (

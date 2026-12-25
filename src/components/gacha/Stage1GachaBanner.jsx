@@ -60,18 +60,18 @@ export function GufengActionButton({
       disabled={disabled}
       onClick={onClick}
       {...rest}
-      className={`group relative inline-flex cursor-pointer items-center justify-center border-0 bg-transparent font-['Maitree',serif] font-bold uppercase transition duration-150 hover:brightness-110 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:brightness-100 ${sizeClass} ${textClass} ${className}`}
-      style={{
-        filter: isGold
-          ? 'drop-shadow(0 10px 24px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 18px rgba(233, 194, 122, 0.35))'
-          : 'drop-shadow(0 12px 28px rgba(0, 0, 0, 0.58)) drop-shadow(0 0 22px rgba(217, 69, 43, 0.28))',
-      }}
+      className={`group relative inline-flex cursor-pointer select-none items-center justify-center border-0 bg-transparent font-['Maitree',serif] font-bold uppercase transition-[filter,opacity,transform] duration-150 hover:brightness-110 active:translate-y-[1px] active:brightness-95 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:brightness-100 ${sizeClass} ${textClass} ${className}`}
     >
       <svg
         viewBox="0 0 280 58"
         preserveAspectRatio="none"
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 h-full w-full"
+        style={{
+          filter: isGold
+            ? 'drop-shadow(0 10px 24px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 18px rgba(233, 194, 122, 0.35))'
+            : 'drop-shadow(0 12px 28px rgba(0, 0, 0, 0.58)) drop-shadow(0 0 22px rgba(217, 69, 43, 0.28))',
+        }}
       >
         <defs>
           <linearGradient id={gradId} x1="0%" y1="0%" x2="0%" y2="100%">
@@ -303,7 +303,7 @@ export function Stage1PlayerDock({
       transitionTimerRef.current = setTimeout(() => {
         setIsTransitioning(false);
         transitionTimerRef.current = null;
-      }, 1150);
+      }, 1250);
     }
   }, [displayKey, layout, safePlayers.length]);
 
@@ -315,7 +315,7 @@ export function Stage1PlayerDock({
       : tier === 'tier3'
         ? '#c993ff'
         : tier === 'tier2'
-          ? '#7dd3fc'
+          ? '#38bdf8'
           : tier === 'tier1'
             ? '#6ee7b7'
             : '#e9c27a';
@@ -372,15 +372,6 @@ export function Stage1PlayerDock({
           @keyframes tyhbHaloBreath {
             0%, 100% { transform: scale(0.95); opacity: 0.72; }
             50% { transform: scale(1.07); opacity: 1; }
-          }
-          @keyframes tyhbRingSpinCCW {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(-135deg); }
-          }
-          @keyframes tyhbRingSpinCW {
-            0% { transform: rotate(0deg) scale(1); opacity: 0.42; }
-            42% { transform: rotate(98deg) scale(1.09); opacity: 0.96; }
-            100% { transform: rotate(180deg) scale(1); opacity: 0.42; }
           }
           @keyframes tyhbCometOrbit {
             0% { transform: rotate(-160deg); opacity: 0; }
@@ -455,8 +446,6 @@ export function Stage1PlayerDock({
             100% { transform: translateX(220%) skewX(-20deg); opacity: 0; }
           }
           .tyhb-halo-breath { will-change: transform, opacity; animation: tyhbHaloBreath 2.6s ease-in-out infinite; }
-          .tyhb-ring-spin-ccw { transform-box: fill-box; transform-origin: center; will-change: transform, opacity; animation: tyhbRingSpinCCW 1.1s cubic-bezier(0.22, 1, 0.36, 1) both; }
-          .tyhb-ring-spin-cw { transform-box: fill-box; transform-origin: center; will-change: transform, opacity; animation: tyhbRingSpinCW 1.05s cubic-bezier(0.22, 1, 0.36, 1) both; }
           .tyhb-comet-orbit-gold { transform-origin: 134px 156px; will-change: transform, opacity; animation: tyhbCometOrbit 0.92s cubic-bezier(0.2, 0.85, 0.25, 1) both; }
           .tyhb-comet-orbit-jade { transform-origin: 134px 156px; will-change: transform, opacity; animation: tyhbCometOrbit 0.98s cubic-bezier(0.2, 0.85, 0.25, 1) 0.08s both; }
           .tyhb-shockwave-gold { will-change: transform, opacity; animation: tyhbShockwaveGold 0.85s cubic-bezier(0.16, 1, 0.3, 1) both; }
@@ -532,10 +521,14 @@ export function Stage1PlayerDock({
             </linearGradient>
           </defs>
 
-          {/* Vòng ngoài nét đứt chuyển sắc ngọc–vàng–ngọc (xoay ngược khi chuyển lượt) */}
+          {/* Vòng ngoài nét đứt chuyển sắc ngọc–vàng–ngọc (xoay ngược 360° liên tục khi chuyển lượt, không giật góc) */}
           <g
-            key={isTransitioning ? `outer-${spinSeq}` : 'outer-idle'}
-            className={isTransitioning ? 'tyhb-ring-spin-ccw' : undefined}
+            style={{
+              transformOrigin: '134px 156px',
+              transform: `rotate(${-spinSeq * 360}deg)`,
+              transition: 'transform 1.15s cubic-bezier(0.22, 1, 0.36, 1)',
+              willChange: 'transform',
+            }}
           >
             <circle
               cx="134"
@@ -555,10 +548,14 @@ export function Stage1PlayerDock({
             <circle cx="134" cy="58" r="2.2" fill="#fff3c4" />
           </g>
 
-          {/* Vòng trong thiên văn + bát giác siêu mảnh + 8 chấm sao (xoay thuận khi chuyển lượt) */}
+          {/* Vòng trong thiên văn + bát giác siêu mảnh + 8 chấm sao (xoay thuận 180° đối xứng, không chớp opacity) */}
           <g
-            key={isTransitioning ? `inner-${spinSeq}` : 'inner-idle'}
-            className={isTransitioning ? 'tyhb-ring-spin-cw' : undefined}
+            style={{
+              transformOrigin: '134px 156px',
+              transform: `rotate(${spinSeq * 180}deg)`,
+              transition: 'transform 1.1s cubic-bezier(0.22, 1, 0.36, 1)',
+              willChange: 'transform',
+            }}
           >
             <circle
               cx="134"
@@ -650,13 +647,13 @@ export function Stage1PlayerDock({
 
         {/* Nút đỉnh 12 giờ: THỨ TỰ · X/Y ▾ (mở danh sách đủ 8 tuyển thủ) */}
         <button
-          key={isTransitioning ? `pill-${spinSeq}` : 'pill-idle'}
+          key={`pill-${spinSeq}`}
           type="button"
           onClick={() => setShowAllMenu((prev) => !prev)}
           aria-expanded={showAllMenu}
           title="Xem toàn bộ danh sách thứ tự mở"
           className={`absolute top-0 left-1/2 z-30 inline-flex -translate-x-1/2 cursor-pointer items-center gap-1 overflow-hidden rounded-full border border-[#e9c27a]/50 bg-[#04181b]/88 px-2.5 py-[2.5px] text-[9.5px] font-bold tracking-[0.12em] whitespace-nowrap text-[#ffe69a] uppercase shadow-[0_2px_10px_rgba(0,0,0,0.65)] transition hover:border-[#fff0bd] hover:bg-[#07262a]/92 2xl:px-3.5 2xl:py-1 2xl:text-[11px] ${
-            isTransitioning ? 'tyhb-turn-pill-pulse' : ''
+            spinSeq > 0 ? 'tyhb-turn-pill-pulse' : ''
           }`}
         >
           {isTransitioning && (
@@ -811,9 +808,9 @@ export function Stage1PlayerDock({
         {displayCurrPlayer && (
           <div className="pointer-events-none absolute top-[48%] left-1/2 z-20 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center">
             <div
-              key={isTransitioning ? `curr-${spinSeq}` : `curr-static-${displayCurrPlayer.id}`}
+              key={`curr-${spinSeq}`}
               className={`relative h-[76px] w-[76px] xl:h-[84px] xl:w-[84px] 2xl:h-[106px] 2xl:w-[106px] ${
-                isTransitioning ? 'tyhb-orb-to-center' : ''
+                spinSeq > 0 ? 'tyhb-orb-to-center' : ''
               }`}
             >
               <span
@@ -834,7 +831,7 @@ export function Stage1PlayerDock({
                   }}
                 />
               )}
-              <div className={isTransitioning ? 'tyhb-lotus-bloom contents' : 'contents'}>
+              <div className={spinSeq > 0 ? 'tyhb-lotus-bloom contents' : 'contents'}>
                 <GlowingLotusAura size="lg" />
               </div>
               <div className="relative z-10 h-full w-full overflow-hidden rounded-full border-[2.5px] border-[#fff0bd] bg-[#061816] shadow-[0_0_22px_rgba(255,214,112,0.85),0_6px_18px_rgba(0,0,0,0.82),inset_0_0_0_1.5px_rgba(128,74,14,0.85)]">
@@ -864,9 +861,9 @@ export function Stage1PlayerDock({
               </div>
             </div>
             <div
-              key={isTransitioning ? `curr-txt-${spinSeq}` : `curr-txt-static-${displayCurrPlayer.id}`}
+              key={`curr-txt-${spinSeq}`}
               className={`relative z-20 mt-2 text-center 2xl:mt-2.5 ${
-                isTransitioning ? 'tyhb-text-materialize' : ''
+                spinSeq > 0 ? 'tyhb-text-materialize' : ''
               }`}
             >
               <div className="tyhb-dial-stroke text-[9px] font-bold tracking-[0.16em] text-[#ffe69a] uppercase leading-none 2xl:text-[10.5px]">
@@ -884,9 +881,9 @@ export function Stage1PlayerDock({
           {displayPrevPlayer && displayLastHistory ? (
             <>
               <div
-                key={isTransitioning ? `prev-${spinSeq}` : `prev-static-${displayPrevPlayer.id}`}
+                key={`prev-${spinSeq}`}
                 className={`relative h-[42px] w-[42px] shrink-0 xl:h-[46px] xl:w-[46px] 2xl:h-[58px] 2xl:w-[58px] ${
-                  isTransitioning ? 'tyhb-center-to-prev' : ''
+                  spinSeq > 0 ? 'tyhb-center-to-prev' : ''
                 }`}
               >
                 <div
@@ -919,7 +916,7 @@ export function Stage1PlayerDock({
                 </div>
                 <div
                   className={`absolute -right-1 -bottom-0.5 flex h-[19px] w-[19px] items-center justify-center overflow-hidden rounded-full border bg-[#041b18] p-[1.5px] xl:h-[21px] xl:w-[21px] 2xl:h-[26px] 2xl:w-[26px] ${
-                    isTransitioning ? 'tyhb-prize-badge-pop' : ''
+                    spinSeq > 0 ? 'tyhb-prize-badge-pop' : ''
                   }`}
                   style={{
                     borderColor: prevWonColor,
@@ -937,9 +934,9 @@ export function Stage1PlayerDock({
                 </div>
               </div>
               <div
-                key={isTransitioning ? `prev-pill-${spinSeq}` : `prev-pill-static-${displayPrevPlayer.id}`}
+                key={`prev-pill-${spinSeq}`}
                 className={`-mt-4 rounded-full border border-[#a7f3d0]/28 bg-[#041619]/84 px-2.5 py-1 2xl:-mt-5 2xl:px-3 2xl:py-1.5 ${
-                  isTransitioning ? 'tyhb-prev-pill-in' : ''
+                  spinSeq > 0 ? 'tyhb-prev-pill-in' : ''
                 }`}
               >
                 <div className="text-[8px] font-bold tracking-[0.12em] text-[#a7f3d0] uppercase leading-none 2xl:text-[9.5px]">
@@ -971,14 +968,14 @@ export function Stage1PlayerDock({
         <div className="absolute right-[5%] bottom-[10%] z-20 flex flex-row-reverse items-center gap-2 2xl:gap-2.5">
           {displayUpNextPlayer ? (
             <button
-              key={isTransitioning ? `next-${spinSeq}` : `next-static-${displayUpNextPlayer.id}`}
+              key={`next-${spinSeq}`}
               type="button"
               disabled={!canPickUpNext}
               onClick={() => canPickUpNext && onSelectPlayer?.(displayUpNextPlayer.id)}
               title={canPickUpNext ? `Chuyển lượt sang ${displayUpNextPlayer.name}` : `Sắp mở: ${displayUpNextPlayer.name}`}
               className={`group flex flex-row-reverse items-center gap-2 text-right 2xl:gap-2.5 ${
                 canPickUpNext ? 'cursor-pointer hover:brightness-110' : 'cursor-default'
-              } ${isTransitioning ? 'tyhb-next-summon' : ''}`}
+              } ${spinSeq > 0 ? 'tyhb-next-summon' : ''}`}
             >
               <div className="relative h-[44px] w-[44px] shrink-0 xl:h-[48px] xl:w-[48px] 2xl:h-[60px] 2xl:w-[60px]">
                 {isTransitioning && (
@@ -1027,9 +1024,9 @@ export function Stage1PlayerDock({
             </button>
           ) : (
             <div
-              key={isTransitioning ? `next-end-${spinSeq}` : 'next-end-static'}
+              key={`next-end-${spinSeq}`}
               className={`pointer-events-none flex flex-row-reverse items-center gap-2 2xl:gap-2.5 ${
-                isTransitioning ? 'tyhb-next-summon' : ''
+                spinSeq > 0 ? 'tyhb-next-summon' : ''
               }`}
             >
               <div className="flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-full border border-dashed border-[#7ef0d6]/45 bg-[#04181b]/74 text-sm text-[#7ef0d6]/85 shadow-[0_0_12px_rgba(110,231,183,0.22)] xl:h-[48px] xl:w-[48px] 2xl:h-[60px] 2xl:w-[60px]">
@@ -1278,6 +1275,8 @@ export default function Stage1GachaBanner({
   isDrawing,
   drawingRarity,
   revealResult,
+  audioCtxRef = null,
+  soundEnabled = true,
   onDraw,
   onChestRevealReady,
   onOpenAdminUnlock,
@@ -1304,7 +1303,7 @@ export default function Stage1GachaBanner({
   const glowTint = useMemo(() => {
     if (activeRarityMeta.key === 'tier4') return 'rgba(255, 212, 112, 0.44)';
     if (activeRarityMeta.key === 'tier3') return 'rgba(192, 132, 252, 0.42)';
-    if (activeRarityMeta.key === 'tier2') return 'rgba(125, 211, 252, 0.36)';
+    if (activeRarityMeta.key === 'tier2') return 'rgba(38, 156, 255, 0.44)';
     return 'rgba(110, 231, 183, 0.34)';
   }, [activeRarityMeta.key]);
 
@@ -1336,10 +1335,7 @@ export default function Stage1GachaBanner({
 
       {isStageDoneView ? (
         <div className="relative z-10 flex flex-col items-center rounded-3xl border border-[#e9c27a]/35 bg-[#041b18]/72 px-7 py-8 backdrop-blur-md shadow-[0_24px_60px_rgba(0,0,0,0.5)] sm:px-12 sm:py-10">
-          <p className="text-[11px] font-bold tracking-[0.28em] text-[#e9c27a] uppercase tabular-nums">
-            {totalRollsUsed} / {totalRollsGranted}
-          </p>
-          <h2 className="mt-2 font-['Chonburi','Maitree',serif] text-2xl leading-[1.2] font-normal tracking-wide text-[#f7e3b2] [text-shadow:0_2px_12px_rgba(0,0,0,0.82)] sm:text-4xl xl:text-5xl">
+          <h2 className="font-['Chonburi','Maitree',serif] text-2xl leading-[1.2] font-normal tracking-wide text-[#f7e3b2] [text-shadow:0_2px_12px_rgba(0,0,0,0.82)] sm:text-4xl xl:text-5xl">
             Đã dùng hết lượt quay
           </h2>
           {totalRemaining > 0 && (
@@ -1399,6 +1395,8 @@ export default function Stage1GachaBanner({
           rarity={drawingRarity}
           canInteract={canClickChest}
           isDrawing={isDrawing}
+          audioCtxRef={audioCtxRef}
+          soundEnabled={soundEnabled}
           onTriggerDraw={onDraw}
           onRevealReady={onChestRevealReady}
           headerSlot={
@@ -1421,7 +1419,7 @@ export default function Stage1GachaBanner({
                 variant="crimson"
                 disabled={isDrawing || stage1Done}
                 {...holdProps}
-                className={isHolding ? 'scale-[0.97] brightness-110' : ''}
+                className={isHolding ? 'translate-y-[1px] brightness-110' : ''}
               >
                 {uiPhase === 'charging'
                   ? 'Thả Tay Phá Ấn'

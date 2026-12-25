@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { normalizeRarity } from '../../utils/gachaGiveaway';
+import { createChestAudioController } from '../../utils/gachaAudio';
 
 const TIER_ORDER = ['tier1', 'tier2', 'tier3', 'tier4'];
 
 const TIER_PALETTES = {
   tier1: { main: '#6ee7b7', deep: '#34d399', light: '#d1fae5', rgb: '110, 231, 183' },
-  tier2: { main: '#7dd3fc', deep: '#38bdf8', light: '#e0f2fe', rgb: '125, 211, 252' },
+  tier2: { main: '#38bdf8', deep: '#0284c7', light: '#7dd3fc', rgb: '38, 156, 255' },
   tier3: { main: '#c084fc', deep: '#a855f7', light: '#f5d0fe', rgb: '192, 132, 252' },
   tier4: { main: '#ffe29b', deep: '#ffd24d', light: '#fff6cc', rgb: '255, 226, 155' },
 };
@@ -46,6 +47,8 @@ export default function Stage1KoiChest({
   rarity = 'tier1',
   canInteract = false,
   isDrawing = false,
+  audioCtxRef = null,
+  soundEnabled = true,
   onTriggerDraw,
   onRevealReady,
   headerSlot = null,
@@ -79,6 +82,8 @@ export default function Stage1KoiChest({
     targetTierIdx,
     canInteract,
     isDrawing,
+    audioCtxRef,
+    soundEnabled,
     onTriggerDraw,
     onRevealReady,
   });
@@ -87,15 +92,24 @@ export default function Stage1KoiChest({
     targetTierIdx,
     canInteract,
     isDrawing,
+    audioCtxRef,
+    soundEnabled,
     onTriggerDraw,
     onRevealReady,
   };
+
+  // Fallback AudioContext ref if parent does not supply one
+  const localAudioCtxRef = useRef(null);
+  const audioCtrlRef = useRef(null);
 
   // Simulation state in ref (zero per-frame React state updates)
   const simRef = useRef({
     phase: 'idle', // 'idle' | 'charging' | 'burst' | 'shaking' | 'opened'
     charge: 0,
     phaseTime: 0,
+    phaseStartClock: 0,
+    stepStartClock: 0,
+    segPauseStartClock: 0,
     elapsed: 0,
     spawnAccum: 0,
     surgePhase: 0,
@@ -140,6 +154,10 @@ export default function Stage1KoiChest({
   }, [palette.rgb]);
 
   useEffect(() => {
+    audioCtrlRef.current?.setEnabled(soundEnabled);
+  }, [soundEnabled]);
+
+  useEffect(() => {
     const stageEl = stageRef.current;
     const chestEl = chestWrapRef.current;
     const backCanvas = backCanvasRef.current;
@@ -155,10 +173,101 @@ export default function Stage1KoiChest({
     let backHasContent = true;
     let frontHasContent = true;
 
+    // Resolve shared AudioContext ref & create visual-driven ChestAudioController
+    const resolvedAudioRef = propsRef.current.audioCtxRef || localAudioCtxRef;
+    const audioCtrl = createChestAudioController(resolvedAudioRef);
+    audioCtrl.setEnabled(propsRef.current.soundEnabled);
+    audioCtrlRef.current = audioCtrl;
+
+    // Adaptive low-end device detection (hardware hints + runtime idle FPS EMA)
+    const hwCores = typeof navigator !== 'undefined' ? navigator.hardwareConcurrency : 8;
+    const devMem = typeof navigator !== 'undefined' ? navigator.deviceMemory : 8;
+    let lowPerfMode = Boolean((hwCores && hwCores <= 4) || (devMem && devMem <= 4));
+    let idleFrameCount = 0;
+    let emaFrameMs = 16.6;
+
+    const getPerfBudgets = () =>
+      lowPerfMode
+        ? {
+            maxPetals: 44,
+            minBlastPetals: 24,
+            maxFlames: 10,
+            maxSparks: 85,
+            reflSliceStep: 8,
+          }
+        : {
+            maxPetals: MAX_PETALS,
+            minBlastPetals: MIN_BLAST_PETALS,
+            maxFlames: FLAME_COUNT,
+            maxSparks: 180,
+            reflSliceStep: 4,
+          };
+
+    // Monotonic Master Clock anchored to AudioContext.currentTime when actively advancing,
+    // with automatic fallback to performance.now() if audio hardware stalls (e.g. no output device).
+    let clockUseAudio = false;
+    let clockBias = 0;
+    let lastMasterClock = performance.now() / 1000;
+    let lastObservedAudioTime = -1;
+    let lastAudioAdvancePerf = performance.now();
+    let hiddenAtClock = null;
+
+    const getMasterClock = () => {
+      const perfNowMs = performance.now();
+      const perfSec = perfNowMs / 1000;
+      const ctx = resolvedAudioRef.current;
+      let audioActive = false;
+      if (ctx && ctx.state === 'running' && ctx.currentTime > 0) {
+        if (ctx.currentTime !== lastObservedAudioTime) {
+          lastObservedAudioTime = ctx.currentTime;
+          lastAudioAdvancePerf = perfNowMs;
+        }
+        // Only trust audio hardware clock if it has advanced within the last 120ms
+        audioActive = perfNowMs - lastAudioAdvancePerf < 120;
+      }
+      const raw = audioActive ? ctx.currentTime : perfSec;
+      if (audioActive !== clockUseAudio) {
+        clockBias = lastMasterClock - raw;
+        clockUseAudio = audioActive;
+      }
+      const next = raw + clockBias;
+      if (next >= lastMasterClock) {
+        lastMasterClock = next;
+      }
+      return lastMasterClock;
+    };
+
+    // Zero-reflow GPU flash via Web Animations API (avoids layout thrashing inside rAF)
+    let activeFlashAnim = null;
+    const triggerFlash = (background, startOpacity, durationMs, fallbackClass) => {
+      const el = flashRef.current;
+      if (!el) return;
+      el.style.background = background;
+      if (typeof el.animate === 'function') {
+        if (activeFlashAnim) {
+          try {
+            activeFlashAnim.cancel();
+          } catch {
+            // Ignore cancel failure
+          }
+        }
+        el.classList.remove('gacha-flash-fade', 'tyhb-blast-flash-fade', 'tyhb-upgrade-flash-fade');
+        activeFlashAnim = el.animate(
+          [{ opacity: startOpacity }, { opacity: 0 }],
+          { duration: durationMs, easing: 'ease-out', fill: 'forwards' }
+        );
+      } else {
+        el.classList.remove('gacha-flash-fade', 'tyhb-blast-flash-fade', 'tyhb-upgrade-flash-fade');
+        void el.offsetWidth;
+        el.classList.add(fallbackClass);
+      }
+    };
+
     const setPhase = (nextPhase) => {
       if (sim.phase === nextPhase) return;
       sim.phase = nextPhase;
       sim.phaseTime = 0;
+      sim.phaseStartClock = getMasterClock();
       if (chestWrapRef.current) {
         chestWrapRef.current.dataset.state = nextPhase;
       }
@@ -169,7 +278,11 @@ export default function Stage1KoiChest({
       const cRect = chestEl.getBoundingClientRect();
       const stageW = Math.max(1, window.innerWidth);
       const stageH = Math.max(1, window.innerHeight);
-      const dpr = stageW >= 900 ? 1 : Math.min(window.devicePixelRatio || 1, 1.25);
+      const dpr = lowPerfMode
+        ? Math.min(window.devicePixelRatio || 1, 1)
+        : stageW >= 900
+          ? 1
+          : Math.min(window.devicePixelRatio || 1, 1.25);
 
       const targetW = Math.round(stageW * dpr);
       const targetH = Math.round(stageH * dpr);
@@ -264,8 +377,10 @@ export default function Stage1KoiChest({
     };
 
     const emitSparks = (x, y, count, color, speedMin = 40, speedMax = 210, lifeMax = 0.85, front = true, upBias = 0) => {
-      if (sim.sparks.length > 180) return;
-      for (let i = 0; i < count; i += 1) {
+      const maxSparks = getPerfBudgets().maxSparks;
+      if (sim.sparks.length > maxSparks) return;
+      const actualCount = lowPerfMode ? Math.max(4, Math.round(count * 0.55)) : count;
+      for (let i = 0; i < actualCount; i += 1) {
         const ang = Math.random() * Math.PI * 2;
         const spd = speedMin + Math.random() * (speedMax - speedMin);
         sim.sparks.push({
@@ -305,11 +420,21 @@ export default function Stage1KoiChest({
         lockCrossVRef.current.style.transform = 'translate(-50%, -50%) scaleY(0)';
       }
       if (flashRef.current) {
+        if (activeFlashAnim) {
+          try {
+            activeFlashAnim.cancel();
+          } catch {
+            // Ignore cancel failure
+          }
+          activeFlashAnim = null;
+        }
+        flashRef.current.style.opacity = '0';
         flashRef.current.classList.remove('gacha-flash-fade', 'tyhb-blast-flash-fade', 'tyhb-upgrade-flash-fade');
       }
     };
 
     const resetToIdle = () => {
+      audioCtrl.stopAll(0.05);
       sim.charge = 0;
       sim.spawnAccum = 0;
       sim.surgePhase = 0;
@@ -330,9 +455,10 @@ export default function Stage1KoiChest({
       resetChestVisuals();
     };
 
-    const startReleaseBlast = () => {
+    const startReleaseBlast = (fromUserGesture = false) => {
       updateMetrics();
       const power = (0.72 + sim.charge * 0.65) * BLAST_POWER;
+      const budgets = getPerfBudgets();
       sim.stepIdx = 0;
       sim.stepTime = 0;
       sim.inSegPause = false;
@@ -343,8 +469,10 @@ export default function Stage1KoiChest({
       sim.holdingSource = null;
       if (chestBobRef.current) chestBobRef.current.style.transform = '';
 
+      audioCtrl.playBurst(0.6 + sim.charge * 0.55, fromUserGesture);
+
       // Guarantee a rich blast even on a very quick tap-release
-      while (sim.petals.length < MIN_BLAST_PETALS) {
+      while (sim.petals.length < budgets.minBlastPetals) {
         const p = spawnSwirlPetal();
         const ang = Math.random() * Math.PI * 2;
         const dist = 24 + Math.random() * m.cw * 0.52;
@@ -379,13 +507,12 @@ export default function Stage1KoiChest({
       addRing(m.cx, m.cy, 14, m.cw * 2.1, 0.38, '#ffe394', 0.95, true, 4.0);
       emitSparks(m.cx, m.cy, 34, '#fff4cf', 140, 420 * power, 0.72, true, 40);
 
-      if (flashRef.current) {
-        flashRef.current.style.background =
-          'radial-gradient(circle, rgba(255,255,255,0.85) 0%, rgba(255,232,162,0.45) 45%, transparent 78%)';
-        flashRef.current.classList.remove('gacha-flash-fade', 'tyhb-blast-flash-fade', 'tyhb-upgrade-flash-fade');
-        void flashRef.current.offsetWidth;
-        flashRef.current.classList.add('tyhb-blast-flash-fade');
-      }
+      triggerFlash(
+        'radial-gradient(circle, rgba(255,255,255,0.85) 0%, rgba(255,232,162,0.45) 45%, transparent 78%)',
+        0.6,
+        340,
+        'tyhb-blast-flash-fade'
+      );
 
       setPhase('burst');
     };
@@ -395,10 +522,13 @@ export default function Stage1KoiChest({
       sim.spawnAccum = 0;
       sim.surgePhase = 0;
       setDisplayTierKey(null);
-      for (let i = 0; i < 8; i += 1) sim.petals.push(spawnSwirlPetal(0, true));
-      for (let i = 0; i < 5; i += 1) sim.flames.push(spawnChiFlame());
+      const initialPetals = lowPerfMode ? 5 : 8;
+      const initialFlames = lowPerfMode ? 3 : 5;
+      for (let i = 0; i < initialPetals; i += 1) sim.petals.push(spawnSwirlPetal(0, true));
+      for (let i = 0; i < initialFlames; i += 1) sim.flames.push(spawnChiFlame());
       setIsHolding(true);
       setPhase('charging');
+      audioCtrl.startCharging();
       if (chestBobRef.current) chestBobRef.current.style.transform = '';
     };
     enterChargingRef.current = enterCharging;
@@ -411,7 +541,7 @@ export default function Stage1KoiChest({
       if (typeof propsRef.current.onTriggerDraw === 'function') {
         propsRef.current.onTriggerDraw();
       }
-      startReleaseBlast();
+      startReleaseBlast(true);
     };
     releaseRef.current = releaseToOpen;
 
@@ -421,6 +551,7 @@ export default function Stage1KoiChest({
       setDisplayTierKey(finalKey);
       setPhase('opened');
       sim.revealNotified = false;
+      audioCtrl.playLidOpen(finalKey);
       if (chestBobRef.current) chestBobRef.current.style.transform = '';
       if (seamSvgRef.current) seamSvgRef.current.style.opacity = '0';
       if (lockFlareNeutralRef.current) lockFlareNeutralRef.current.style.opacity = '0';
@@ -430,13 +561,12 @@ export default function Stage1KoiChest({
       if (auraNeutralRef.current) auraNeutralRef.current.style.opacity = '0';
       if (auraTierRef.current) auraTierRef.current.style.opacity = '0.96';
 
-      if (flashRef.current) {
-        flashRef.current.style.background = `radial-gradient(circle, #ffffff 10%, ${t.light} 42%, rgba(${t.rgb}, 0.42) 72%, transparent 100%)`;
-        flashRef.current.classList.remove('gacha-flash-fade', 'tyhb-blast-flash-fade', 'tyhb-upgrade-flash-fade');
-        // Force reflow once on discrete burst transition
-        void flashRef.current.offsetWidth;
-        flashRef.current.classList.add('gacha-flash-fade');
-      }
+      triggerFlash(
+        `radial-gradient(circle, #ffffff 10%, ${t.light} 42%, rgba(${t.rgb}, 0.42) 72%, transparent 100%)`,
+        1.0,
+        550,
+        'gacha-flash-fade'
+      );
 
       const maxR = Math.max(m.stageW, m.stageH) * 0.55;
       addRing(m.cx, m.cy - m.ch * 0.05, 20, maxR, 0.72, t.light, 0.56, true, 5.5);
@@ -856,6 +986,35 @@ export default function Stage1KoiChest({
       { rx: 0.62, phaseOff: 0.68, segs: [[0.2, 0.48], [0.62, 0.88], [1.16, 1.48], [1.7, 1.92]] },
     ];
 
+    // Pre-baked dark-teal Ambient Occlusion sprite (eliminates 3 radial gradients per frame)
+    const aoBuf = document.createElement('canvas');
+    aoBuf.width = 256;
+    aoBuf.height = 64;
+    const aoCtx = aoBuf.getContext('2d');
+    if (aoCtx) {
+      [
+        { rx: 98, ry: 13.5, yOff: 28, a: 0.58 },
+        { rx: 74, ry: 7.2, yOff: 27, a: 0.7 },
+        { rx: 122, ry: 18.5, yOff: 32, a: 0.26 },
+      ].forEach((l) => {
+        aoCtx.save();
+        aoCtx.translate(128, l.yOff);
+        aoCtx.scale(1, l.ry / l.rx);
+        const g = aoCtx.createRadialGradient(0, 0, l.rx * 0.14, 0, 0, l.rx);
+        g.addColorStop(0, `rgba(3, 20, 26, ${l.a})`);
+        g.addColorStop(0.55, `rgba(5, 32, 38, ${l.a * 0.5})`);
+        g.addColorStop(1, 'rgba(5, 32, 38, 0)');
+        aoCtx.fillStyle = g;
+        aoCtx.beginPath();
+        aoCtx.arc(0, 0, l.rx, 0, Math.PI * 2);
+        aoCtx.fill();
+        aoCtx.restore();
+      });
+    }
+
+    let lastReflRenderSec = -1;
+    let lastReflOpenState = null;
+
     const drawWaterBack = (tSec, bobY, wantOpen, tierRgb, isActivePhase) => {
       backHasContent = true;
       const waterCx = m.chestLeft + m.chestW * 0.5;
@@ -863,40 +1022,31 @@ export default function Stage1KoiChest({
       const reflAnchorY = waterlineY - bobY * 0.82;
       const wBase = m.chestW;
 
-      // Soft dark-teal Ambient Occlusion pocket along the chest footprint
-      const aoLayers = [
-        { rx: wBase * 0.38, ry: wBase * 0.052, yOff: 2, a: 0.58 },
-        { rx: wBase * 0.29, ry: wBase * 0.028, yOff: 1, a: 0.7 },
-        { rx: wBase * 0.48, ry: wBase * 0.072, yOff: 6, a: 0.26 },
-      ];
-      aoLayers.forEach((l) => {
-        backCtx.save();
-        backCtx.translate(waterCx, waterlineY + l.yOff);
-        backCtx.scale(1, l.ry / l.rx);
-        const g = backCtx.createRadialGradient(0, 0, l.rx * 0.14, 0, 0, l.rx);
-        g.addColorStop(0, `rgba(3, 20, 26, ${l.a})`);
-        g.addColorStop(0.55, `rgba(5, 32, 38, ${l.a * 0.5})`);
-        g.addColorStop(1, 'rgba(5, 32, 38, 0)');
-        backCtx.fillStyle = g;
-        backCtx.beginPath();
-        backCtx.arc(0, 0, l.rx, 0, Math.PI * 2);
-        backCtx.fill();
-        backCtx.restore();
-      });
+      // Blit pre-baked dark-teal Ambient Occlusion pocket along the chest footprint
+      const aoW = wBase * 1.02;
+      const aoH = wBase * 0.255;
+      backCtx.drawImage(aoBuf, waterCx - aoW * 0.5, waterlineY - aoH * 0.42, aoW, aoH);
 
       // Softened inverted reflection clipped strictly below waterlineY
       if (ensureInvBuffer(wantOpen)) {
         const reflH = wBase * 0.38;
         const reflDrawW = wBase * (288 / 256);
 
-        rCtx.clearRect(0, 0, 288, 128);
-        for (let y = 0; y < 128; y += 2) {
-          const p = y / 128;
-          const disp =
-            Math.sin(tSec * 1.25 - p * 11.5) * 2.0 * (0.12 + p * 0.88) +
-            Math.cos(tSec * 0.85 - p * 6.5) * 0.85 * p;
-          const spread = p * 5.2;
-          rCtx.drawImage(invBuf, 0, y, 256, 2, 16 - spread + disp, y, 256 + spread * 2, 2);
+        // Throttle wave-slice redraw to ~30fps (slow water waves look identical at 75% less CPU)
+        const reflInterval = lowPerfMode ? 0.055 : 0.032;
+        if (lastReflOpenState !== wantOpen || tSec - lastReflRenderSec >= reflInterval || lastReflRenderSec < 0) {
+          lastReflRenderSec = tSec;
+          lastReflOpenState = wantOpen;
+          const sliceStep = getPerfBudgets().reflSliceStep;
+          rCtx.clearRect(0, 0, 288, 128);
+          for (let y = 0; y < 128; y += sliceStep) {
+            const p = y / 128;
+            const disp =
+              Math.sin(tSec * 1.25 - p * 11.5) * 2.0 * (0.12 + p * 0.88) +
+              Math.cos(tSec * 0.85 - p * 6.5) * 0.85 * p;
+            const spread = p * 5.2;
+            rCtx.drawImage(invBuf, 0, y, 256, sliceStep, 16 - spread + disp, y, 256 + spread * 2, sliceStep);
+          }
         }
 
         backCtx.save();
@@ -909,9 +1059,10 @@ export default function Stage1KoiChest({
         backCtx.drawImage(reflBuf, 0, 0, 288, 128, waterCx - reflDrawW * 0.5, reflAnchorY, reflDrawW, reflH);
         backCtx.restore();
 
-        // 6 feathered horizontal lake-water wash bands slicing across the reflection
-        for (let i = 0; i < 6; i += 1) {
-          const frac = (i + 0.5) / 6;
+        // Feathered horizontal lake-water wash bands slicing across the reflection
+        const washCount = lowPerfMode ? 3 : 6;
+        for (let i = 0; i < washCount; i += 1) {
+          const frac = (i + 0.5) / washCount;
           const by = waterlineY + 4 + frac * reflH * 0.85 + Math.sin(tSec * 0.55 + i * 1.8) * 1.5;
           const bw = wBase * (0.48 + (i % 3) * 0.14);
           const bx = waterCx + Math.sin(tSec * 0.45 + i * 2.3) * 10;
@@ -932,11 +1083,12 @@ export default function Stage1KoiChest({
         backCtx.restore();
       }
 
-      // 4 subtle warm moonlit bounce ellipses below center chest
+      // Subtle warm moonlit bounce ellipses below center chest
       backCtx.save();
       backCtx.globalCompositeOperation = 'screen';
-      for (let i = 0; i < 4; i += 1) {
-        const wy = waterlineY + 12 + i * 13;
+      const moonCount = lowPerfMode ? 2 : 4;
+      for (let i = 0; i < moonCount; i += 1) {
+        const wy = waterlineY + 12 + i * (lowPerfMode ? 22 : 13);
         const ww = wBase * (0.24 + i * 0.08) + Math.sin(tSec * 0.65 + i * 1.5) * 4;
         const wx = waterCx + Math.sin(tSec * 0.5 + i * 1.9) * 4;
         const a = 0.055 - i * 0.011;
@@ -956,11 +1108,12 @@ export default function Stage1KoiChest({
       }
       backCtx.restore();
 
-      // 3 rings of broken tapered painterly ripple arcs
+      // Rings of broken tapered painterly ripple arcs
       const rippleSpeed = isActivePhase ? 0.22 : 0.14;
       const hiRgb = isActivePhase ? tierRgb : '178, 232, 224';
+      const ringDefs = lowPerfMode ? WATER_RING_DEFS.slice(0, 2) : WATER_RING_DEFS;
       backCtx.save();
-      WATER_RING_DEFS.forEach((def, idx) => {
+      ringDefs.forEach((def, idx) => {
         const phase = (tSec * rippleSpeed + def.phaseOff) % 1;
         const rx = wBase * (def.rx + phase * 0.36);
         const ry = rx * 0.165;
@@ -970,7 +1123,9 @@ export default function Stage1KoiChest({
         def.segs.forEach(([s0, s1]) => {
           const a0 = (s0 + drift) * Math.PI;
           const a1 = (s1 + drift) * Math.PI;
-          drawBrokenArc(backCtx, waterCx, waterlineY + 1.2, rx, ry, a0, a1, '6, 36, 44', env * 0.28, 1.45);
+          if (!lowPerfMode) {
+            drawBrokenArc(backCtx, waterCx, waterlineY + 1.2, rx, ry, a0, a1, '6, 36, 44', env * 0.28, 1.45);
+          }
           drawBrokenArc(backCtx, waterCx, waterlineY, rx, ry, a0 + 0.03, a1 - 0.03, hiRgb, env * (isActivePhase ? 0.28 : 0.17), 1.15);
         });
       });
@@ -984,8 +1139,9 @@ export default function Stage1KoiChest({
       const wBase = m.chestW;
 
       frontCtx.save();
-      for (let i = 0; i < 6; i += 1) {
-        const spread = i / 5 - 0.5;
+      const wispCount = lowPerfMode ? 3 : 6;
+      for (let i = 0; i < wispCount; i += 1) {
+        const spread = wispCount > 1 ? i / (wispCount - 1) - 0.5 : 0;
         const wx = waterCx + spread * wBase * 0.52 + Math.sin(tSec * 0.9 + i * 1.7) * 5;
         const wy = waterlineY + 0.4 + Math.sin(tSec * 1.3 + i * 2.1) * 1.1 + Math.abs(spread) * -2.2;
         const rx = wBase * (0.065 + (i % 3) * 0.025);
@@ -1048,16 +1204,56 @@ export default function Stage1KoiChest({
     let rafId = 0;
     let lastTime = performance.now();
 
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        if (sim.phase === 'charging') {
+          resetToIdle();
+          return;
+        }
+        hiddenAtClock = getMasterClock();
+        audioCtrl.stopAll(0.03);
+      } else if (hiddenAtClock !== null) {
+        const resumedClock = getMasterClock();
+        const pausedDur = Math.max(0, resumedClock - hiddenAtClock);
+        hiddenAtClock = null;
+        sim.phaseStartClock += pausedDur;
+        sim.stepStartClock += pausedDur;
+        sim.segPauseStartClock += pausedDur;
+        lastTime = performance.now();
+        if (sim.phase === 'shaking' && !sim.inSegPause) {
+          audioCtrl.startShakingStep(sim.stepIdx);
+        }
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
     const tick = (now) => {
-      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+      const rawDtMs = Math.max(1, now - lastTime);
+      const rawDt = rawDtMs / 1000;
+      const dt = Math.min(0.05, rawDt); // Clamped strictly for particle physics stability
       lastTime = now;
+      const clockNow = getMasterClock();
       sim.elapsed += dt;
-      sim.phaseTime += dt;
+      sim.phaseTime = Math.max(0, clockNow - sim.phaseStartClock);
+
+      // Runtime low-FPS auto-detection during initial idle frames
+      if (!lowPerfMode && sim.phase === 'idle' && !document.hidden && idleFrameCount < 60) {
+        if (rawDtMs < 250) {
+          emaFrameMs = emaFrameMs * 0.88 + rawDtMs * 0.12;
+          idleFrameCount += 1;
+          if (idleFrameCount >= 36 && emaFrameMs > 30) {
+            lowPerfMode = true;
+            updateMetrics();
+          }
+        }
+      }
+
+      const budgets = getPerfBudgets();
 
       // Sync external isDrawing transitions cleanly
       const extDrawing = propsRef.current.isDrawing;
       if (extDrawing && !sim.prevIsDrawing && (sim.phase === 'idle' || sim.phase === 'charging')) {
-        startReleaseBlast();
+        startReleaseBlast(false);
       } else if (!extDrawing && sim.prevIsDrawing && sim.phase !== 'idle') {
         resetToIdle();
       }
@@ -1090,25 +1286,27 @@ export default function Stage1KoiChest({
           lockFlareNeutralRef.current.style.transform = 'scale(0.45)';
         }
       } else if (sim.phase === 'charging') {
-        sim.charge = Math.min(1, sim.charge + dt / 2.6);
+        // Real-time charge build (unclamped up to 150ms per frame so slow devices don't charge in slow-mo)
+        sim.charge = Math.min(1, sim.charge + Math.min(0.15, rawDt) / 2.6);
         chiIntensity = 0.25 + sim.charge * 0.78;
 
         // Gentle breathing surge when held past full charge (no wide water ring)
         let surge = 0;
         if (sim.charge >= 0.94) {
-          sim.surgePhase += dt / 0.95;
+          sim.surgePhase += Math.min(0.15, rawDt) / 0.95;
           const srp = sim.surgePhase % 1;
           surge = Math.max(0, Math.sin(srp * Math.PI) * (1 - srp * 0.5));
         }
+        audioCtrl.updateCharging(sim.charge, surge);
 
-        const spawnRate = 10 + Math.pow(sim.charge, 1.3) * 48;
+        const spawnRate = (lowPerfMode ? 7 : 10) + Math.pow(sim.charge, 1.3) * (lowPerfMode ? 28 : 48);
         sim.spawnAccum += dt * spawnRate;
-        while (sim.spawnAccum >= 1 && sim.petals.length < MAX_PETALS) {
+        while (sim.spawnAccum >= 1 && sim.petals.length < budgets.maxPetals) {
           sim.spawnAccum -= 1;
           sim.petals.push(spawnSwirlPetal(sim.charge));
         }
 
-        if (sim.flames.length < FLAME_COUNT && Math.random() < dt * (28 + sim.charge * 34)) {
+        if (sim.flames.length < budgets.maxFlames && Math.random() < dt * (28 + sim.charge * 34)) {
           sim.flames.push(spawnChiFlame());
         }
 
@@ -1126,7 +1324,8 @@ export default function Stage1KoiChest({
           lockFlareNeutralRef.current.style.transform = `scale(${(0.5 + sim.charge * 0.58 + surge * 0.22).toFixed(3)})`;
         }
       } else if (sim.phase === 'burst') {
-        const bp = Math.min(1, sim.phaseTime / BURST_DURATION);
+        // Wall/Audio-clock anchored burst progress
+        const bp = Math.min(1, Math.max(0, clockNow - sim.phaseStartClock) / BURST_DURATION);
         chiIntensity = Math.max(0, 1 - bp * 1.45);
         const ease = 1 - Math.pow(1 - bp, 3);
         if (chestBobRef.current) {
@@ -1144,17 +1343,19 @@ export default function Stage1KoiChest({
           sim.flames.length = 0;
           sim.stepIdx = 0;
           sim.stepTime = 0;
+          sim.stepStartClock = clockNow;
           sim.inSegPause = false;
           sim.segPauseTime = 0;
           setDisplayTierKey('tier1');
           setPhase('shaking');
+          audioCtrl.startShakingStep(0);
         }
       } else if (sim.phase === 'shaking') {
         const curKey = TIER_ORDER[sim.stepIdx] || 'tier1';
         const curPal = TIER_PALETTES[curKey] || TIER_PALETTES.tier1;
 
         if (sim.inSegPause) {
-          sim.segPauseTime += dt;
+          sim.segPauseTime = Math.max(0, clockNow - sim.segPauseStartClock);
           const pp = Math.min(1, sim.segPauseTime / SEG_PAUSE_DURATION);
           const pulse = Math.sin(pp * Math.PI);
           const microX = Math.sin(sim.segPauseTime * 58) * 1.8 * pp;
@@ -1175,14 +1376,19 @@ export default function Stage1KoiChest({
           if (sim.segPauseTime >= SEG_PAUSE_DURATION) {
             sim.inSegPause = false;
             sim.stepTime = 0;
+            sim.stepStartClock = clockNow;
+            audioCtrl.startShakingStep(sim.stepIdx);
           }
         } else {
           // Strict identical-to-T1 stage: never reads targetTierIdx, isFinal, or scales by stepIdx
-          sim.stepTime += dt;
+          // Master-clock anchored so audio & visual climax stay 100% locked even on low-FPS devices
+          sim.stepTime = Math.max(0, clockNow - sim.stepStartClock);
           const sp = Math.min(1, sim.stepTime / SEG_STEP_DURATION);
           const compStart = 0.88;
           const leak = Math.min(1, 0.08 + Math.pow(sp, 1.1) * 0.94);
           const tWave = sim.stepTime;
+
+          audioCtrl.updateShaking(sp, sim.stepIdx);
 
           // Escalating tremor -> rattle -> hops -> anticipation compression (identical every tier)
           if (chestBobRef.current) {
@@ -1228,7 +1434,7 @@ export default function Stage1KoiChest({
 
           drawLeakSheets(frontCtx, leak, tWave, curPal.rgb);
 
-          if (Math.random() < dt * (18 + sp * 62)) {
+          if (sim.sparks.length < budgets.maxSparks && Math.random() < dt * ((lowPerfMode ? 11 : 18) + sp * (lowPerfMode ? 36 : 62))) {
             const pick = Math.random();
             const sx =
               m.chestLeft +
@@ -1261,9 +1467,11 @@ export default function Stage1KoiChest({
               sim.stepIdx += 1;
               sim.inSegPause = true;
               sim.segPauseTime = 0;
+              sim.segPauseStartClock = clockNow;
               const nextKey = TIER_ORDER[sim.stepIdx] || 'tier4';
               const nextPal = TIER_PALETTES[nextKey] || TIER_PALETTES.tier4;
               setDisplayTierKey(nextKey);
+              audioCtrl.playTierUpgrade(sim.stepIdx);
               if (seamSvgRef.current) seamSvgRef.current.style.opacity = '0';
               if (lockCrossHRef.current) lockCrossHRef.current.style.opacity = '0';
               if (lockCrossVRef.current) lockCrossVRef.current.style.opacity = '0';
@@ -1272,22 +1480,23 @@ export default function Stage1KoiChest({
               addRing(m.lx, m.ly, 16, m.cw * 1.8, 0.48, nextPal.light, 0.62, true, 5.2);
               addRing(m.cx, m.cy + m.ch * 0.45, 22, m.cw * 2.05, 0.44, nextPal.main, 0.3, true, 4.0);
               emitSparks(m.lx, m.ly, 26, nextPal.light, 90, 295, 0.58, true, 75);
-              if (flashRef.current) {
-                flashRef.current.style.background = `radial-gradient(circle, #ffffff 8%, ${nextPal.light} 38%, rgba(${nextPal.rgb}, 0.36) 72%, transparent 100%)`;
-                flashRef.current.classList.remove('gacha-flash-fade', 'tyhb-blast-flash-fade', 'tyhb-upgrade-flash-fade');
-                void flashRef.current.offsetWidth;
-                flashRef.current.classList.add('tyhb-upgrade-flash-fade');
-              }
+              triggerFlash(
+                `radial-gradient(circle, #ffffff 8%, ${nextPal.light} 38%, rgba(${nextPal.rgb}, 0.36) 72%, transparent 100%)`,
+                0.56,
+                280,
+                'tyhb-upgrade-flash-fade'
+              );
             } else {
               enterOpened();
             }
           }
         }
       } else if (sim.phase === 'opened') {
-        if (sim.phaseTime < 0.38) {
-          drawLeakSheets(frontCtx, 1 - sim.phaseTime / 0.38, sim.elapsed);
+        const openedElapsed = Math.max(0, clockNow - sim.phaseStartClock);
+        if (openedElapsed < 0.38) {
+          drawLeakSheets(frontCtx, 1 - openedElapsed / 0.38, sim.elapsed);
         }
-        if (Math.random() < dt * 24) {
+        if (sim.sparks.length < budgets.maxSparks && Math.random() < dt * (lowPerfMode ? 14 : 24)) {
           sim.sparks.push({
             x: m.cx + (Math.random() - 0.5) * m.cw * 0.62,
             y: m.cy + m.ch * 0.04,
@@ -1301,7 +1510,7 @@ export default function Stage1KoiChest({
             star: Math.random() < 0.4,
           });
         }
-        if (!sim.revealNotified && sim.phaseTime >= OPENED_HOLD_DURATION) {
+        if (!sim.revealNotified && openedElapsed >= OPENED_HOLD_DURATION) {
           sim.revealNotified = true;
           propsRef.current.onRevealReady?.();
         }
@@ -1473,7 +1682,19 @@ export default function Stage1KoiChest({
 
     return () => {
       cancelAnimationFrame(rafId);
+      audioCtrl.stopAll(0.03);
+      if (audioCtrlRef.current === audioCtrl) {
+        audioCtrlRef.current = null;
+      }
+      if (activeFlashAnim) {
+        try {
+          activeFlashAnim.cancel();
+        } catch {
+          // Ignore
+        }
+      }
       if (ro) ro.disconnect();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       window.removeEventListener('resize', updateMetrics);
       window.removeEventListener('scroll', updateMetrics);
       window.removeEventListener('keydown', onKeyDown);

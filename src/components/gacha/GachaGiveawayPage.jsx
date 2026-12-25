@@ -8,6 +8,7 @@ import {
   RotateCcw,
   Settings2,
   Sparkles,
+  Undo2,
   Volume2,
   VolumeX,
   X,
@@ -43,11 +44,14 @@ import {
   RARITY_ORDER,
   resolveStage1Draw,
   resolveStage2TieBySpotlight,
+  undoLastStage1Draw,
+  undoLastStage2Win,
 } from '../../utils/gachaGiveaway';
 import {
   playGiveawayWin,
   playRarityReveal,
   playTick,
+  prewarmGachaAudio,
 } from '../../utils/gachaAudio';
 import { PrizeThumbnail, RarityBadge } from './PrizeVisual';
 import Stage1GachaBanner, { Stage1PlayerDock } from './Stage1GachaBanner';
@@ -88,6 +92,7 @@ export default function GachaGiveawayPage() {
   const [authLoading, setAuthLoading] = useState(false);
   const [showConfigModal, setShowConfigModal] = useState(false);
   const [showResetModal, setShowResetModal] = useState(false);
+  const [showUndoModal, setShowUndoModal] = useState(false);
   const [showHistoryDrawer, setShowHistoryDrawer] = useState(false);
   const [showPrizePanel, setShowPrizePanel] = useState(true);
   const [showPrizeDrawer, setShowPrizeDrawer] = useState(false);
@@ -130,27 +135,19 @@ export default function GachaGiveawayPage() {
     remoteStage2TimersRef.current = [];
   }, []);
 
-  // Mở khóa AudioContext sau chạm đầu tiên để iOS/macOS Safari cho phép phát âm thanh đồng bộ
+  // Mở khóa & làm ấm sẵn AudioContext + Reverb/Noise buffers sau tương tác đầu tiên
+  // để frame bấm giữ / mở rương đầu tiên có độ trễ bằng 0 và không bị khựng trên máy yếu
   useEffect(() => {
     const unlockAudio = () => {
-      try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return;
-        if (!audioCtxRef.current) {
-          audioCtxRef.current = new AudioCtx();
-        }
-        if (audioCtxRef.current.state === 'suspended') {
-          audioCtxRef.current.resume().catch(() => {});
-        }
-      } catch {
-        // Bỏ qua nếu trình duyệt chặn audio
-      }
+      prewarmGachaAudio(audioCtxRef);
     };
     window.addEventListener('pointerdown', unlockAudio, { once: true, passive: true });
     window.addEventListener('touchstart', unlockAudio, { once: true, passive: true });
+    window.addEventListener('keydown', unlockAudio, { once: true, passive: true });
     return () => {
       window.removeEventListener('pointerdown', unlockAudio);
       window.removeEventListener('touchstart', unlockAudio);
+      window.removeEventListener('keydown', unlockAudio);
     };
   }, []);
 
@@ -220,24 +217,30 @@ export default function GachaGiveawayPage() {
     }
 
     if (rafRef.current) return;
-    const step = () => {
+    let lastConfettiTime = performance.now();
+    const step = (now) => {
       const c = canvasRef.current;
       if (!c) {
         rafRef.current = null;
         return;
       }
+      const dtSec = Math.min(0.05, Math.max(0.001, (now - lastConfettiTime) / 1000));
+      lastConfettiTime = now;
+      const frameMul = dtSec * 60; // Chuẩn hóa tốc độ pháo giấy đồng đều cho cả 20Hz / 60Hz / 120Hz
+      const drag = Math.pow(0.985, frameMul);
+
       const ctx = c.getContext('2d');
       ctx.clearRect(0, 0, c.width, c.height);
 
       const list = particlesRef.current;
       for (let i = list.length - 1; i >= 0; i -= 1) {
         const p = list[i];
-        p.x += p.vx;
-        p.y += p.vy;
-        p.vy += 0.13;
-        p.vx *= 0.985;
-        p.rot += p.vRot;
-        p.alpha -= p.decay;
+        p.x += p.vx * frameMul;
+        p.y += p.vy * frameMul;
+        p.vy += 0.13 * frameMul;
+        p.vx *= drag;
+        p.rot += p.vRot * frameMul;
+        p.alpha -= p.decay * frameMul;
 
         if (p.alpha <= 0.02) {
           list[i] = list[list.length - 1];
@@ -548,26 +551,25 @@ export default function GachaGiveawayPage() {
   const completeStage1Reveal = useCallback(
     async (drawResult) => {
       const pickedRarity = normalizeRarity(drawResult.entry.rarity);
-      try {
-        // Đặt revealResult TRƯỚC khi lưu Firebase để tránh snapshot mới về sớm làm Tinh Bàn giật 2 lần
-        setStage1Reveal(drawResult.entry);
-        await persistGachaState({
-          ...drawResult.nextGachaState,
-          stage1: {
-            ...(drawResult.nextGachaState?.stage1 || {}),
-            liveDraw: {
-              drawId: drawResult.entry.id,
-              phase: 'revealed',
-              rarity: pickedRarity,
-              entry: drawResult.entry,
-              startedAt: Date.now(),
-            },
+      // Hiển thị thẻ quà + phát âm thanh & pháo giấy NGAY LẬP TỨC (không chờ round-trip Firebase
+      // để triệt tiêu độ trễ tiếng/hình khi mạng chậm hoặc máy yếu)
+      setStage1Reveal(drawResult.entry);
+      setIsDrawingStage1(false);
+      celebrateStage1Entry(drawResult.entry);
+
+      await persistGachaState({
+        ...drawResult.nextGachaState,
+        stage1: {
+          ...(drawResult.nextGachaState?.stage1 || {}),
+          liveDraw: {
+            drawId: drawResult.entry.id,
+            phase: 'revealed',
+            rarity: pickedRarity,
+            entry: drawResult.entry,
+            startedAt: Date.now(),
           },
-        });
-        celebrateStage1Entry(drawResult.entry);
-      } finally {
-        setIsDrawingStage1(false);
-      }
+        },
+      });
     },
     [persistGachaState, celebrateStage1Entry]
   );
@@ -1135,15 +1137,29 @@ export default function GachaGiveawayPage() {
         p,
       ])
     );
+    const claimedPlayerIds = new Set();
     const syncedTeams = prevTeams.map((team, teamIdx) => {
       const slot1Id = `p${teamIdx * 2 + 1}`;
       const slot2Id = `p${teamIdx * 2 + 2}`;
       const oldP1 = String(team.player1 || '').trim().toLowerCase();
       const oldP2 = String(team.player2 || '').trim().toLowerCase();
 
-      let members = nextPlayers.filter((p) => Number(p.teamId) === Number(team.id));
-      if (members.length === 0) {
-        members = nextPlayers.filter((p) => p.id === slot1Id || p.id === slot2Id);
+      const members = nextPlayers.filter(
+        (p) =>
+          !claimedPlayerIds.has(String(p.id)) &&
+          p?.teamId != null &&
+          Number(p.teamId) === Number(team.id)
+      );
+      if (members.length < 2) {
+        nextPlayers.forEach((p) => {
+          if (
+            !claimedPlayerIds.has(String(p.id)) &&
+            !members.includes(p) &&
+            (p?.id === slot1Id || p?.id === slot2Id)
+          ) {
+            members.push(p);
+          }
+        });
       }
       if (members.length === 0) return team;
 
@@ -1156,6 +1172,9 @@ export default function GachaGiveawayPage() {
       if (!m2) m2 = members.find((p) => p !== m1 && p.id === slot2Id);
       if (!m1) m1 = members.find((p) => p !== m2);
       if (!m2) m2 = members.find((p) => p !== m1);
+
+      if (m1) claimedPlayerIds.add(String(m1.id));
+      if (m2) claimedPlayerIds.add(String(m2.id));
 
       return {
         ...team,
@@ -1224,7 +1243,8 @@ export default function GachaGiveawayPage() {
       gachaState.prizes,
       gachaState.rarityRates,
       restoreDefaults,
-      gachaState.stage1?.extraPlayers
+      gachaState.stage1?.extraPlayers,
+      tournament?.teams
     );
     await persistGachaState(resetState);
   };
@@ -1246,10 +1266,96 @@ export default function GachaGiveawayPage() {
     }
   };
 
+  const undoPreview = useMemo(() => {
+    if (!gachaState) return null;
+    if (activeStage === 'stage1') {
+      if (stage1History.length === 0) return null;
+      const last = stage1History[stage1History.length - 1];
+      return {
+        kind: 'stage1',
+        title: 'Hoàn tác lượt Rút thăm vừa rồi?',
+        targetLabel: `${last.playerName} — ${last.prizeName}`,
+        detail: `Gỡ khỏi lịch sử, cộng lại +1 "${last.prizeName}" vào kho quà và trả lượt quay cho ${last.playerName}.`,
+        entry: last,
+      };
+    }
+
+    if (gachaState.stage2?.lastRoll?.status === 'tie') {
+      return {
+        kind: 'stage2_tie',
+        title: 'Hủy kết quả hòa hiện tại?',
+        targetLabel: `Số ${gachaState.stage2.lastRoll.rolledNumber} (đang hòa)`,
+        detail: 'Hủy lượt quay hòa vừa rồi và giữ nguyên số dự đoán của mọi người để quay lại.',
+      };
+    }
+
+    if (stage2History.length === 0) return null;
+    const last = stage2History[stage2History.length - 1];
+    return {
+      kind: 'stage2',
+      title: 'Hoàn tác lượt Giveaway vừa rồi?',
+      targetLabel: `${last.playerName} — ${last.prizeName}`,
+      detail: `Gỡ khỏi lịch sử, cộng lại +1 "${last.prizeName}" vào kho quà và hoàn lại lượt cho ${last.playerName}.`,
+      entry: last,
+    };
+  }, [gachaState, activeStage, stage1History, stage2History]);
+
+  const handleConfirmUndo = async () => {
+    if (!isAdmin || !gachaState || !undoPreview) return;
+    setShowUndoModal(false);
+    setActionError('');
+
+    if (undoPreview.kind === 'stage1') {
+      const res = undoLastStage1Draw(gachaState);
+      if (!res.ok) {
+        setActionError(res.reason || 'Không thể hoàn tác lượt rút thăm.');
+        return;
+      }
+      pendingStage1DrawRef.current = null;
+      localStage1DrawIdRef.current = null;
+      remoteStage1OpeningRef.current = null;
+      if (remoteStage1SafetyTimerRef.current) {
+        clearTimeout(remoteStage1SafetyTimerRef.current);
+        remoteStage1SafetyTimerRef.current = null;
+      }
+      setIsDrawingStage1(false);
+      setStage1Reveal(null);
+      await persistGachaState(res.nextGachaState);
+      return;
+    }
+
+    if (undoPreview.kind === 'stage2_tie') {
+      pendingStage2RollRef.current = null;
+      localStage2RollIdRef.current = null;
+      remoteStage2RollIdRef.current = null;
+      clearRemoteStage2Timers();
+      setStage2Seeker(null);
+      setIsRollingNumber(false);
+      setRollingDisplayNumber(null);
+      await persistGachaState(cancelStage2TieForReroll(gachaState));
+      return;
+    }
+
+    const res = undoLastStage2Win(gachaState);
+    if (!res.ok) {
+      setActionError(res.reason || 'Không thể hoàn tác lượt Giveaway.');
+      return;
+    }
+    pendingStage2RollRef.current = null;
+    localStage2RollIdRef.current = null;
+    remoteStage2RollIdRef.current = null;
+    clearRemoteStage2Timers();
+    setStage2Seeker(null);
+    setIsRollingNumber(false);
+    setRollingDisplayNumber(null);
+    await persistGachaState(res.nextGachaState);
+  };
+
   const handleLockAdmin = async () => {
     await signOutAdmin();
     setIsAdmin(false);
     setShowConfigModal(false);
+    setShowUndoModal(false);
   };
 
   const stage1NextPlayer = getNextStage1Player(stage1Players, gachaState?.stage1);
@@ -1277,11 +1383,11 @@ export default function GachaGiveawayPage() {
     tier2: {
       pillLabel: 'T2',
       subLabel: 'Khá',
-      dot: '#7dd3fc',
-      rgb: '125, 211, 252',
-      labelClass: 'text-[#c9eeff]',
-      barColor: 'linear-gradient(90deg, #c9eeff 0%, #38bdf8 100%)',
-      rateClass: 'text-[#d4f1ff] [text-shadow:0_2px_6px_rgba(0,0,0,0.98),0_0_16px_rgba(56,189,248,0.45)]',
+      dot: '#38bdf8',
+      rgb: '38, 156, 255',
+      labelClass: 'text-[#93ddff]',
+      barColor: 'linear-gradient(90deg, #7dd3fc 0%, #0ea5e9 100%)',
+      rateClass: 'text-[#a5e3ff] [text-shadow:0_2px_6px_rgba(0,0,0,0.98),0_0_16px_rgba(38,156,255,0.55)]',
     },
     tier1: {
       pillLabel: 'T1',
@@ -1870,6 +1976,26 @@ export default function GachaGiveawayPage() {
               <>
                 <button
                   type="button"
+                  onClick={() => setShowUndoModal(true)}
+                  disabled={
+                    !undoPreview ||
+                    isDrawingStage1 ||
+                    isRollingNumber ||
+                    isSeekingWinner ||
+                    isSpotlightRunning
+                  }
+                  aria-label="Hoàn tác lượt vừa rồi"
+                  title={
+                    undoPreview
+                      ? `Hoàn tác: ${undoPreview.targetLabel}`
+                      : 'Chưa có kết quả để hoàn tác'
+                  }
+                  className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-[#f5cb6c]/55 bg-[#3b280c]/78 text-[#ffe69a] transition hover:border-[#ffe49e] hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
+                >
+                  <Undo2 className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
                   onClick={() => setShowConfigModal(true)}
                   disabled={isDrawingStage1 || isRollingNumber || isSeekingWinner || isSpotlightRunning}
                   aria-label="Cấu hình"
@@ -1952,6 +2078,8 @@ export default function GachaGiveawayPage() {
                     isDrawing={isDrawingStage1}
                     drawingRarity={drawingRarity}
                     revealResult={stage1Reveal}
+                    audioCtxRef={audioCtxRef}
+                    soundEnabled={soundEnabled}
                     onDraw={handleStage1Draw}
                     onChestRevealReady={handleStage1ChestRevealReady}
                     onSelectPlayer={handleSelectStage1Player}
@@ -2129,14 +2257,32 @@ export default function GachaGiveawayPage() {
                   {combinedHistory.length}
                 </span>
               </div>
-              <button
-                type="button"
-                aria-label="Đóng lịch sử"
-                onClick={() => setShowHistoryDrawer(false)}
-                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-white/15 text-white/70 transition hover:border-[#e9c27a]/60 hover:text-white"
-              >
-                <X className="h-4 w-4" />
-              </button>
+              <div className="flex items-center gap-2">
+                {isAdmin && undoPreview && (
+                  <button
+                    type="button"
+                    disabled={
+                      isDrawingStage1 ||
+                      isRollingNumber ||
+                      isSeekingWinner ||
+                      isSpotlightRunning
+                    }
+                    onClick={() => setShowUndoModal(true)}
+                    className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-full border border-[#f5cb6c]/55 bg-[#3b280c]/85 px-2.5 text-[11px] font-bold text-[#ffe69a] transition hover:border-[#ffe49e] hover:text-white disabled:opacity-40"
+                  >
+                    <Undo2 className="h-3 w-3" />
+                    <span>Hoàn tác</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  aria-label="Đóng lịch sử"
+                  onClick={() => setShowHistoryDrawer(false)}
+                  className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-white/15 text-white/70 transition hover:border-[#e9c27a]/60 hover:text-white"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
             </div>
 
             <div className="tyhb-hide-scrollbar min-h-0 flex-1 divide-y divide-white/8 overflow-y-auto px-4 py-1">
@@ -2272,10 +2418,54 @@ export default function GachaGiveawayPage() {
                 : normalizeRarity(revealFlash) === 'tier3'
                   ? 'radial-gradient(circle, #ffffff 18%, #f5d0fe 60%, #c084fc 100%)'
                   : normalizeRarity(revealFlash) === 'tier2'
-                    ? 'radial-gradient(circle, #ffffff 25%, #e0f2fe 70%, #7dd3fc 100%)'
+                    ? 'radial-gradient(circle, #ffffff 12%, #7dd3fc 52%, #0ea5e9 100%)'
                     : 'radial-gradient(circle, #ffffff 22%, #d1fae5 65%, #6ee7b7 100%)',
           }}
         />
+      )}
+
+      {/* ================= MODAL XÁC NHẬN HOÀN TÁC (UNDO) ================= */}
+      {showUndoModal && undoPreview && (
+        <div
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-black/82 p-4 backdrop-blur-md"
+          onClick={() => setShowUndoModal(false)}
+        >
+          <div
+            className="w-full max-w-sm rounded-2xl border border-[#f5cb6c]/45 bg-[#12100a] p-6 shadow-[0_24px_60px_rgba(0,0,0,0.72)]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#f5cb6c]/55 bg-[#3b280c]/85 text-[#ffe69a]">
+                <Undo2 className="h-4 w-4" />
+              </span>
+              <h3 className="font-['Maitree',serif] text-lg font-bold tracking-wide text-[#fffdf7]">
+                {undoPreview.title}
+              </h3>
+            </div>
+            <p className="mt-3 rounded-xl border border-[#e9c27a]/25 bg-black/35 px-3.5 py-2.5 text-sm font-bold text-[#ffe69a]">
+              {undoPreview.targetLabel}
+            </p>
+            <p className="mt-2.5 text-xs leading-relaxed text-white/70">
+              {undoPreview.detail}
+            </p>
+            <div className="mt-5 flex flex-col gap-2">
+              <button
+                type="button"
+                onClick={handleConfirmUndo}
+                className="w-full cursor-pointer rounded-full bg-[#e9c27a] py-2.5 text-xs font-bold tracking-[0.14em] text-[#141008] uppercase hover:brightness-105"
+              >
+                Xác nhận hoàn tác
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowUndoModal(false)}
+                className="w-full cursor-pointer rounded-full border border-white/15 py-2 text-xs text-white/65 hover:text-white"
+              >
+                Hủy
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* ================= MODAL XÁC NHẬN ĐẶT LẠI PHIÊN QUAY ================= */}

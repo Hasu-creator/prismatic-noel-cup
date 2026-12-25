@@ -16,6 +16,7 @@ import {
   ShieldCheck,
   Sparkles,
   Trash2,
+  Undo2,
   Upload,
   Users,
   Volume2,
@@ -51,6 +52,7 @@ import {
   getCachedDualTeamAvatar,
   getDualAvatarKey,
 } from '../utils/avatarUpload';
+import { buildGachaPlayersFromTeams } from '../utils/gachaGiveaway';
 
 const CRITICAL_LB_IMAGES = [
   ...new Set([
@@ -1495,6 +1497,8 @@ export default function Leaderboard() {
   const [placementsDraft, setPlacementsDraft] = useState([null, null, null, null]);
   const [pendingDelete, setPendingDelete] = useState(null); // { stage, index } | null
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
+  const [undoStack, setUndoStack] = useState([]);
+  const [undoModalOpen, setUndoModalOpen] = useState(false);
 
   // Form chỉnh sửa đội
   const [teamsDraft, setTeamsDraft] = useState([]);
@@ -1557,6 +1561,7 @@ export default function Leaderboard() {
   const updateBannerPresence = useAnimatedPresence(showUpdateBanner, 240);
   const champPresence = useAnimatedPresence(showChampionOverlay, 240);
   const loginPresence = useAnimatedPresence(loginModalOpen, 220);
+  const undoPresence = useAnimatedPresence(isAdmin && undoModalOpen, 220);
   const drawerPresence = useAnimatedPresence(isAdmin && drawerOpen, 240);
   const drawerToastPresence = useAnimatedPresence(Boolean(statusMessage), 200);
 
@@ -2061,7 +2066,11 @@ export default function Leaderboard() {
       }
     } else if (eventType === 'phase_switch') {
       setViewStage(phase);
-    } else if (eventType === 'reset' || eventType === 'normalize_teams') {
+    } else if (
+      eventType === 'reset' ||
+      eventType === 'normalize_teams' ||
+      eventType === 'undo'
+    ) {
       setViewStage(null);
     } else if (eventType === 'backup_restore') {
       setViewStage(phase === nextAutoStage ? null : phase);
@@ -2174,6 +2183,11 @@ export default function Leaderboard() {
     } else if (eventType === 'normalize_teams') {
       bannerText = 'Đã chuẩn hóa danh sách 4 đội thi đấu';
       bannerTone = 'jade';
+    } else if (eventType === 'undo') {
+      bannerText = matchLabel
+        ? `Hoàn tác · ${matchLabel}`
+        : 'Đã hoàn tác thao tác gần nhất';
+      bannerTone = 'warn';
     }
 
     if (stagePhase === 'settled') {
@@ -2196,7 +2210,11 @@ export default function Leaderboard() {
       if (isRemote && soundEnabled) {
         if (eventType === 'match_add' || eventType === 'match_edit') {
           playSoundCue('save', audioCtxRef);
-        } else if (eventType === 'match_delete' || eventType === 'reset') {
+        } else if (
+          eventType === 'match_delete' ||
+          eventType === 'reset' ||
+          eventType === 'undo'
+        ) {
           playSoundCue('delete', audioCtxRef);
         } else if (
           eventType === 'phase_switch' ||
@@ -2252,19 +2270,31 @@ export default function Leaderboard() {
 
   useEffect(() => {
     const hasOverlay =
-      drawerPresence.mounted || loginPresence.mounted || champPresence.mounted;
+      drawerPresence.mounted ||
+      loginPresence.mounted ||
+      undoPresence.mounted ||
+      champPresence.mounted;
     document.documentElement.classList.toggle('lb-overlay-open', hasOverlay);
     document.body.classList.toggle('lb-overlay-open', hasOverlay);
     return () => {
       document.documentElement.classList.remove('lb-overlay-open');
       document.body.classList.remove('lb-overlay-open');
     };
-  }, [drawerPresence.mounted, loginPresence.mounted, champPresence.mounted]);
+  }, [
+    drawerPresence.mounted,
+    loginPresence.mounted,
+    undoPresence.mounted,
+    champPresence.mounted,
+  ]);
 
   useEffect(() => {
-    if (!drawerOpen && !loginModalOpen) return undefined;
+    if (!drawerOpen && !loginModalOpen && !undoModalOpen) return undefined;
     const handleKeyDown = (event) => {
       if (event.key !== 'Escape') return;
+      if (undoModalOpen) {
+        setUndoModalOpen(false);
+        return;
+      }
       if (drawerOpen) setDrawerOpen(false);
       if (loginModalOpen) {
         setLoginModalOpen(false);
@@ -2273,7 +2303,7 @@ export default function Leaderboard() {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [drawerOpen, loginModalOpen]);
+  }, [drawerOpen, loginModalOpen, undoModalOpen]);
 
   const showToast = useCallback((type, text) => {
     setStatusMessage({ type, text });
@@ -2282,9 +2312,63 @@ export default function Leaderboard() {
     }, 3500);
   }, []);
 
+  const cloneSafe = (val) => JSON.parse(JSON.stringify(val));
+
+  const captureUndoEntry = useCallback((sourceData, scope, label) => {
+    if (!sourceData || !scope) return null;
+    let snapshot = null;
+    if (scope === 'scores') {
+      snapshot = {
+        phase: sourceData.phase === 'stage2' ? 'stage2' : 'warmup',
+        warmupMatches: cloneSafe(Array.isArray(sourceData.warmupMatches) ? sourceData.warmupMatches : []),
+        stage2Matches: cloneSafe(Array.isArray(sourceData.stage2Matches) ? sourceData.stage2Matches : []),
+      };
+    } else if (scope === 'teams') {
+      snapshot = {
+        teams: cloneSafe(Array.isArray(sourceData.teams) ? sourceData.teams : []),
+        players: cloneSafe(Array.isArray(sourceData.players) ? sourceData.players : []),
+        gachaPlayers: Array.isArray(sourceData.gachaState?.players)
+          ? cloneSafe(sourceData.gachaState.players)
+          : null,
+      };
+    } else if (scope === 'normalize') {
+      snapshot = {
+        phase: sourceData.phase === 'stage2' ? 'stage2' : 'warmup',
+        warmupMatches: cloneSafe(Array.isArray(sourceData.warmupMatches) ? sourceData.warmupMatches : []),
+        stage2Matches: cloneSafe(Array.isArray(sourceData.stage2Matches) ? sourceData.stage2Matches : []),
+        teams: cloneSafe(Array.isArray(sourceData.teams) ? sourceData.teams : []),
+        players: cloneSafe(Array.isArray(sourceData.players) ? sourceData.players : []),
+        gachaPlayers: Array.isArray(sourceData.gachaState?.players)
+          ? cloneSafe(sourceData.gachaState.players)
+          : null,
+      };
+    } else if (scope === 'full') {
+      snapshot = {
+        phase: sourceData.phase === 'stage2' ? 'stage2' : 'warmup',
+        warmupMatches: cloneSafe(Array.isArray(sourceData.warmupMatches) ? sourceData.warmupMatches : []),
+        stage2Matches: cloneSafe(Array.isArray(sourceData.stage2Matches) ? sourceData.stage2Matches : []),
+        teams: cloneSafe(Array.isArray(sourceData.teams) ? sourceData.teams : []),
+        players: cloneSafe(Array.isArray(sourceData.players) ? sourceData.players : []),
+        gachaState: sourceData.gachaState ? cloneSafe(sourceData.gachaState) : null,
+        wheelState: sourceData.wheelState ? cloneSafe(sourceData.wheelState) : null,
+      };
+    }
+    if (!snapshot) return null;
+    return {
+      id: `undo_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+      label,
+      scope,
+      snapshot,
+    };
+  }, []);
+
   const persistData = useCallback(
-    async (nextPartial, successText) => {
+    async (nextPartial, successText, undoMeta = null) => {
       if (!tournamentData) return false;
+      const undoEntry =
+        undoMeta && !undoMeta.skipUndo
+          ? captureUndoEntry(tournamentData, undoMeta.scope, undoMeta.label)
+          : null;
       setSaving(true);
       try {
         const payload = {
@@ -2298,6 +2382,9 @@ export default function Leaderboard() {
           payload.teams = teams;
         }
         await saveTournamentData(payload);
+        if (undoEntry) {
+          setUndoStack((prev) => [...prev, undoEntry].slice(-15));
+        }
         if (successText) showToast('success', successText);
         return true;
       } catch (err) {
@@ -2307,7 +2394,7 @@ export default function Leaderboard() {
         setSaving(false);
       }
     },
-    [tournamentData, teams, showToast]
+    [tournamentData, teams, showToast, captureUndoEntry]
   );
 
   const handleAdminLogin = async (event) => {
@@ -2408,7 +2495,11 @@ export default function Leaderboard() {
         },
         editingMatch
           ? `Đã cập nhật Ván ${editingMatch.index + 1} (Warm up).`
-          : `Đã lưu kết quả Ván ${nextWarmup.length} (Warm up).`
+          : `Đã lưu kết quả Ván ${nextWarmup.length} (Warm up).`,
+        {
+          scope: 'scores',
+          label: editingMatch ? `Sửa ${label}` : `Lưu ${label}`,
+        }
       );
       if (ok) {
         if (soundEnabled) playSoundCue('save', audioCtxRef);
@@ -2447,7 +2538,11 @@ export default function Leaderboard() {
       },
       editingMatch
         ? `Đã cập nhật Ván ${WARMUP_MATCH_COUNT + editingMatch.index + 1} (Chặng 2).`
-        : `Đã lưu kết quả Ván ${WARMUP_MATCH_COUNT + nextStage2.length} (Chặng 2).`
+        : `Đã lưu kết quả Ván ${WARMUP_MATCH_COUNT + nextStage2.length} (Chặng 2).`,
+      {
+        scope: 'scores',
+        label: editingMatch ? `Sửa ${label}` : `Lưu ${label}`,
+      }
     );
     if (ok) {
       if (soundEnabled) playSoundCue('save', audioCtxRef);
@@ -2495,7 +2590,11 @@ export default function Leaderboard() {
             []
           ),
         },
-        `Đã xóa Ván ${index + 1} (Warm up).`
+        `Đã xóa Ván ${index + 1} (Warm up).`,
+        {
+          scope: 'scores',
+          label: `Xóa V${index + 1}`,
+        }
       );
     } else {
       const nextStage2 = stage2Matches.filter((_, i) => i !== index);
@@ -2510,7 +2609,11 @@ export default function Leaderboard() {
             []
           ),
         },
-        `Đã xóa Ván ${WARMUP_MATCH_COUNT + index + 1} (Chặng 2).`
+        `Đã xóa Ván ${WARMUP_MATCH_COUNT + index + 1} (Chặng 2).`,
+        {
+          scope: 'scores',
+          label: `Xóa V${WARMUP_MATCH_COUNT + index + 1}`,
+        }
       );
     }
     if (editingMatch?.stage === stage && editingMatch?.index === index) {
@@ -2534,7 +2637,11 @@ export default function Leaderboard() {
       },
       nextPhase === 'stage2'
         ? 'Đã chuyển hiển thị sang Chặng 2 · Checkmate 18đ.'
-        : 'Đã chuyển hiển thị về Chặng 1 · Warm up.'
+        : 'Đã chuyển hiển thị về Chặng 1 · Warm up.',
+      {
+        scope: 'scores',
+        label: nextPhase === 'stage2' ? 'Chuyển Chặng 2' : 'Chuyển Chặng 1',
+      }
     );
   };
 
@@ -2597,67 +2704,87 @@ export default function Leaderboard() {
     const existingGachaPlayers = Array.isArray(tournamentData?.gachaState?.players)
       ? tournamentData.gachaState.players
       : [];
-    const updatedGachaPlayers = existingGachaPlayers.map((p) => ({ ...p }));
-    cleaned.forEach((team, teamIdx) => {
-      const prevTeam = prevTeams.find((pt) => Number(pt.id) === Number(team.id));
-      const oldP1 = String(prevTeam?.player1 || '').trim().toLowerCase();
-      const oldP2 = String(prevTeam?.player2 || '').trim().toLowerCase();
-      const slot1Id = `p${teamIdx * 2 + 1}`;
-      const slot2Id = `p${teamIdx * 2 + 2}`;
+    const updatedGachaPlayers =
+      existingGachaPlayers.length === 0
+        ? buildGachaPlayersFromTeams(cleaned)
+        : existingGachaPlayers.map((p) => ({ ...p }));
+    const claimedGachaIndices = new Set();
+    if (existingGachaPlayers.length > 0) {
+      cleaned.forEach((team, teamIdx) => {
+        const prevTeam = prevTeams.find((pt) => Number(pt.id) === Number(team.id));
+        const oldP1 = String(prevTeam?.player1 || '').trim().toLowerCase();
+        const oldP2 = String(prevTeam?.player2 || '').trim().toLowerCase();
+        const slot1Id = `p${teamIdx * 2 + 1}`;
+        const slot2Id = `p${teamIdx * 2 + 2}`;
 
-      const memberIndices = [];
-      updatedGachaPlayers.forEach((p, idx) => {
-        if (Number(p.teamId) === Number(team.id)) memberIndices.push(idx);
-      });
-      if (memberIndices.length === 0) {
+        const memberIndices = [];
         updatedGachaPlayers.forEach((p, idx) => {
-          if (p.id === slot1Id || p.id === slot2Id) memberIndices.push(idx);
+          if (
+            !claimedGachaIndices.has(idx) &&
+            p?.teamId != null &&
+            Number(p.teamId) === Number(team.id)
+          ) {
+            memberIndices.push(idx);
+          }
         });
-      }
+        if (memberIndices.length < 2) {
+          updatedGachaPlayers.forEach((p, idx) => {
+            if (
+              !claimedGachaIndices.has(idx) &&
+              !memberIndices.includes(idx) &&
+              (p?.id === slot1Id || p?.id === slot2Id)
+            ) {
+              memberIndices.push(idx);
+            }
+          });
+        }
 
-      let idx1 = memberIndices.find(
-        (i) => oldP1 !== '' && String(updatedGachaPlayers[i].name || '').trim().toLowerCase() === oldP1
-      );
-      let idx2 = memberIndices.find(
-        (i) =>
-          i !== idx1 &&
-          oldP2 !== '' &&
-          String(updatedGachaPlayers[i].name || '').trim().toLowerCase() === oldP2
-      );
-      if (idx1 === undefined) {
-        idx1 = memberIndices.find((i) => i !== idx2 && updatedGachaPlayers[i].id === slot1Id);
-      }
-      if (idx2 === undefined) {
-        idx2 = memberIndices.find((i) => i !== idx1 && updatedGachaPlayers[i].id === slot2Id);
-      }
-      if (idx1 === undefined) {
-        idx1 = memberIndices.find((i) => i !== idx2);
-      }
-      if (idx2 === undefined) {
-        idx2 = memberIndices.find((i) => i !== idx1);
-      }
+        let idx1 = memberIndices.find(
+          (i) => oldP1 !== '' && String(updatedGachaPlayers[i].name || '').trim().toLowerCase() === oldP1
+        );
+        let idx2 = memberIndices.find(
+          (i) =>
+            i !== idx1 &&
+            oldP2 !== '' &&
+            String(updatedGachaPlayers[i].name || '').trim().toLowerCase() === oldP2
+        );
+        if (idx1 === undefined) {
+          idx1 = memberIndices.find((i) => i !== idx2 && updatedGachaPlayers[i].id === slot1Id);
+        }
+        if (idx2 === undefined) {
+          idx2 = memberIndices.find((i) => i !== idx1 && updatedGachaPlayers[i].id === slot2Id);
+        }
+        if (idx1 === undefined) {
+          idx1 = memberIndices.find((i) => i !== idx2);
+        }
+        if (idx2 === undefined) {
+          idx2 = memberIndices.find((i) => i !== idx1);
+        }
 
-      if (idx1 !== undefined) {
-        updatedGachaPlayers[idx1] = {
-          ...updatedGachaPlayers[idx1],
-          name: team.player1,
-          teamId: team.id,
-          teamName: team.teamName,
-          mascotId: team.mascotId,
-          avatar: team.player1Avatar || null,
-        };
-      }
-      if (idx2 !== undefined) {
-        updatedGachaPlayers[idx2] = {
-          ...updatedGachaPlayers[idx2],
-          name: team.player2,
-          teamId: team.id,
-          teamName: team.teamName,
-          mascotId: team.mascotId,
-          avatar: team.player2Avatar || null,
-        };
-      }
-    });
+        if (idx1 !== undefined) {
+          claimedGachaIndices.add(idx1);
+          updatedGachaPlayers[idx1] = {
+            ...updatedGachaPlayers[idx1],
+            name: team.player1,
+            teamId: team.id,
+            teamName: team.teamName,
+            mascotId: team.mascotId,
+            avatar: team.player1Avatar || null,
+          };
+        }
+        if (idx2 !== undefined) {
+          claimedGachaIndices.add(idx2);
+          updatedGachaPlayers[idx2] = {
+            ...updatedGachaPlayers[idx2],
+            name: team.player2,
+            teamId: team.id,
+            teamName: team.teamName,
+            mascotId: team.mascotId,
+            avatar: team.player2Avatar || null,
+          };
+        }
+      });
+    }
 
     await persistData(
       {
@@ -2679,16 +2806,49 @@ export default function Leaderboard() {
           []
         ),
       },
-      'Đã lưu 4 đội & đồng bộ sang trang Rút thăm.'
+      'Đã lưu 4 đội & đồng bộ sang trang Rút thăm.',
+      {
+        scope: 'teams',
+        label: 'Cập nhật 4 đội',
+      }
     );
   };
 
   const handleNormalizeFourTeams = async () => {
-    const freshFour = defaultTeams.map((t) => ({ ...t }));
+    const freshFour = defaultTeams.map((t) => ({
+      ...t,
+      avatar: null,
+      player1Avatar: null,
+      player2Avatar: null,
+    }));
+    const existingPlayers = Array.isArray(tournamentData?.players)
+      ? tournamentData.players
+      : [];
+    const syncedPlayers = existingPlayers.map((player) => {
+      const teamIdx = freshFour.findIndex((t) => Number(t.id) === Number(player.teamId));
+      if (teamIdx === -1) return player;
+      const team = freshFour[teamIdx];
+      if (Number(player.id) === teamIdx * 2 + 1) {
+        return { ...player, name: team.player1, teamName: team.teamName, avatar: null };
+      }
+      if (Number(player.id) === teamIdx * 2 + 2) {
+        return { ...player, name: team.player2, teamName: team.teamName, avatar: null };
+      }
+      return { ...player, teamName: team.teamName };
+    });
     setTeamsDraft(freshFour);
     await persistData(
       {
         teams: freshFour,
+        players: syncedPlayers,
+        ...(tournamentData?.gachaState
+          ? {
+              gachaState: {
+                ...tournamentData.gachaState,
+                players: buildGachaPlayersFromTeams(freshFour),
+              },
+            }
+          : {}),
         warmupMatches: [],
         stage2Matches: [],
         phase: 'warmup',
@@ -2700,7 +2860,11 @@ export default function Leaderboard() {
           []
         ),
       },
-      'Đã chuẩn hóa danh sách về 4 đội – 8 người chơi.'
+      'Đã chuẩn hóa danh sách về 4 đội – 8 người chơi.',
+      {
+        scope: 'normalize',
+        label: 'Chuẩn hóa 4 đội',
+      }
     );
   };
 
@@ -2712,7 +2876,11 @@ export default function Leaderboard() {
         stage2Matches: [],
         lastScoreEvent: buildScoreEvent('reset', 'warmup', null, 'Reset', []),
       },
-      'Đã xóa toàn bộ ván đấu & điểm về 0.'
+      'Đã xóa toàn bộ ván đấu & điểm về 0.',
+      {
+        scope: 'scores',
+        label: 'Reset bảng điểm',
+      }
     );
     setConfirmResetOpen(false);
     setEditingMatch(null);
@@ -2724,6 +2892,7 @@ export default function Leaderboard() {
     if (!file) return;
     try {
       const parsed = await parseBackupJsonFile(file);
+      const prevUndoEntry = captureUndoEntry(tournamentData, 'full', 'Nhập Backup');
       await saveTournamentData({
         ...parsed,
         lastScoreEvent: buildScoreEvent(
@@ -2734,11 +2903,166 @@ export default function Leaderboard() {
           []
         ),
       });
+      if (prevUndoEntry) {
+        setUndoStack((prev) => [...prev, prevUndoEntry].slice(-15));
+      }
       showToast('success', 'Đã khôi phục dữ liệu từ file backup.');
     } catch (err) {
       showToast('error', err?.message || 'File backup không hợp lệ.');
     } finally {
       event.target.value = '';
+    }
+  };
+
+  const leaderboardUndoTarget = useMemo(() => {
+    if (undoStack.length > 0) {
+      const entry = undoStack[undoStack.length - 1];
+      return {
+        source: 'stack',
+        entry,
+        label: entry.label,
+        detail: `Khôi phục trạng thái bảng điểm ngay trước thao tác "${entry.label}".`,
+      };
+    }
+    if (stage2Matches.length > 0) {
+      const label = `Ván ${WARMUP_MATCH_COUNT + stage2Matches.length} (Chặng 2)`;
+      return {
+        source: 'fallback_match',
+        stage: 'stage2',
+        index: stage2Matches.length - 1,
+        label,
+        detail: `Xóa kết quả ván gần nhất V${WARMUP_MATCH_COUNT + stage2Matches.length} (Chặng 2) khỏi bảng điểm.`,
+      };
+    }
+    if (warmupMatches.length > 0) {
+      const label = `Ván ${warmupMatches.length} (Warm up)`;
+      return {
+        source: 'fallback_match',
+        stage: 'warmup',
+        index: warmupMatches.length - 1,
+        label,
+        detail: `Xóa kết quả ván gần nhất V${warmupMatches.length} (Warm up) khỏi bảng điểm.`,
+      };
+    }
+    return null;
+  }, [undoStack, stage2Matches.length, warmupMatches.length]);
+
+  const handleConfirmLeaderboardUndo = async () => {
+    if (!isAdmin || !tournamentData || !leaderboardUndoTarget || saving) return;
+    setUndoModalOpen(false);
+
+    if (leaderboardUndoTarget.source === 'stack') {
+      const { entry } = leaderboardUndoTarget;
+      const snap = entry.snapshot;
+      let nextPartial = {};
+      if (entry.scope === 'scores') {
+        nextPartial = {
+          phase: snap.phase,
+          warmupMatches: snap.warmupMatches,
+          stage2Matches: snap.stage2Matches,
+        };
+      } else if (entry.scope === 'teams') {
+        nextPartial = {
+          teams: snap.teams,
+          players: snap.players,
+          ...(tournamentData.gachaState && Array.isArray(snap.gachaPlayers)
+            ? {
+                gachaState: {
+                  ...tournamentData.gachaState,
+                  players: snap.gachaPlayers,
+                },
+              }
+            : {}),
+        };
+      } else if (entry.scope === 'normalize') {
+        nextPartial = {
+          phase: snap.phase,
+          warmupMatches: snap.warmupMatches,
+          stage2Matches: snap.stage2Matches,
+          teams: snap.teams,
+          players: snap.players,
+          ...(tournamentData.gachaState && Array.isArray(snap.gachaPlayers)
+            ? {
+                gachaState: {
+                  ...tournamentData.gachaState,
+                  players: snap.gachaPlayers,
+                },
+              }
+            : {}),
+        };
+      } else if (entry.scope === 'full') {
+        nextPartial = {
+          phase: snap.phase,
+          warmupMatches: snap.warmupMatches,
+          stage2Matches: snap.stage2Matches,
+          teams: snap.teams,
+          players: snap.players,
+          ...(snap.gachaState ? { gachaState: snap.gachaState } : {}),
+          ...(snap.wheelState ? { wheelState: snap.wheelState } : {}),
+        };
+      }
+
+      const targetPhase = nextPartial.phase || phase;
+      const ok = await persistData(
+        {
+          ...nextPartial,
+          lastScoreEvent: buildScoreEvent(
+            'undo',
+            targetPhase === 'stage2' ? 'stage2' : 'warmup',
+            null,
+            entry.label,
+            []
+          ),
+        },
+        `Đã hoàn tác: ${entry.label}.`,
+        { skipUndo: true }
+      );
+      if (ok) {
+        setUndoStack((prev) => prev.slice(0, -1));
+        setEditingMatch(null);
+        setPendingDelete(null);
+        if (soundEnabled) playSoundCue('delete', audioCtxRef);
+      }
+      return;
+    }
+
+    const { stage, index, label } = leaderboardUndoTarget;
+    if (stage === 'stage2') {
+      const nextStage2 = stage2Matches.filter((_, i) => i !== index);
+      const ok = await persistData(
+        {
+          stage2Matches: nextStage2,
+          lastScoreEvent: buildScoreEvent('undo', 'stage2', index + 1, label, []),
+        },
+        `Đã hoàn tác: ${label}.`,
+        { skipUndo: true }
+      );
+      if (ok) {
+        setEditingMatch(null);
+        setPendingDelete(null);
+        if (soundEnabled) playSoundCue('delete', audioCtxRef);
+      }
+      return;
+    }
+
+    const nextWarmup = warmupMatches.filter((_, i) => i !== index);
+    const nextPhase =
+      stage2Matches.length === 0 && nextWarmup.length < WARMUP_MATCH_COUNT
+        ? 'warmup'
+        : phase;
+    const ok = await persistData(
+      {
+        warmupMatches: nextWarmup,
+        phase: nextPhase,
+        lastScoreEvent: buildScoreEvent('undo', 'warmup', index + 1, label, []),
+      },
+      `Đã hoàn tác: ${label}.`,
+      { skipUndo: true }
+    );
+    if (ok) {
+      setEditingMatch(null);
+      setPendingDelete(null);
+      if (soundEnabled) playSoundCue('delete', audioCtxRef);
     }
   };
 
@@ -2908,7 +3232,10 @@ export default function Leaderboard() {
     scoreReveal && (scoreReveal.type === 'match_add' || scoreReveal.type === 'match_edit')
   );
   const isBoardScoreDeleting = Boolean(
-    scoreReveal && (scoreReveal.type === 'match_delete' || scoreReveal.type === 'reset')
+    scoreReveal &&
+      (scoreReveal.type === 'match_delete' ||
+        scoreReveal.type === 'reset' ||
+        scoreReveal.type === 'undo')
   );
   const isBoardTeamsUpdating = Boolean(scoreReveal && scoreReveal.type === 'teams_edit');
   const isBoardPhaseSwitching = Boolean(scoreReveal && scoreReveal.type === 'phase_switch');
@@ -3029,6 +3356,23 @@ export default function Leaderboard() {
         </div>
 
         <div className="lb-top-right">
+          {isAdmin && (
+            <button
+              type="button"
+              disabled={!leaderboardUndoTarget || saving}
+              onClick={() => setUndoModalOpen(true)}
+              aria-label="Hoàn tác thao tác vừa rồi"
+              title={
+                leaderboardUndoTarget
+                  ? `Hoàn tác: ${leaderboardUndoTarget.label}`
+                  : 'Chưa có thao tác để hoàn tác'
+              }
+              className="lb-icon-btn disabled:cursor-not-allowed disabled:opacity-35"
+            >
+              <Undo2 aria-hidden="true" />
+            </button>
+          )}
+
           <button
             type="button"
             onClick={() => setSoundEnabled((prev) => !prev)}
@@ -3782,6 +4126,64 @@ export default function Leaderboard() {
         </div>
       )}
 
+      {/* Undo Confirmation Modal */}
+      {undoPresence.mounted && leaderboardUndoTarget && (
+        <div
+          className={`lb-modal-backdrop${undoPresence.closing ? ' is-closing' : ''}`}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setUndoModalOpen(false);
+          }}
+        >
+          <div className="lb-modal-card">
+            <div className="lb-modal-bar">
+              <div className="lb-mac-lights">
+                <button
+                  type="button"
+                  onClick={() => setUndoModalOpen(false)}
+                  aria-label="Đóng"
+                  className="lb-mac-dot lb-mac-dot--close"
+                />
+                <span className="lb-mac-dot lb-mac-dot--min" aria-hidden="true" />
+                <span className="lb-mac-dot lb-mac-dot--max" aria-hidden="true" />
+              </div>
+            </div>
+
+            <div className="flex flex-col items-center text-center">
+              <div className="lb-modal-emblem mb-3">
+                <Undo2 className="h-6 w-6 text-[#ffe296]" />
+              </div>
+              <h2 className="lb-drawer-heading text-xl text-[#fffdf4]">
+                Hoàn tác thao tác?
+              </h2>
+              <p className="mt-2.5 w-full rounded-xl border border-[#f5cb6c]/35 bg-black/30 px-3.5 py-2 text-sm font-bold text-[#ffe69a]">
+                {leaderboardUndoTarget.label}
+              </p>
+              <p className="mt-2 text-xs leading-relaxed text-[#c8fff4]/75">
+                {leaderboardUndoTarget.detail}
+              </p>
+            </div>
+
+            <div className="mt-5 flex flex-col gap-2">
+              <button
+                type="button"
+                disabled={saving}
+                onClick={handleConfirmLeaderboardUndo}
+                className="lb-drawer-btn-primary w-full cursor-pointer rounded-full py-2.5 text-xs font-extrabold tracking-[0.14em] uppercase disabled:opacity-55"
+              >
+                Xác nhận hoàn tác
+              </button>
+              <button
+                type="button"
+                onClick={() => setUndoModalOpen(false)}
+                className="lb-drawer-btn-ghost w-full cursor-pointer rounded-full py-2 text-xs font-semibold"
+              >
+                Hủy
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* BTC Control Slide-over Drawer */}
       {drawerPresence.mounted && (
         <div
@@ -3814,7 +4216,22 @@ export default function Leaderboard() {
                 </span>
               </div>
 
-              <div aria-hidden="true" />
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  disabled={!leaderboardUndoTarget || saving}
+                  onClick={() => setUndoModalOpen(true)}
+                  title={
+                    leaderboardUndoTarget
+                      ? `Hoàn tác: ${leaderboardUndoTarget.label}`
+                      : 'Chưa có thao tác để hoàn tác'
+                  }
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#f5cb6c]/45 bg-[#3b280c]/75 px-2.5 py-1 text-[10.5px] font-bold text-[#ffe69a] transition hover:border-[#ffe296] hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
+                >
+                  <Undo2 className="h-3 w-3" />
+                  <span className="hidden sm:inline">Hoàn tác</span>
+                </button>
+              </div>
             </div>
 
             {/* Drawer Tabs */}
@@ -4524,6 +4941,7 @@ export default function Leaderboard() {
                     onClick={async () => {
                       await signOutAdmin();
                       setIsAdmin(false);
+                      setUndoModalOpen(false);
                       setDrawerOpen(false);
                     }}
                     className="lb-drawer-btn-ghost flex w-full cursor-pointer items-center justify-center gap-2 rounded-full py-2.5 text-xs font-bold text-[#c8fff4] hover:border-[#f06c50]/60 hover:text-[#ffd7cf]"
