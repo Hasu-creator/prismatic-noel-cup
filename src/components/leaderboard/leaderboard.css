@@ -1466,6 +1466,7 @@ body.lb-no-scroll {
 /* ---------- 4 Team Rows & Distinct Tier Highlights (macOS Glass Cards) ---------- */
 .lb-rows {
   position: relative;
+  z-index: 20;
   contain: layout style;
   list-style: none;
   margin: 0;
@@ -1504,7 +1505,7 @@ body.lb-no-scroll {
   z-index: 1;
 }
 
-.lb-row > :not(.lb-r1-filigree):not(.lb-r1-border):not(.lb-r1-fire):not(.rank1-ambient-glow):not(.lb-row-flash-layer) {
+.lb-row > :not(.lb-r1-filigree):not(.lb-r1-border):not(.lb-r1-fire):not(.rank1-ambient-glow):not(.lb-row-flash-layer):not(.lb-total) {
   position: relative;
   z-index: 1;
 }
@@ -1739,6 +1740,15 @@ body.lb-no-scroll {
 
 .lb-row.r1.is-cm {
   z-index: 3;
+}
+
+.lb-row.r1:hover,
+.lb-row.is-cm:hover,
+.lb-row.r1.is-cm:hover,
+.lb-row.r1.is-meme-active,
+.lb-row.is-cm.is-meme-active,
+.lb-row.r1.is-cm.is-meme-active {
+  z-index: 30;
 }
 
 /* Champion — Frosted Imperial Gold & Crimson */
@@ -2145,6 +2155,7 @@ body.lb-no-scroll {
 
 .lb-total-ring {
   position: relative;
+  z-index: 1;
   width: clamp(78px, 9.6vh, 100px);
   height: clamp(78px, 9.6vh, 100px);
   aspect-ratio: 1 / 1;

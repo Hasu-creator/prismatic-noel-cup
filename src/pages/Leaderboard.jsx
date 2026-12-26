@@ -3565,7 +3565,9 @@ export default function Leaderboard() {
                       style={{ '--flash-d': `${idx * 75}ms` }}
                     />
                   )}
-                  {displayRank === 1 && <div className="lb-r1-border" aria-hidden="true" />}
+                  {displayRank === 1 && !isStage1Unplayed && (
+                    <div className="lb-r1-border" aria-hidden="true" />
+                  )}
                   {displayRank === 1 && (
                     <div className="lb-r1-filigree" aria-hidden="true">
                       <svg className="lb-r1-corner lb-r1-corner--tl" viewBox="0 0 36 36" fill="none">
@@ -3595,7 +3597,7 @@ export default function Leaderboard() {
                       mascot={mascot}
                       isChampion={!isStage1Tab && entry.isChampion}
                       isCheckmate={!isStage1Tab && entry.isCheckmate}
-                      isTop1={displayRank === 1}
+                      isTop1={displayRank === 1 && !isStage1Unplayed}
                       settled={stagePhase === 'settled'}
                     />
                     <div className="lb-team-txt">
@@ -3863,15 +3865,17 @@ export default function Leaderboard() {
                             />
                           )}
                         </strong>
-                        <span
-                          key={`ring-sub-${entry.teamId}-${wipeKey}`}
-                          className={wipeDirClass || undefined}
-                          style={wipeDirClass ? { '--wipe-d': `${idx * 35}ms` } : undefined}
-                        >
-                          {isStage1Tab
-                            ? (hasWarmupPlayed ? `Hạng ${entry.warmupRank}` : 'Chưa đấu')
-                            : `/ ${CHECKMATE_THRESHOLD}đ`}
-                        </span>
+                        {(!isStage1Tab || hasWarmupPlayed) && (
+                          <span
+                            key={`ring-sub-${entry.teamId}-${wipeKey}`}
+                            className={wipeDirClass || undefined}
+                            style={wipeDirClass ? { '--wipe-d': `${idx * 35}ms` } : undefined}
+                          >
+                            {isStage1Tab
+                              ? `Hạng ${entry.warmupRank}`
+                              : `/ ${CHECKMATE_THRESHOLD}đ`}
+                          </span>
+                        )}
                       </div>
                     </div>
                     {teamReveal && teamReveal.scoreDelta !== 0 && (
