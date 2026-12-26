@@ -7,6 +7,7 @@ import { get, onValue, ref, set } from 'firebase/database';
 import { initialTournamentData } from '../data/mockData';
 import { auth, db, isFirebaseConfigured } from '../lib/firebase';
 import { normalizeAvatarValue } from '../utils/avatarUpload';
+import { normalizeCheckmateThreshold } from '../utils/scoring';
 
 const LOCAL_STORAGE_KEY = 'prismatic_noel_tournament_v2';
 const ADMIN_SESSION_KEY = 'prismatic_noel_admin_session';
@@ -506,6 +507,10 @@ export function normalizeTournamentData(raw) {
 
   return {
     phase: raw.phase === 'stage2' ? 'stage2' : 'warmup',
+    checkmateThreshold: normalizeCheckmateThreshold(
+      raw.checkmateThreshold,
+      fallback.checkmateThreshold
+    ),
     teams: reconciledTeams,
     warmupMatches: Array.isArray(raw.warmupMatches) ? raw.warmupMatches : [],
     stage2Matches: Array.isArray(raw.stage2Matches) ? raw.stage2Matches : [],

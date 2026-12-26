@@ -1,3 +1,5 @@
+import { DEFAULT_CHECKMATE_THRESHOLD } from '../utils/scoring';
+
 export const teams = [
   {
     id: 1,
@@ -293,6 +295,7 @@ export const initialGachaState = {
 
 export const initialTournamentData = {
   phase: 'warmup',
+  checkmateThreshold: DEFAULT_CHECKMATE_THRESHOLD,
   teams,
   warmupMatches: [],
   stage2Matches: [],

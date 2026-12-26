@@ -2,7 +2,38 @@ export const WARMUP_MATCH_COUNT = 2;
 export const WARMUP_POINTS = [5, 4, 3, 2];
 export const SEED_BONUS_BY_RANK = [7, 5, 3, 2];
 export const STAGE2_POINTS = [7, 5, 3, 2];
-export const CHECKMATE_THRESHOLD = 18;
+export const MIN_CHECKMATE_THRESHOLD = 8;
+export const MAX_CHECKMATE_THRESHOLD = 50;
+export const DEFAULT_CHECKMATE_THRESHOLD = 12;
+export const CHECKMATE_THRESHOLD = DEFAULT_CHECKMATE_THRESHOLD;
+
+/**
+ * Chuẩn hóa mốc điểm Checkmate về số nguyên hợp lệ [8..50].
+ * Giới hạn tối thiểu là 8 (> điểm khởi đầu cao nhất +7) để Chặng 1 không thể mở Checkmate sớm.
+ */
+export function normalizeCheckmateThreshold(value, fallback = DEFAULT_CHECKMATE_THRESHOLD) {
+  const safeFallback = Number.isFinite(Number(fallback))
+    ? Math.max(MIN_CHECKMATE_THRESHOLD, Math.min(MAX_CHECKMATE_THRESHOLD, Math.round(Number(fallback))))
+    : DEFAULT_CHECKMATE_THRESHOLD;
+  if (value === null || value === undefined || value === '') return safeFallback;
+  const num = Number(value);
+  if (!Number.isFinite(num)) return safeFallback;
+  return Math.max(MIN_CHECKMATE_THRESHOLD, Math.min(MAX_CHECKMATE_THRESHOLD, Math.round(num)));
+}
+
+/**
+ * Ước tính số ván tối thiểu toàn giải (tính cả vòng loại Chặng 1) để có đội vô địch theo mốc Checkmate.
+ */
+export function estimateMinGamesForCheckmate(threshold = DEFAULT_CHECKMATE_THRESHOLD) {
+  const safeThreshold = normalizeCheckmateThreshold(threshold);
+  const maxSeedBonus = SEED_BONUS_BY_RANK[0] ?? 7;
+  const maxStage2Gain = STAGE2_POINTS[0] ?? 7;
+  const stage2MatchesToUnlock = Math.max(
+    1,
+    Math.ceil(Math.max(1, safeThreshold - maxSeedBonus) / maxStage2Gain)
+  );
+  return WARMUP_MATCH_COUNT + stage2MatchesToUnlock + 1;
+}
 
 /**
  * Kiểm tra dữ liệu 4 vị trí Top 1 - Top 4 của một ván đấu.
@@ -91,17 +122,19 @@ function getTieBreakReason(higher, lower, isWarmupView, hasStage2) {
 
 /**
  * Tính bảng xếp hạng toàn giải: Warm up (5-4-3-2) -> Điểm khởi đầu (+7/+5/+3/+2)
- * -> Chặng 2 (7-5-3-2) -> Checkmate (>= 18 điểm) & Vô địch chuẩn TFT.
+ * -> Chặng 2 (7-5-3-2) -> Checkmate (>= checkmateThreshold) & Vô địch chuẩn TFT.
  */
 export function calculateStandings(
   teams = [],
   warmupMatches = [],
   stage2Matches = [],
-  phase = 'warmup'
+  phase = 'warmup',
+  checkmateThreshold = CHECKMATE_THRESHOLD
 ) {
   const safeTeams = Array.isArray(teams) ? teams : [];
   const safeWarmup = Array.isArray(warmupMatches) ? warmupMatches : [];
   const safeStage2 = Array.isArray(stage2Matches) ? stage2Matches : [];
+  const threshold = normalizeCheckmateThreshold(checkmateThreshold);
 
   const statsMap = new Map();
 
@@ -181,10 +214,10 @@ export function calculateStandings(
     entry.warmupRank = index + 1;
     entry.seedBonus = safeWarmup.length > 0 ? (SEED_BONUS_BY_RANK[index] ?? 0) : 0;
     entry.totalStage2Score = entry.seedBonus;
-    entry.isCheckmate = entry.totalStage2Score >= CHECKMATE_THRESHOLD;
+    entry.isCheckmate = entry.totalStage2Score >= threshold;
   });
 
-  // Bước 3: Chặng 2 (7 - 5 - 3 - 2) + Kiểm tra Checkmate (>= 18đ) & Vô địch chuẩn TFT
+  // Bước 3: Chặng 2 (7 - 5 - 3 - 2) + Kiểm tra Checkmate (>= threshold) & Vô địch chuẩn TFT
   let championFound = false;
 
   safeStage2.forEach((match, matchIndex) => {
@@ -223,7 +256,7 @@ export function calculateStandings(
 
     // Cập nhật trạng thái Checkmate sau khi kết thúc ván đấu
     for (const entry of statsMap.values()) {
-      if (!entry.isCheckmate && entry.totalStage2Score >= CHECKMATE_THRESHOLD) {
+      if (!entry.isCheckmate && entry.totalStage2Score >= threshold) {
         entry.isCheckmate = true;
         entry.unlockedCheckmateInMatch = matchIndex + 1;
       }
