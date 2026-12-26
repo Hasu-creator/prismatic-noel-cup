@@ -1871,6 +1871,7 @@ export default function Leaderboard() {
 
     if (currentChampionId && currentChampionId !== prevChampionIdRef.current) {
       setFinalMatchAlert(null);
+      setDrawerOpen(false);
       setShowChampionOverlay(true);
       if (soundEnabled) playSoundCue('champion', audioCtxRef);
     } else if (!currentChampionId) {
@@ -2056,7 +2057,7 @@ export default function Leaderboard() {
       const actionLabel = eventType === 'match_edit' ? 'Điều chỉnh' : 'Cập nhật';
       const labelPart = matchLabel ? ` ${matchLabel}` : '';
       bannerText = winnerName
-        ? `${actionLabel}${labelPart} · Top 1: ${winnerName} (+${MATCH_POINTS[0]}đ)`
+        ? `${actionLabel}${labelPart} · Top 1: ${winnerName} (+${MATCH_POINTS[0]})`
         : `${actionLabel}${labelPart}`;
       bannerTone = 'gold';
     } else if (eventType === 'match_delete') {
@@ -2197,9 +2198,15 @@ export default function Leaderboard() {
   ]);
 
   useEffect(() => {
-    if (!drawerOpen && !loginModalOpen && !undoModalOpen) return undefined;
+    if (!drawerOpen && !loginModalOpen && !undoModalOpen && !showChampionOverlay) {
+      return undefined;
+    }
     const handleKeyDown = (event) => {
       if (event.key !== 'Escape') return;
+      if (showChampionOverlay) {
+        setShowChampionOverlay(false);
+        return;
+      }
       if (undoModalOpen) {
         setUndoModalOpen(false);
         return;
@@ -2212,7 +2219,7 @@ export default function Leaderboard() {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [drawerOpen, loginModalOpen, undoModalOpen]);
+  }, [drawerOpen, loginModalOpen, undoModalOpen, showChampionOverlay]);
 
   const showToast = useCallback((type, text) => {
     setStatusMessage({ type, text });
@@ -3299,7 +3306,19 @@ export default function Leaderboard() {
                           title={entry.teamName}
                         />
                         {entry.isChampion ? (
-                          <span className="lb-row-badge lb-row-badge--champ">Quán Quân</span>
+                          <span
+                            className="lb-row-badge lb-row-badge--champ"
+                            title={entry.tieBreakNote || undefined}
+                          >
+                            Quán Quân
+                          </span>
+                        ) : entry.tieBreakNote ? (
+                          <span
+                            className="lb-row-badge lb-row-badge--tb"
+                            title={`Hơn chỉ số phụ: ${entry.tieBreakNote}`}
+                          >
+                            {entry.tieBreakNote}
+                          </span>
                         ) : null}
                         {teamReveal && teamReveal.rankDelta !== 0 ? (
                           <span
@@ -3365,7 +3384,7 @@ export default function Leaderboard() {
                           settled={stagePhase === 'settled'}
                           title={
                             m
-                              ? `${label} · Top ${m.rank} (+${m.points}đ)`
+                              ? `${label} · Top ${m.rank} (+${m.points})`
                               : `${label} · Chưa đấu`
                           }
                         />
@@ -3449,7 +3468,6 @@ export default function Leaderboard() {
                             />
                           )}
                         </strong>
-                        {!isUnplayed && <span>/ {MAX_TOTAL_SCORE}đ</span>}
                       </div>
                     </div>
                     {teamReveal && teamReveal.scoreDelta !== 0 && (
@@ -3462,8 +3480,8 @@ export default function Leaderboard() {
                         aria-hidden="true"
                       >
                         {teamReveal.scoreDelta > 0
-                          ? `+${teamReveal.scoreDelta}đ`
-                          : `${teamReveal.scoreDelta}đ`}
+                          ? `+${teamReveal.scoreDelta}`
+                          : `${teamReveal.scoreDelta}`}
                       </span>
                     )}
                   </div>
@@ -3511,7 +3529,7 @@ export default function Leaderboard() {
                   </span>
                   <span className="lb-series-pill-sep" aria-hidden="true">·</span>
                   <span className="lb-series-pill-scale">
-                    {MATCH_POINTS.map((p) => `+${p}`).join(' / ')}đ
+                    Rank {MATCH_POINTS.map((p) => `+${p}`).join(' / ')}
                   </span>
                 </>
               )}
@@ -3524,6 +3542,7 @@ export default function Leaderboard() {
               disabled={!hasChampion}
               onClick={() => {
                 if (!hasChampion) return;
+                setDrawerOpen(false);
                 if (soundEnabled) playSoundCue('champion', audioCtxRef);
                 setShowChampionOverlay(true);
               }}
@@ -3534,7 +3553,7 @@ export default function Leaderboard() {
               }
               className={`lb-champ-trigger${hasChampion ? ' is-ready' : ''}`}
             >
-              {!hasChampion && <Lock aria-hidden="true" />}
+              {hasChampion ? <Crown aria-hidden="true" /> : <Lock aria-hidden="true" />}
               <span>Vinh danh Quán Quân</span>
             </button>
           </div>
@@ -3861,7 +3880,7 @@ export default function Leaderboard() {
                       </span>
                     </div>
                     <span className="lb-drawer-num rounded-full border border-[#f5cb6c]/35 bg-[#f5cb6c]/12 px-2.5 py-0.5 text-[10.5px] font-bold text-[#ffe69a]">
-                      {MATCH_POINTS.map((p) => `+${p}`).join(' · ')}đ
+                      Rank {MATCH_POINTS.map((p) => `+${p}`).join(' · ')}
                     </span>
                   </div>
 

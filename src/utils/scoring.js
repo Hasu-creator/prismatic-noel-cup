@@ -1,5 +1,5 @@
 export const TOTAL_MATCHES = 3;
-export const MATCH_POINTS = [8, 4, 2, 1];
+export const MATCH_POINTS = [4, 3, 2, 1];
 export const MAX_TOTAL_SCORE = TOTAL_MATCHES * MATCH_POINTS[0];
 
 /**
@@ -50,6 +50,13 @@ function getPlacementsArray(match) {
   return [];
 }
 
+/**
+ * Xác định lý do phân hạng phụ khi 2 đội bằng tổng điểm:
+ * 1. Tổng điểm tích lũy cao hơn
+ * 2. Số lần giành Top 1 nhiều hơn
+ * 3. Thứ hạng cao hơn ở ván đấu gần nhất
+ * 4. Số lần giành Top 2 nhiều hơn
+ */
 function getTieBreakReason(higher, lower) {
   if (!higher || !lower) return null;
   if (higher.topCounts[0] !== lower.topCounts[0]) return 'Hơn số Top 1';
@@ -60,12 +67,16 @@ function getTieBreakReason(higher, lower) {
     return 'Hơn ván gần nhất';
   }
   if (higher.topCounts[1] !== lower.topCounts[1]) return 'Hơn số Top 2';
-  if (higher.topCounts[2] !== lower.topCounts[2]) return 'Hơn số Top 3';
   return null;
 }
 
 /**
- * Tính bảng xếp hạng thể thức 3 trận cộng dồn điểm (8 - 4 - 2 - 1).
+ * Tính bảng xếp hạng 3 trận theo điểm rank cộng dồn (+4 / +3 / +2 / +1).
+ * Thứ tự ưu tiên khi bằng điểm:
+ * 1. Tổng điểm tích lũy cao hơn
+ * 2. Số lần giành Top 1 nhiều hơn
+ * 3. Thứ hạng cao hơn ở ván đấu gần nhất
+ * 4. Số lần giành Top 2 nhiều hơn
  * - Khi hoàn thành 2/3 trận (còn 1 trận cuối): đội dẫn đầu bật trạng thái lửa (isFinalMatchLead).
  * - Khi hoàn thành đủ 3/3 trận: đội hạng 1 sau chỉ số phụ trở thành Nhà Vô Địch (isChampion).
  */
@@ -118,16 +129,19 @@ export function calculateStandings(teams = [], matches = []) {
 
   const finalSorted = Array.from(statsMap.values()).sort((a, b) => {
     if (!hasMatches) return a.teamId - b.teamId;
+    // 1. Tổng điểm tích lũy cao hơn
     if (b.totalScore !== a.totalScore) return b.totalScore - a.totalScore;
+    // 2. Số lần giành Top 1 nhiều hơn
     if (b.topCounts[0] !== a.topCounts[0]) return b.topCounts[0] - a.topCounts[0];
+    // 3. Thứ hạng cao hơn ở ván đấu gần nhất
     if (b.lastMatchIndex !== a.lastMatchIndex) {
       return b.lastMatchIndex - a.lastMatchIndex;
     }
     if (a.lastMatchRank !== b.lastMatchRank) {
       return a.lastMatchRank - b.lastMatchRank;
     }
+    // 4. Số lần giành Top 2 nhiều hơn
     if (b.topCounts[1] !== a.topCounts[1]) return b.topCounts[1] - a.topCounts[1];
-    if (b.topCounts[2] !== a.topCounts[2]) return b.topCounts[2] - a.topCounts[2];
     return a.teamId - b.teamId;
   });
 
