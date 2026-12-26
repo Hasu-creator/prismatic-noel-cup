@@ -7,7 +7,7 @@ import { get, onValue, ref, set } from 'firebase/database';
 import { initialTournamentData } from '../data/mockData';
 import { auth, db, isFirebaseConfigured } from '../lib/firebase';
 import { normalizeAvatarValue } from '../utils/avatarUpload';
-import { normalizeCheckmateThreshold } from '../utils/scoring';
+import { TOTAL_MATCHES } from '../utils/scoring';
 
 const LOCAL_STORAGE_KEY = 'prismatic_noel_tournament_v2';
 const ADMIN_SESSION_KEY = 'prismatic_noel_admin_session';
@@ -475,7 +475,7 @@ export function normalizeTournamentData(raw) {
       ? {
           id: String(rawEvent.id),
           type: String(rawEvent.type || 'match_add'),
-          stage: rawEvent.stage === 'stage2' ? 'stage2' : 'warmup',
+          stage: String(rawEvent.stage || 'series'),
           matchNumber: Number.isFinite(Number(rawEvent.matchNumber))
             ? Number(rawEvent.matchNumber)
             : null,
@@ -505,15 +505,18 @@ export function normalizeTournamentData(raw) {
   const { teams: reconciledTeams, gachaPlayers: reconciledGachaPlayers } =
     reconcileTeamAndGachaPlayers(baseTeams, normalizedGacha.players);
 
+  const legacyMatches = [
+    ...(Array.isArray(raw.warmupMatches) ? raw.warmupMatches : []),
+    ...(Array.isArray(raw.stage2Matches) ? raw.stage2Matches : []),
+  ];
+  const matches = (Array.isArray(raw.matches) ? raw.matches : legacyMatches).slice(
+    0,
+    TOTAL_MATCHES
+  );
+
   return {
-    phase: raw.phase === 'stage2' ? 'stage2' : 'warmup',
-    checkmateThreshold: normalizeCheckmateThreshold(
-      raw.checkmateThreshold,
-      fallback.checkmateThreshold
-    ),
     teams: reconciledTeams,
-    warmupMatches: Array.isArray(raw.warmupMatches) ? raw.warmupMatches : [],
-    stage2Matches: Array.isArray(raw.stage2Matches) ? raw.stage2Matches : [],
+    matches,
     players:
       Array.isArray(raw.players) && raw.players.length > 0
         ? raw.players

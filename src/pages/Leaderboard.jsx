@@ -11,8 +11,6 @@ import {
   Flame,
   Lock,
   LogOut,
-  Minus,
-  Plus,
   RotateCcw,
   Settings2,
   ShieldCheck,
@@ -41,15 +39,10 @@ import {
   subscribeTournamentData,
 } from '../services/tournamentService';
 import {
-  CHECKMATE_THRESHOLD,
-  MAX_CHECKMATE_THRESHOLD,
-  MIN_CHECKMATE_THRESHOLD,
-  STAGE2_POINTS,
-  WARMUP_MATCH_COUNT,
-  WARMUP_POINTS,
+  MATCH_POINTS,
+  MAX_TOTAL_SCORE,
+  TOTAL_MATCHES,
   calculateStandings,
-  estimateMinGamesForCheckmate,
-  normalizeCheckmateThreshold,
   validateMatchPlacements,
 } from '../utils/scoring';
 import {
@@ -1483,7 +1476,6 @@ export default function Leaderboard() {
   const [tournamentData, setTournamentData] = useState(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(true);
-  const [viewStage, setViewStage] = useState(null); // null = tự động | 'warmup' | 'stage2'
   const [activeMemeRank, setActiveMemeRank] = useState(null); // null | 1 | 4
 
   // Admin modal & drawer state
@@ -1498,22 +1490,20 @@ export default function Leaderboard() {
   const [saving, setSaving] = useState(false);
   const [statusMessage, setStatusMessage] = useState(null);
 
-  // Form nhập/sửa ván đấu
-  const [entryStage, setEntryStage] = useState('warmup'); // 'warmup' | 'stage2'
-  const [editingMatch, setEditingMatch] = useState(null); // { stage, index } | null
+  // Form nhập/sửa ván đấu (0..2)
+  const [editingMatchIndex, setEditingMatchIndex] = useState(null);
   const [placementsDraft, setPlacementsDraft] = useState([null, null, null, null]);
-  const [pendingDelete, setPendingDelete] = useState(null); // { stage, index } | null
+  const [pendingDeleteIndex, setPendingDeleteIndex] = useState(null);
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
   const [undoStack, setUndoStack] = useState([]);
   const [undoModalOpen, setUndoModalOpen] = useState(false);
-  const [checkmateDraft, setCheckmateDraft] = useState(String(CHECKMATE_THRESHOLD));
 
   // Form chỉnh sửa đội
   const [teamsDraft, setTeamsDraft] = useState([]);
   const [dualAvatarMap, setDualAvatarMap] = useState({});
 
   // Broadcast notifications & celebration
-  const [checkmateAlert, setCheckmateAlert] = useState(null);
+  const [finalMatchAlert, setFinalMatchAlert] = useState(null);
   const [showChampionOverlay, setShowChampionOverlay] = useState(false);
 
   // Real-time sync status & live score-update reveal choreography
@@ -1540,19 +1530,17 @@ export default function Leaderboard() {
   const [stagePhase, setStagePhase] = useState(() =>
     isReducedMotionPreferred() ? 'settled' : 'waiting'
   );
-  const [stageTransition, setStageTransition] = useState({ seq: 0, dir: 'fwd' });
 
   const audioCtxRef = useRef(null);
   const fileInputRef = useRef(null);
   const initializedRef = useRef(false);
-  const prevCheckmateIdsRef = useRef(new Set());
+  const prevFinalLeadIdRef = useRef(null);
   const prevChampionIdRef = useRef(null);
-  const lastCheckmateAlertRef = useRef(null);
+  const lastFinalMatchAlertRef = useRef(null);
   const rowNodesRef = useRef(new Map());
   const prevRowTopsRef = useRef(new Map());
   const prevOrderRef = useRef('');
   const flipCleanupRef = useRef(new Map());
-  const prevBoardTabRef = useRef(null);
   const syncInitializedRef = useRef(false);
   const syncPulseTimerRef = useRef(0);
   const prevScoreSnapshotRef = useRef(null);
@@ -1563,9 +1551,9 @@ export default function Leaderboard() {
   const boardRef = useRef(null);
 
   const showUpdateBanner = Boolean(
-    scoreReveal && scoreReveal.bannerText && !checkmateAlert && !showChampionOverlay
+    scoreReveal && scoreReveal.bannerText && !finalMatchAlert && !showChampionOverlay
   );
-  const toastPresence = useAnimatedPresence(Boolean(checkmateAlert), 240);
+  const toastPresence = useAnimatedPresence(Boolean(finalMatchAlert), 240);
   const updateBannerPresence = useAnimatedPresence(showUpdateBanner, 240);
   const champPresence = useAnimatedPresence(showChampionOverlay, 240);
   const loginPresence = useAnimatedPresence(loginModalOpen, 220);
@@ -1573,8 +1561,8 @@ export default function Leaderboard() {
   const drawerPresence = useAnimatedPresence(isAdmin && drawerOpen, 240);
   const drawerToastPresence = useAnimatedPresence(Boolean(statusMessage), 200);
 
-  if (checkmateAlert) {
-    lastCheckmateAlertRef.current = checkmateAlert;
+  if (finalMatchAlert) {
+    lastFinalMatchAlertRef.current = finalMatchAlert;
   }
   if (showUpdateBanner) {
     lastBannerRef.current = scoreReveal;
@@ -1776,59 +1764,24 @@ export default function Leaderboard() {
     Array.isArray(storedTeams) && storedTeams.length === defaultTeams.length
       ? storedTeams
       : defaultTeams;
-  const warmupMatches = tournamentData?.warmupMatches || [];
-  const stage2Matches = tournamentData?.stage2Matches || [];
-  const phase = tournamentData?.phase || 'warmup';
-  const checkmateThreshold = normalizeCheckmateThreshold(
-    tournamentData?.checkmateThreshold
-  );
+  const matches = tournamentData?.matches || [];
+  const hasMatchesPlayed = matches.length > 0;
 
   const standings = useMemo(
-    () =>
-      calculateStandings(
-        teams,
-        warmupMatches,
-        stage2Matches,
-        phase,
-        checkmateThreshold
-      ),
-    [teams, warmupMatches, stage2Matches, phase, checkmateThreshold]
+    () => calculateStandings(teams, matches),
+    [teams, matches]
   );
 
-  const isWarmupView = phase === 'warmup' && stage2Matches.length === 0;
   const championEntry = useMemo(
     () => standings.find((entry) => entry.isChampion) || null,
     [standings]
   );
-
-  const parsedCheckmateDraft = Number(checkmateDraft);
-  const isCheckmateDraftValid =
-    String(checkmateDraft).trim() !== '' &&
-    Number.isInteger(parsedCheckmateDraft) &&
-    parsedCheckmateDraft >= MIN_CHECKMATE_THRESHOLD &&
-    parsedCheckmateDraft <= MAX_CHECKMATE_THRESHOLD;
-  const previewCheckmateThreshold = isCheckmateDraftValid
-    ? parsedCheckmateDraft
-    : checkmateThreshold;
-  const hasCheckmateDraftChange =
-    isCheckmateDraftValid && previewCheckmateThreshold !== checkmateThreshold;
-  const checkmatePreviewStandings = useMemo(() => {
-    if (!hasCheckmateDraftChange || stage2Matches.length === 0) return null;
-    return calculateStandings(
-      teams,
-      warmupMatches,
-      stage2Matches,
-      phase,
-      previewCheckmateThreshold
-    );
-  }, [
-    hasCheckmateDraftChange,
-    stage2Matches,
-    teams,
-    warmupMatches,
-    phase,
-    previewCheckmateThreshold,
-  ]);
+  const hasChampion = Boolean(championEntry);
+  const finalMatchLeader = useMemo(
+    () => standings.find((entry) => entry.isFinalMatchLead) || null,
+    [standings]
+  );
+  const isFinalMatchStage = matches.length === TOTAL_MATCHES - 1 && !hasChampion;
 
   const teamById = useMemo(() => {
     const map = new Map();
@@ -1837,21 +1790,6 @@ export default function Leaderboard() {
     });
     return map;
   }, [teams]);
-
-  // Đồng bộ tab nhập mặc định theo tiến độ ván đấu
-  useEffect(() => {
-    if (!tournamentData || editingMatch) return;
-    if (phase === 'stage2' || warmupMatches.length >= WARMUP_MATCH_COUNT) {
-      setEntryStage('stage2');
-    } else {
-      setEntryStage('warmup');
-    }
-  }, [phase, warmupMatches.length, tournamentData, editingMatch]);
-
-  // Đồng bộ draft mốc Checkmate khi dữ liệu thay đổi từ cloud/undo
-  useEffect(() => {
-    setCheckmateDraft(String(checkmateThreshold));
-  }, [checkmateThreshold]);
 
   // Đồng bộ draft đội khi mở tab đội
   useEffect(() => {
@@ -1918,70 +1856,54 @@ export default function Leaderboard() {
     };
   }, [teams, teamsDraft]);
 
-  // Phát hiện đội mới mở Checkmate hoặc Vô địch theo thời gian thực
+  // Phát hiện bước vào ván cuối (2/3 -> lửa nổi lên ở Top 1) hoặc xác định Nhà Vô Địch (3/3)
   useEffect(() => {
     if (!tournamentData) return;
-    const currentCheckmates = new Set(
-      standings.filter((s) => s.isCheckmate && !s.isChampion).map((s) => s.teamId)
-    );
     const currentChampionId = championEntry?.teamId ?? null;
+    const currentFinalLeadId = finalMatchLeader?.teamId ?? null;
 
     if (!initializedRef.current) {
       initializedRef.current = true;
-      prevCheckmateIdsRef.current = currentCheckmates;
       prevChampionIdRef.current = currentChampionId;
+      prevFinalLeadIdRef.current = currentFinalLeadId;
       return;
     }
 
     if (currentChampionId && currentChampionId !== prevChampionIdRef.current) {
-      setCheckmateAlert(null);
+      setFinalMatchAlert(null);
       setShowChampionOverlay(true);
       if (soundEnabled) playSoundCue('champion', audioCtxRef);
     } else if (!currentChampionId) {
       if (prevChampionIdRef.current) {
         setShowChampionOverlay(false);
       }
-      const newlyCheckmated = standings.filter(
-        (s) =>
-          s.isCheckmate &&
-          !s.isChampion &&
-          !prevCheckmateIdsRef.current.has(s.teamId)
-      );
-      if (newlyCheckmated.length > 0) {
-        setCheckmateAlert({
-          text: newlyCheckmated.map((t) => t.teamName).join(', '),
-          threshold: checkmateThreshold,
+      if (currentFinalLeadId && currentFinalLeadId !== prevFinalLeadIdRef.current) {
+        setFinalMatchAlert({
+          teamName: finalMatchLeader.teamName,
+          score: finalMatchLeader.totalScore,
         });
         if (soundEnabled) playSoundCue('checkmate', audioCtxRef);
-      } else if (currentCheckmates.size === 0 && prevCheckmateIdsRef.current.size > 0) {
-        setCheckmateAlert(null);
+      } else if (!currentFinalLeadId && prevFinalLeadIdRef.current) {
+        setFinalMatchAlert(null);
       }
     }
 
-    prevCheckmateIdsRef.current = currentCheckmates;
     prevChampionIdRef.current = currentChampionId;
-  }, [standings, championEntry, tournamentData, soundEnabled, checkmateThreshold]);
+    prevFinalLeadIdRef.current = currentFinalLeadId;
+  }, [championEntry, finalMatchLeader, tournamentData, soundEnabled]);
 
-  // Phát hiện mọi thay đổi real-time (điểm, chặng, mốc Checkmate, đội, backup, reset) và kích hoạt chuỗi animation
+  // Phát hiện mọi thay đổi real-time (điểm, đội, backup, reset) và kích hoạt chuỗi animation
   useEffect(() => {
     if (!tournamentData) return;
 
-    const warmupSig = JSON.stringify(warmupMatches);
-    const stage2Sig = JSON.stringify(stage2Matches);
+    const matchesSig = JSON.stringify(matches);
     const teamsSig = JSON.stringify(teams);
-    const scoreSignature = `${warmupSig}|${stage2Sig}`;
     const lastEventId = tournamentData.lastScoreEvent?.id ?? null;
 
-    const warmupMap = new Map();
-    const stage2Map = new Map();
+    const scoreMap = new Map();
     standings.forEach((entry) => {
-      warmupMap.set(entry.teamId, {
-        score: entry.warmupPoints,
-        rank: entry.warmupRank,
-        seedBonus: entry.seedBonus,
-      });
-      stage2Map.set(entry.teamId, {
-        score: entry.totalStage2Score,
+      scoreMap.set(entry.teamId, {
+        score: entry.totalScore,
         rank: entry.rank,
       });
     });
@@ -1998,24 +1920,16 @@ export default function Leaderboard() {
       });
     });
 
-    const currentCheckmateIds = new Set(
-      standings.filter((s) => s.isCheckmate && !s.isChampion).map((s) => s.teamId)
-    );
     const currentChampionId = championEntry?.teamId ?? null;
+    const currentFinalLeadId = finalMatchLeader?.teamId ?? null;
 
     const nextSnapshot = {
-      scoreSignature,
-      warmupSig,
-      stage2Sig,
+      matchesSig,
       teamsSig,
-      phase,
-      checkmateThreshold,
       championId: currentChampionId,
-      checkmateIds: currentCheckmateIds,
-      warmupMatches,
-      stage2Matches,
-      warmupMap,
-      stage2Map,
+      finalLeadId: currentFinalLeadId,
+      matches,
+      scoreMap,
       teamsMap,
       lastEventId,
     };
@@ -2026,19 +1940,11 @@ export default function Leaderboard() {
       return;
     }
 
-    const scoresChanged = scoreSignature !== prev.scoreSignature;
+    const scoresChanged = matchesSig !== prev.matchesSig;
     const teamsChanged = teamsSig !== prev.teamsSig;
-    const phaseChanged = phase !== prev.phase;
-    const thresholdChanged = checkmateThreshold !== prev.checkmateThreshold;
     const eventChanged = lastEventId !== prev.lastEventId;
 
-    if (
-      !scoresChanged &&
-      !teamsChanged &&
-      !phaseChanged &&
-      !thresholdChanged &&
-      !eventChanged
-    ) {
+    if (!scoresChanged && !teamsChanged && !eventChanged) {
       prevScoreSnapshotRef.current = nextSnapshot;
       return;
     }
@@ -2050,43 +1956,20 @@ export default function Leaderboard() {
     if (isNewEvent && evt.type) {
       eventType = evt.type;
     } else if (scoresChanged) {
-      if (warmupMatches.length === 0 && stage2Matches.length === 0) {
+      if (matches.length === 0) {
         eventType = 'reset';
-      } else if (
-        warmupMatches.length < prev.warmupMatches.length ||
-        stage2Matches.length < prev.stage2Matches.length
-      ) {
+      } else if (matches.length < prev.matches.length) {
         eventType = 'match_delete';
-      } else if (
-        warmupMatches.length > prev.warmupMatches.length ||
-        stage2Matches.length > prev.stage2Matches.length
-      ) {
+      } else if (matches.length > prev.matches.length) {
         eventType = 'match_add';
       } else {
         eventType = 'match_edit';
       }
-    } else if (teamsChanged && phaseChanged) {
-      eventType = 'backup_restore';
     } else if (teamsChanged) {
       eventType = 'teams_edit';
-    } else if (thresholdChanged) {
-      eventType = 'checkmate_threshold';
-    } else if (phaseChanged) {
-      eventType = 'phase_switch';
     } else {
       prevScoreSnapshotRef.current = nextSnapshot;
       return;
-    }
-
-    let updatedStage = phase === 'stage2' ? 'stage2' : 'warmup';
-    if (eventType === 'phase_switch') {
-      updatedStage = phase === 'stage2' ? 'stage2' : 'warmup';
-    } else if (isNewEvent && (evt.stage === 'warmup' || evt.stage === 'stage2')) {
-      updatedStage = evt.stage;
-    } else if (stage2Sig !== prev.stage2Sig) {
-      updatedStage = 'stage2';
-    } else if (warmupSig !== prev.warmupSig) {
-      updatedStage = 'warmup';
     }
 
     let matchLabel = isNewEvent && evt.label ? evt.label : null;
@@ -2098,75 +1981,31 @@ export default function Leaderboard() {
         eventType === 'match_delete') &&
       (!matchLabel || placements.length === 0)
     ) {
-      const prevArr = updatedStage === 'warmup' ? prev.warmupMatches : prev.stage2Matches;
-      const currArr = updatedStage === 'warmup' ? warmupMatches : stage2Matches;
-      const maxLen = Math.max(prevArr.length, currArr.length);
+      const maxLen = Math.max(prev.matches.length, matches.length);
       let diffIdx = -1;
       for (let i = maxLen - 1; i >= 0; i -= 1) {
-        if (JSON.stringify(prevArr[i]) !== JSON.stringify(currArr[i])) {
+        if (JSON.stringify(prev.matches[i]) !== JSON.stringify(matches[i])) {
           diffIdx = i;
           break;
         }
       }
       if (diffIdx !== -1) {
         if (!matchLabel) {
-          matchLabel =
-            updatedStage === 'warmup'
-              ? `V${diffIdx + 1}`
-              : `V${WARMUP_MATCH_COUNT + diffIdx + 1}`;
+          matchLabel = `V${diffIdx + 1}`;
         }
-        if (placements.length === 0 && currArr[diffIdx]) {
-          const raw = currArr[diffIdx];
+        if (placements.length === 0 && matches[diffIdx]) {
+          const raw = matches[diffIdx];
           placements = (Array.isArray(raw) ? raw : raw?.placements || []).map(Number);
         }
       }
     }
 
-    const nextAutoStage =
-      phase === 'stage2' ||
-      stage2Matches.length > 0 ||
-      warmupMatches.length >= WARMUP_MATCH_COUNT
-        ? 'stage2'
-        : 'warmup';
-
-    if (
-      eventType === 'match_add' ||
-      eventType === 'match_edit' ||
-      eventType === 'match_delete'
-    ) {
-      if (updatedStage === nextAutoStage) {
-        setViewStage(null);
-      } else {
-        setViewStage(updatedStage);
-      }
-    } else if (eventType === 'phase_switch') {
-      setViewStage(phase);
-    } else if (
-      eventType === 'reset' ||
-      eventType === 'normalize_teams' ||
-      eventType === 'undo'
-    ) {
-      setViewStage(null);
-    } else if (eventType === 'backup_restore') {
-      setViewStage(phase === nextAutoStage ? null : phase);
-    }
-
-    const prevMap = updatedStage === 'warmup' ? prev.warmupMap : prev.stage2Map;
-    const currMap = updatedStage === 'warmup' ? warmupMap : stage2Map;
     const deltasByTeam = {};
-
-    currMap.forEach((currItem, teamId) => {
-      const prevItem = prevMap.get(teamId) || { score: 0, rank: currItem.rank };
-      const currW = warmupMap.get(teamId) || { score: 0, rank: currItem.rank, seedBonus: 0 };
-      const prevW = prev.warmupMap.get(teamId) || { score: 0, rank: currW.rank, seedBonus: 0 };
-      const currS2 = stage2Map.get(teamId) || { score: 0, rank: currItem.rank };
-      const prevS2 = prev.stage2Map.get(teamId) || { score: 0, rank: currS2.rank };
+    scoreMap.forEach((currItem, teamId) => {
+      const prevItem = prev.scoreMap.get(teamId) || { score: 0, rank: currItem.rank };
       deltasByTeam[teamId] = {
         scoreDelta: currItem.score - prevItem.score,
-        rankDelta: prevItem.rank - currItem.rank,
-        warmupDelta: currW.score - prevW.score,
-        seedBonusDelta: currW.seedBonus - prevW.seedBonus,
-        stage2Delta: currS2.score - prevS2.score,
+        rankDelta: prev.matches.length > 0 ? prevItem.rank - currItem.rank : 0,
         isMatchWinner:
           (eventType === 'match_add' || eventType === 'match_edit') &&
           placements[0] != null &&
@@ -2214,11 +2053,10 @@ export default function Leaderboard() {
         winnerId != null
           ? standings.find((s) => s.teamId === winnerId)?.teamName || ''
           : '';
-      const topPts = updatedStage === 'warmup' ? WARMUP_POINTS[0] : STAGE2_POINTS[0];
       const actionLabel = eventType === 'match_edit' ? 'Điều chỉnh' : 'Cập nhật';
       const labelPart = matchLabel ? ` ${matchLabel}` : '';
       bannerText = winnerName
-        ? `${actionLabel}${labelPart} · Top 1: ${winnerName} (+${topPts}đ)`
+        ? `${actionLabel}${labelPart} · Top 1: ${winnerName} (+${MATCH_POINTS[0]}đ)`
         : `${actionLabel}${labelPart}`;
       bannerTone = 'gold';
     } else if (eventType === 'match_delete') {
@@ -2227,15 +2065,6 @@ export default function Leaderboard() {
     } else if (eventType === 'reset') {
       bannerText = 'Đã đặt lại bảng điểm về 0';
       bannerTone = 'warn';
-    } else if (eventType === 'phase_switch') {
-      bannerText =
-        updatedStage === 'stage2'
-          ? `Chuyển sang Chặng 2 · Checkmate ${checkmateThreshold}đ`
-          : 'Chuyển sang Chặng 1 · Warm up';
-      bannerTone = updatedStage === 'stage2' ? 'gold' : 'jade';
-    } else if (eventType === 'checkmate_threshold') {
-      bannerText = `Cập nhật mốc Checkmate · ${checkmateThreshold}đ`;
-      bannerTone = 'gold';
     } else if (eventType === 'teams_edit') {
       bannerTone = 'jade';
       if (changedTeams.length === 1) {
@@ -2274,17 +2103,12 @@ export default function Leaderboard() {
       const triggeredMajorCue =
         (currentChampionId && currentChampionId !== prev.championId) ||
         (!currentChampionId &&
-          standings.some(
-            (s) =>
-              s.isCheckmate &&
-              !s.isChampion &&
-              !prev.checkmateIds?.has(s.teamId)
-          ));
+          currentFinalLeadId &&
+          currentFinalLeadId !== prev.finalLeadId);
 
       setScoreReveal({
         seq,
         type: eventType,
-        stage: updatedStage,
         matchLabel,
         deltasByTeam,
         teamChangesById,
@@ -2303,8 +2127,6 @@ export default function Leaderboard() {
         ) {
           playSoundCue('delete', audioCtxRef);
         } else if (
-          eventType === 'phase_switch' ||
-          eventType === 'checkmate_threshold' ||
           eventType === 'teams_edit' ||
           eventType === 'backup_restore' ||
           eventType === 'normalize_teams'
@@ -2325,19 +2147,17 @@ export default function Leaderboard() {
     teams,
     standings,
     championEntry,
-    warmupMatches,
-    stage2Matches,
-    phase,
-    checkmateThreshold,
+    finalMatchLeader,
+    matches,
     stagePhase,
     soundEnabled,
   ]);
 
   useEffect(() => {
-    if (!checkmateAlert) return undefined;
-    const timer = window.setTimeout(() => setCheckmateAlert(null), 5000);
+    if (!finalMatchAlert) return undefined;
+    const timer = window.setTimeout(() => setFinalMatchAlert(null), 5000);
     return () => window.clearTimeout(timer);
-  }, [checkmateAlert]);
+  }, [finalMatchAlert]);
 
   useEffect(() => {
     if (activeMemeRank === null) return undefined;
@@ -2408,9 +2228,7 @@ export default function Leaderboard() {
     let snapshot = null;
     if (scope === 'scores') {
       snapshot = {
-        phase: sourceData.phase === 'stage2' ? 'stage2' : 'warmup',
-        warmupMatches: cloneSafe(Array.isArray(sourceData.warmupMatches) ? sourceData.warmupMatches : []),
-        stage2Matches: cloneSafe(Array.isArray(sourceData.stage2Matches) ? sourceData.stage2Matches : []),
+        matches: cloneSafe(Array.isArray(sourceData.matches) ? sourceData.matches : []),
       };
     } else if (scope === 'teams') {
       snapshot = {
@@ -2422,25 +2240,16 @@ export default function Leaderboard() {
       };
     } else if (scope === 'normalize') {
       snapshot = {
-        phase: sourceData.phase === 'stage2' ? 'stage2' : 'warmup',
-        warmupMatches: cloneSafe(Array.isArray(sourceData.warmupMatches) ? sourceData.warmupMatches : []),
-        stage2Matches: cloneSafe(Array.isArray(sourceData.stage2Matches) ? sourceData.stage2Matches : []),
+        matches: cloneSafe(Array.isArray(sourceData.matches) ? sourceData.matches : []),
         teams: cloneSafe(Array.isArray(sourceData.teams) ? sourceData.teams : []),
         players: cloneSafe(Array.isArray(sourceData.players) ? sourceData.players : []),
         gachaPlayers: Array.isArray(sourceData.gachaState?.players)
           ? cloneSafe(sourceData.gachaState.players)
           : null,
       };
-    } else if (scope === 'rules') {
-      snapshot = {
-        checkmateThreshold: normalizeCheckmateThreshold(sourceData.checkmateThreshold),
-      };
     } else if (scope === 'full') {
       snapshot = {
-        phase: sourceData.phase === 'stage2' ? 'stage2' : 'warmup',
-        checkmateThreshold: normalizeCheckmateThreshold(sourceData.checkmateThreshold),
-        warmupMatches: cloneSafe(Array.isArray(sourceData.warmupMatches) ? sourceData.warmupMatches : []),
-        stage2Matches: cloneSafe(Array.isArray(sourceData.stage2Matches) ? sourceData.stage2Matches : []),
+        matches: cloneSafe(Array.isArray(sourceData.matches) ? sourceData.matches : []),
         teams: cloneSafe(Array.isArray(sourceData.teams) ? sourceData.teams : []),
         players: cloneSafe(Array.isArray(sourceData.players) ? sourceData.players : []),
         gachaState: sourceData.gachaState ? cloneSafe(sourceData.gachaState) : null,
@@ -2540,10 +2349,10 @@ export default function Leaderboard() {
     });
   };
 
-  const buildScoreEvent = (type, stage, matchNumber, label, placements = []) => ({
+  const buildScoreEvent = (type, matchNumber, label, placements = []) => ({
     id: `evt_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`,
     type,
-    stage,
+    stage: 'series',
     matchNumber,
     label,
     placements,
@@ -2553,6 +2362,15 @@ export default function Leaderboard() {
 
   const handleSaveMatch = async (event) => {
     event.preventDefault();
+    const isEditing = editingMatchIndex !== null;
+    if (!isEditing && matches.length >= TOTAL_MATCHES) {
+      showToast(
+        'error',
+        `Đã hoàn thành đủ ${TOTAL_MATCHES}/${TOTAL_MATCHES} ván. Hãy sửa hoặc xóa ván cũ nếu cần.`
+      );
+      return;
+    }
+
     const validIds = teams.map((t) => t.id);
     const check = validateMatchPlacements(placementsDraft, validIds);
     if (!check.valid) {
@@ -2561,87 +2379,48 @@ export default function Leaderboard() {
     }
 
     const normalizedPlacements = placementsDraft.map(Number);
-    const targetStage = editingMatch ? editingMatch.stage : entryStage;
-
-    if (targetStage === 'warmup') {
-      const nextWarmup = [...warmupMatches];
-      if (editingMatch) {
-        nextWarmup[editingMatch.index] = { placements: normalizedPlacements };
-      } else {
-        nextWarmup.push({ placements: normalizedPlacements });
-      }
-      const nextPhase =
-        nextWarmup.length >= WARMUP_MATCH_COUNT ? 'stage2' : phase;
-      const matchNumber = editingMatch ? editingMatch.index + 1 : nextWarmup.length;
-      const label = `V${matchNumber}`;
-
-      const ok = await persistData(
-        {
-          warmupMatches: nextWarmup,
-          phase: nextPhase,
-          lastScoreEvent: buildScoreEvent(
-            editingMatch ? 'match_edit' : 'match_add',
-            'warmup',
-            matchNumber,
-            label,
-            normalizedPlacements
-          ),
-        },
-        editingMatch
-          ? `Đã cập nhật Ván ${editingMatch.index + 1} (Warm up).`
-          : `Đã lưu kết quả Ván ${nextWarmup.length} (Warm up).`,
-        {
-          scope: 'scores',
-          label: editingMatch ? `Sửa ${label}` : `Lưu ${label}`,
-        }
-      );
-      if (ok) {
-        if (soundEnabled) playSoundCue('save', audioCtxRef);
-        setPlacementsDraft([null, null, null, null]);
-        setEditingMatch(null);
-        if (
-          typeof window !== 'undefined' &&
-          window.matchMedia?.('(max-width: 960px)')?.matches
-        ) {
-          setDrawerOpen(false);
-        }
-      }
-      return;
-    }
-
-    const nextStage2 = [...stage2Matches];
-    if (editingMatch) {
-      nextStage2[editingMatch.index] = { placements: normalizedPlacements };
+    const nextMatches = [...matches];
+    if (isEditing) {
+      nextMatches[editingMatchIndex] = { placements: normalizedPlacements };
     } else {
-      nextStage2.push({ placements: normalizedPlacements });
+      nextMatches.push({ placements: normalizedPlacements });
     }
-    const matchNumber = editingMatch ? editingMatch.index + 1 : nextStage2.length;
-    const label = `V${WARMUP_MATCH_COUNT + matchNumber}`;
+
+    const matchNumber = isEditing ? editingMatchIndex + 1 : nextMatches.length;
+    const label = `V${matchNumber}`;
+
+    const nextStandings = calculateStandings(teams, nextMatches);
+    const nextChampId = nextStandings.find((s) => s.isChampion)?.teamId ?? null;
+    const nextFinalLeadId =
+      nextStandings.find((s) => s.isFinalMatchLead)?.teamId ?? null;
+    const triggersMajorCue =
+      (nextChampId && nextChampId !== (championEntry?.teamId ?? null)) ||
+      (!nextChampId &&
+        nextFinalLeadId &&
+        nextFinalLeadId !== (finalMatchLeader?.teamId ?? null));
 
     const ok = await persistData(
       {
-        stage2Matches: nextStage2,
-        phase: 'stage2',
+        matches: nextMatches,
         lastScoreEvent: buildScoreEvent(
-          editingMatch ? 'match_edit' : 'match_add',
-          'stage2',
+          isEditing ? 'match_edit' : 'match_add',
           matchNumber,
           label,
           normalizedPlacements
         ),
       },
-      editingMatch
-        ? `Đã cập nhật Ván ${WARMUP_MATCH_COUNT + editingMatch.index + 1} (Chặng 2).`
-        : `Đã lưu kết quả Ván ${WARMUP_MATCH_COUNT + nextStage2.length} (Chặng 2).`,
+      isEditing
+        ? `Đã cập nhật kết quả Ván ${matchNumber}.`
+        : `Đã lưu kết quả Ván ${matchNumber}/${TOTAL_MATCHES}.`,
       {
         scope: 'scores',
-        label: editingMatch ? `Sửa ${label}` : `Lưu ${label}`,
+        label: isEditing ? `Sửa ${label}` : `Lưu ${label}`,
       }
     );
     if (ok) {
-      if (soundEnabled) playSoundCue('save', audioCtxRef);
+      if (soundEnabled && !triggersMajorCue) playSoundCue('save', audioCtxRef);
       setPlacementsDraft([null, null, null, null]);
-      setEditingMatch(null);
+      setEditingMatchIndex(null);
       if (
         typeof window !== 'undefined' &&
         window.matchMedia?.('(max-width: 960px)')?.matches
@@ -2651,12 +2430,10 @@ export default function Leaderboard() {
     }
   };
 
-  const handleStartEditMatch = (stage, index) => {
-    const source = stage === 'warmup' ? warmupMatches : stage2Matches;
-    const raw = source[index];
+  const handleStartEditMatch = (index) => {
+    const raw = matches[index];
     const arr = Array.isArray(raw) ? raw : raw?.placements || [];
-    setEditingMatch({ stage, index });
-    setEntryStage(stage);
+    setEditingMatchIndex(index);
     setPlacementsDraft([
       arr[0] != null ? Number(arr[0]) : null,
       arr[1] != null ? Number(arr[1]) : null,
@@ -2665,147 +2442,31 @@ export default function Leaderboard() {
     ]);
   };
 
-  const handleDeleteMatch = async (stage, index) => {
-    if (stage === 'warmup') {
-      const nextWarmup = warmupMatches.filter((_, i) => i !== index);
-      const nextPhase =
-        stage2Matches.length === 0 && nextWarmup.length < WARMUP_MATCH_COUNT
-          ? 'warmup'
-          : phase;
-      await persistData(
-        {
-          warmupMatches: nextWarmup,
-          phase: nextPhase,
-          lastScoreEvent: buildScoreEvent(
-            'match_delete',
-            'warmup',
-            index + 1,
-            `V${index + 1}`,
-            []
-          ),
-        },
-        `Đã xóa Ván ${index + 1} (Warm up).`,
-        {
-          scope: 'scores',
-          label: `Xóa V${index + 1}`,
-        }
-      );
-    } else {
-      const nextStage2 = stage2Matches.filter((_, i) => i !== index);
-      await persistData(
-        {
-          stage2Matches: nextStage2,
-          lastScoreEvent: buildScoreEvent(
-            'match_delete',
-            'stage2',
-            index + 1,
-            `V${WARMUP_MATCH_COUNT + index + 1}`,
-            []
-          ),
-        },
-        `Đã xóa Ván ${WARMUP_MATCH_COUNT + index + 1} (Chặng 2).`,
-        {
-          scope: 'scores',
-          label: `Xóa V${WARMUP_MATCH_COUNT + index + 1}`,
-        }
-      );
-    }
-    if (editingMatch?.stage === stage && editingMatch?.index === index) {
-      setEditingMatch(null);
-      setPlacementsDraft([null, null, null, null]);
-    }
-    setPendingDelete(null);
-  };
-
-  const handlePhaseSwitch = async (nextPhase) => {
+  const handleDeleteMatch = async (index) => {
+    const nextMatches = matches.filter((_, i) => i !== index);
     await persistData(
       {
-        phase: nextPhase,
+        matches: nextMatches,
         lastScoreEvent: buildScoreEvent(
-          'phase_switch',
-          nextPhase,
-          null,
-          nextPhase === 'stage2' ? 'Chặng 2' : 'Chặng 1',
+          'match_delete',
+          index + 1,
+          `V${index + 1}`,
           []
         ),
       },
-      nextPhase === 'stage2'
-        ? `Đã chuyển hiển thị sang Chặng 2 · Checkmate ${checkmateThreshold}đ.`
-        : 'Đã chuyển hiển thị về Chặng 1 · Warm up.',
+      `Đã xóa Ván ${index + 1}.`,
       {
         scope: 'scores',
-        label: nextPhase === 'stage2' ? 'Chuyển Chặng 2' : 'Chuyển Chặng 1',
+        label: `Xóa V${index + 1}`,
       }
     );
-  };
-
-  const handleSaveCheckmateThreshold = async (event, overrideValue = null) => {
-    event?.preventDefault?.();
-    const rawValue = overrideValue !== null ? overrideValue : checkmateDraft;
-    const numeric = Number(rawValue);
-    if (
-      String(rawValue).trim() === '' ||
-      !Number.isInteger(numeric) ||
-      numeric < MIN_CHECKMATE_THRESHOLD ||
-      numeric > MAX_CHECKMATE_THRESHOLD
-    ) {
-      showToast(
-        'error',
-        `Mốc Checkmate phải là số nguyên từ ${MIN_CHECKMATE_THRESHOLD} đến ${MAX_CHECKMATE_THRESHOLD} điểm.`
-      );
-      return;
+    if (editingMatchIndex === index) {
+      setEditingMatchIndex(null);
+      setPlacementsDraft([null, null, null, null]);
+    } else if (editingMatchIndex !== null && editingMatchIndex > index) {
+      setEditingMatchIndex(editingMatchIndex - 1);
     }
-
-    const nextThreshold = normalizeCheckmateThreshold(numeric);
-    if (nextThreshold === checkmateThreshold) {
-      showToast('success', `Mốc Checkmate hiện tại đã là ${nextThreshold}đ.`);
-      return;
-    }
-
-    const prevStandings = standings;
-    const nextStandings = calculateStandings(
-      teams,
-      warmupMatches,
-      stage2Matches,
-      phase,
-      nextThreshold
-    );
-    const prevChampId = prevStandings.find((s) => s.isChampion)?.teamId ?? null;
-    const nextChampId = nextStandings.find((s) => s.isChampion)?.teamId ?? null;
-    const prevCmIds = new Set(
-      prevStandings.filter((s) => s.isCheckmate && !s.isChampion).map((s) => s.teamId)
-    );
-    const triggersMajorCue =
-      (nextChampId && nextChampId !== prevChampId) ||
-      (!nextChampId &&
-        nextStandings.some(
-          (s) => s.isCheckmate && !s.isChampion && !prevCmIds.has(s.teamId)
-        ));
-
-    const minGames = estimateMinGamesForCheckmate(nextThreshold);
-    const ok = await persistData(
-      {
-        checkmateThreshold: nextThreshold,
-        lastScoreEvent: buildScoreEvent(
-          'checkmate_threshold',
-          phase === 'stage2' ? 'stage2' : 'warmup',
-          null,
-          `${nextThreshold}đ`,
-          []
-        ),
-      },
-      `Đã cập nhật mốc Checkmate thành ${nextThreshold}đ (tối thiểu ${minGames} ván).`,
-      {
-        scope: 'rules',
-        label: `Mốc Checkmate ${nextThreshold}đ`,
-      }
-    );
-    if (ok) {
-      setCheckmateDraft(String(nextThreshold));
-      if (soundEnabled && !triggersMajorCue) {
-        playSoundCue('soft', audioCtxRef);
-      }
-    }
+    setPendingDeleteIndex(null);
   };
 
   const handleTeamAvatarUpload = async (teamIndex, field, event) => {
@@ -2963,13 +2624,7 @@ export default function Leaderboard() {
               },
             }
           : {}),
-        lastScoreEvent: buildScoreEvent(
-          'teams_edit',
-          phase === 'stage2' ? 'stage2' : 'warmup',
-          null,
-          'Đội thi đấu',
-          []
-        ),
+        lastScoreEvent: buildScoreEvent('teams_edit', null, 'Đội thi đấu', []),
       },
       'Đã lưu 4 đội & đồng bộ sang trang Rút thăm.',
       {
@@ -3014,12 +2669,9 @@ export default function Leaderboard() {
               },
             }
           : {}),
-        warmupMatches: [],
-        stage2Matches: [],
-        phase: 'warmup',
+        matches: [],
         lastScoreEvent: buildScoreEvent(
           'normalize_teams',
-          'warmup',
           null,
           'Chuẩn hóa 4 đội',
           []
@@ -3036,10 +2688,8 @@ export default function Leaderboard() {
   const handleResetScoresOnly = async () => {
     await persistData(
       {
-        phase: 'warmup',
-        warmupMatches: [],
-        stage2Matches: [],
-        lastScoreEvent: buildScoreEvent('reset', 'warmup', null, 'Reset', []),
+        matches: [],
+        lastScoreEvent: buildScoreEvent('reset', null, 'Reset', []),
       },
       'Đã xóa toàn bộ ván đấu & điểm về 0.',
       {
@@ -3048,7 +2698,8 @@ export default function Leaderboard() {
       }
     );
     setConfirmResetOpen(false);
-    setEditingMatch(null);
+    setEditingMatchIndex(null);
+    setPendingDeleteIndex(null);
     setPlacementsDraft([null, null, null, null]);
   };
 
@@ -3060,13 +2711,7 @@ export default function Leaderboard() {
       const prevUndoEntry = captureUndoEntry(tournamentData, 'full', 'Nhập Backup');
       await saveTournamentData({
         ...parsed,
-        lastScoreEvent: buildScoreEvent(
-          'backup_restore',
-          parsed.phase === 'stage2' ? 'stage2' : 'warmup',
-          null,
-          'Backup',
-          []
-        ),
+        lastScoreEvent: buildScoreEvent('backup_restore', null, 'Backup', []),
       });
       if (prevUndoEntry) {
         setUndoStack((prev) => [...prev, prevUndoEntry].slice(-15));
@@ -3089,28 +2734,17 @@ export default function Leaderboard() {
         detail: `Khôi phục trạng thái bảng điểm ngay trước thao tác "${entry.label}".`,
       };
     }
-    if (stage2Matches.length > 0) {
-      const label = `Ván ${WARMUP_MATCH_COUNT + stage2Matches.length} (Chặng 2)`;
+    if (matches.length > 0) {
+      const label = `Ván ${matches.length}`;
       return {
         source: 'fallback_match',
-        stage: 'stage2',
-        index: stage2Matches.length - 1,
+        index: matches.length - 1,
         label,
-        detail: `Xóa kết quả ván gần nhất V${WARMUP_MATCH_COUNT + stage2Matches.length} (Chặng 2) khỏi bảng điểm.`,
-      };
-    }
-    if (warmupMatches.length > 0) {
-      const label = `Ván ${warmupMatches.length} (Warm up)`;
-      return {
-        source: 'fallback_match',
-        stage: 'warmup',
-        index: warmupMatches.length - 1,
-        label,
-        detail: `Xóa kết quả ván gần nhất V${warmupMatches.length} (Warm up) khỏi bảng điểm.`,
+        detail: `Xóa kết quả ván gần nhất V${matches.length} khỏi bảng điểm.`,
       };
     }
     return null;
-  }, [undoStack, stage2Matches.length, warmupMatches.length]);
+  }, [undoStack, matches.length]);
 
   const handleConfirmLeaderboardUndo = async () => {
     if (!isAdmin || !tournamentData || !leaderboardUndoTarget || saving) return;
@@ -3122,9 +2756,7 @@ export default function Leaderboard() {
       let nextPartial = {};
       if (entry.scope === 'scores') {
         nextPartial = {
-          phase: snap.phase,
-          warmupMatches: snap.warmupMatches,
-          stage2Matches: snap.stage2Matches,
+          matches: snap.matches,
         };
       } else if (entry.scope === 'teams') {
         nextPartial = {
@@ -3141,9 +2773,7 @@ export default function Leaderboard() {
         };
       } else if (entry.scope === 'normalize') {
         nextPartial = {
-          phase: snap.phase,
-          warmupMatches: snap.warmupMatches,
-          stage2Matches: snap.stage2Matches,
+          matches: snap.matches,
           teams: snap.teams,
           players: snap.players,
           ...(tournamentData.gachaState && Array.isArray(snap.gachaPlayers)
@@ -3155,16 +2785,9 @@ export default function Leaderboard() {
               }
             : {}),
         };
-      } else if (entry.scope === 'rules') {
-        nextPartial = {
-          checkmateThreshold: normalizeCheckmateThreshold(snap.checkmateThreshold),
-        };
       } else if (entry.scope === 'full') {
         nextPartial = {
-          phase: snap.phase,
-          checkmateThreshold: normalizeCheckmateThreshold(snap.checkmateThreshold),
-          warmupMatches: snap.warmupMatches,
-          stage2Matches: snap.stage2Matches,
+          matches: snap.matches,
           teams: snap.teams,
           players: snap.players,
           ...(snap.gachaState ? { gachaState: snap.gachaState } : {}),
@@ -3172,89 +2795,45 @@ export default function Leaderboard() {
         };
       }
 
-      const targetPhase = nextPartial.phase || phase;
       const ok = await persistData(
         {
           ...nextPartial,
-          lastScoreEvent: buildScoreEvent(
-            'undo',
-            targetPhase === 'stage2' ? 'stage2' : 'warmup',
-            null,
-            entry.label,
-            []
-          ),
+          lastScoreEvent: buildScoreEvent('undo', null, entry.label, []),
         },
         `Đã hoàn tác: ${entry.label}.`,
         { skipUndo: true }
       );
       if (ok) {
         setUndoStack((prev) => prev.slice(0, -1));
-        setEditingMatch(null);
-        setPendingDelete(null);
+        setEditingMatchIndex(null);
+        setPendingDeleteIndex(null);
         if (soundEnabled) playSoundCue('delete', audioCtxRef);
       }
       return;
     }
 
-    const { stage, index, label } = leaderboardUndoTarget;
-    if (stage === 'stage2') {
-      const nextStage2 = stage2Matches.filter((_, i) => i !== index);
-      const ok = await persistData(
-        {
-          stage2Matches: nextStage2,
-          lastScoreEvent: buildScoreEvent('undo', 'stage2', index + 1, label, []),
-        },
-        `Đã hoàn tác: ${label}.`,
-        { skipUndo: true }
-      );
-      if (ok) {
-        setEditingMatch(null);
-        setPendingDelete(null);
-        if (soundEnabled) playSoundCue('delete', audioCtxRef);
-      }
-      return;
-    }
-
-    const nextWarmup = warmupMatches.filter((_, i) => i !== index);
-    const nextPhase =
-      stage2Matches.length === 0 && nextWarmup.length < WARMUP_MATCH_COUNT
-        ? 'warmup'
-        : phase;
+    const { index, label } = leaderboardUndoTarget;
+    const nextMatches = matches.filter((_, i) => i !== index);
     const ok = await persistData(
       {
-        warmupMatches: nextWarmup,
-        phase: nextPhase,
-        lastScoreEvent: buildScoreEvent('undo', 'warmup', index + 1, label, []),
+        matches: nextMatches,
+        lastScoreEvent: buildScoreEvent('undo', index + 1, label, []),
       },
       `Đã hoàn tác: ${label}.`,
       { skipUndo: true }
     );
     if (ok) {
-      setEditingMatch(null);
-      setPendingDelete(null);
+      setEditingMatchIndex(null);
+      setPendingDeleteIndex(null);
       if (soundEnabled) playSoundCue('delete', audioCtxRef);
     }
   };
 
-  const nextWarmupNumber = warmupMatches.length + 1;
-  const nextStage2Number = WARMUP_MATCH_COUNT + stage2Matches.length + 1;
-  const currentPointsScale = entryStage === 'warmup' ? WARMUP_POINTS : STAGE2_POINTS;
-  const warmupSlotsCount = Math.max(WARMUP_MATCH_COUNT, warmupMatches.length);
-  const stage2SlotsCount = Math.max(
-    5,
-    stage2Matches.length + (championEntry ? 0 : 1)
-  );
-  const hasWarmupPlayed = warmupMatches.length > 0;
-  const hasChampion = Boolean(championEntry);
-  const autoStage =
-    phase === 'stage2' || stage2Matches.length > 0 || warmupMatches.length >= WARMUP_MATCH_COUNT
-      ? 'stage2'
-      : 'warmup';
-  const activeBoardTab = viewStage ?? autoStage;
-  const isStage1Tab = activeBoardTab === 'warmup';
+  const nextMatchNumber = matches.length + 1;
+  const isSeriesComplete = matches.length >= TOTAL_MATCHES;
 
   useEffect(() => {
-    if (!scoreReveal?.matchLabel || scoreReveal.stage !== activeBoardTab) {
+    if (!scoreReveal?.matchLabel) {
       return undefined;
     }
     const boardEl = boardRef.current;
@@ -3276,37 +2855,10 @@ export default function Leaderboard() {
       });
     });
     return () => window.cancelAnimationFrame(rafId);
-  }, [scoreReveal, activeBoardTab]);
+  }, [scoreReveal]);
 
-  useEffect(() => {
-    setActiveMemeRank(null);
-  }, [activeBoardTab]);
-
-  useEffect(() => {
-    const prev = prevBoardTabRef.current;
-    prevBoardTabRef.current = activeBoardTab;
-    if (!prev || prev === activeBoardTab) return;
-    const dir = activeBoardTab === 'stage2' ? 'fwd' : 'bwd';
-    setStageTransition((s) => ({ seq: s.seq + 1, dir }));
-  }, [activeBoardTab]);
-
-  const handleSelectStage = useCallback(
-    (nextStage) => {
-      if (nextStage === activeBoardTab) return;
-      setViewStage(nextStage);
-    },
-    [activeBoardTab]
-  );
-
-  const boardRows = useMemo(
-    () =>
-      isStage1Tab
-        ? [...standings].sort((a, b) => a.warmupRank - b.warmupRank)
-        : standings,
-    [standings, isStage1Tab]
-  );
   const celebratedTeam = championEntry || standings[0] || null;
-  const rowOrderSignature = boardRows.map((r) => r.teamId).join(',');
+  const rowOrderSignature = standings.map((r) => r.teamId).join(',');
 
   useLayoutEffect(() => {
     const nodes = rowNodesRef.current;
@@ -3373,7 +2925,7 @@ export default function Leaderboard() {
 
     prevRowTopsRef.current = nextTops;
     prevOrderRef.current = rowOrderSignature;
-  }, [rowOrderSignature, stagePhase, isStage1Tab]);
+  }, [rowOrderSignature, stagePhase]);
 
   const stagePhaseClass =
     stagePhase === 'waiting'
@@ -3381,15 +2933,8 @@ export default function Leaderboard() {
       : stagePhase === 'entering'
         ? 'is-entering'
         : 'is-settled';
-  const wipeDirClass =
-    stageTransition.seq > 0
-      ? stageTransition.dir === 'fwd'
-        ? 'lb-stage-wipe--fwd'
-        : 'lb-stage-wipe--bwd'
-      : '';
-  const wipeKey = `${activeBoardTab}-${stageTransition.seq}`;
 
-  const toastAlert = checkmateAlert ?? lastCheckmateAlertRef.current;
+  const toastAlert = finalMatchAlert ?? lastFinalMatchAlertRef.current;
   const syncLabel =
     syncStatus.state === 'live'
       ? 'LIVE · Cloud'
@@ -3408,15 +2953,9 @@ export default function Leaderboard() {
         scoreReveal.type === 'undo')
   );
   const isBoardTeamsUpdating = Boolean(scoreReveal && scoreReveal.type === 'teams_edit');
-  const isBoardPhaseSwitching = Boolean(scoreReveal && scoreReveal.type === 'phase_switch');
   const isBoardRefreshing = Boolean(
     scoreReveal &&
-      (scoreReveal.type === 'backup_restore' ||
-        scoreReveal.type === 'normalize_teams' ||
-        scoreReveal.type === 'checkmate_threshold')
-  );
-  const isRevealForCurrentTab = Boolean(
-    scoreReveal && scoreReveal.stage === activeBoardTab
+      (scoreReveal.type === 'backup_restore' || scoreReveal.type === 'normalize_teams')
   );
 
   return (
@@ -3475,8 +3014,8 @@ export default function Leaderboard() {
         </svg>
       </div>
 
-      {/* Checkmate Toast Notification */}
-      {toastPresence.mounted && toastAlert?.text && (
+      {/* Final Match Top 1 Fire Notification */}
+      {toastPresence.mounted && toastAlert?.teamName && (
         <div
           className={`lb-toast${toastPresence.closing ? ' is-closing' : ''}`}
           role="status"
@@ -3485,7 +3024,7 @@ export default function Leaderboard() {
           <div className="lb-toast-inner">
             <Flame aria-hidden="true" />
             <span>
-              {toastAlert.text} vừa mở khóa Checkmate {toastAlert.threshold ?? checkmateThreshold}đ!
+              Ván cuối quyết định! {toastAlert.teamName} đang dẫn đầu ({toastAlert.score}đ)
             </span>
           </div>
         </div>
@@ -3585,24 +3124,22 @@ export default function Leaderboard() {
 
         {/* Centered Board: Bảng điểm trung tâm */}
         <div className="lb-split">
-          {/* Mẫu C: Tabbed Flat Broadcast Leaderboard Card */}
+          {/* Unified 3-Match Broadcast Leaderboard Card */}
           <section
             ref={boardRef}
             aria-label="Bảng xếp hạng 4 đội"
             className={[
               'lb-board',
-              isStage1Tab ? 'is-s1' : 'is-s2',
+              'is-series',
               isBoardScoreUpdating ? 'is-score-updating' : '',
               isBoardScoreDeleting ? 'is-score-deleting' : '',
               isBoardTeamsUpdating ? 'is-teams-updating' : '',
-              isBoardPhaseSwitching ? 'is-phase-switching' : '',
               isBoardRefreshing ? 'is-board-refresh' : '',
             ]
               .filter(Boolean)
               .join(' ')}
             style={{
-              '--s1-cols': warmupSlotsCount,
-              '--s2-cols': stage2SlotsCount,
+              '--match-cols': TOTAL_MATCHES,
             }}
           >
           <div
@@ -3613,65 +3150,46 @@ export default function Leaderboard() {
           <div className="lb-head">
             <span className="lb-head-col" aria-hidden="true" />
             <span className="lb-head-col">Đội thi đấu</span>
-            <div key={`head-cols-${wipeKey}`} className={`lb-flat-cols ${wipeDirClass}`.trim()}>
-              {isStage1Tab ? (
-                <>
-                  {Array.from({ length: warmupSlotsCount }).map((_, wIdx) => (
-                    <span key={`h-w-${wIdx}`} className="lb-col-lbl">
-                      V{wIdx + 1}
-                    </span>
-                  ))}
-                  <span className="lb-col-sep" aria-hidden="true" />
-                  <span className="lb-col-lbl lb-col-lbl--kd">Tổng C1</span>
-                </>
-              ) : (
-                <>
-                  <span className="lb-col-lbl lb-col-lbl--kd">KĐ</span>
-                  <span className="lb-col-sep" aria-hidden="true" />
-                  {Array.from({ length: stage2SlotsCount }).map((_, sIdx) => (
-                    <span key={`h-s2-${sIdx}`} className="lb-col-lbl">
-                      V{WARMUP_MATCH_COUNT + sIdx + 1}
-                    </span>
-                  ))}
-                </>
-              )}
+            <div className="lb-flat-cols">
+              {Array.from({ length: TOTAL_MATCHES }).map((_, mIdx) => (
+                <span key={`h-m-${mIdx}`} className="lb-col-lbl">
+                  V{mIdx + 1}
+                </span>
+              ))}
             </div>
-            <span
-              key={`head-total-${wipeKey}`}
-              className={`lb-head-col lb-head-col--center ${wipeDirClass}`.trim()}
-            >
-              {isStage1Tab ? 'Điểm KĐ' : 'Tổng điểm'}
+            <span className="lb-head-col lb-head-col--center">
+              Tổng điểm
             </span>
           </div>
 
           <ol className="lb-rows">
-            {boardRows.map((entry, idx) => {
+            {standings.map((entry, idx) => {
               const mascot = getTeamVisual(entry, dualAvatarMap);
-              const displayRank = isStage1Tab ? entry.warmupRank : entry.rank;
-              const isStage1Unplayed = isStage1Tab && !hasWarmupPlayed;
+              const displayRank = entry.rank;
+              const isUnplayed = !hasMatchesPlayed;
               const rankMeme =
-                displayRank === 1
+                !isUnplayed && displayRank === 1
                   ? {
                       type: 'top1',
                       src: '/landing/img/leaderboard/cat-top1.png',
                     }
-                  : displayRank === 4
+                  : !isUnplayed && displayRank === 4
                     ? {
                         type: 'top4',
                         src: '/landing/img/leaderboard/cat-top4.png',
                       }
                     : null;
               const isMemeActive = Boolean(rankMeme && activeMemeRank === displayRank);
-              const meterPct = isStage1Tab
-                ? Math.min(100, Math.round((entry.warmupPoints / 10) * 100))
-                : Math.min(100, Math.round((entry.totalStage2Score / checkmateThreshold) * 100));
-              const isCheckmateFlame =
-                !isStage1Tab && entry.isCheckmate && !entry.isChampion && !hasChampion;
-              const teamReveal = isRevealForCurrentTab
-                ? scoreReveal.deltasByTeam?.[entry.teamId] || null
-                : null;
+              const meterPct = isUnplayed
+                ? 0
+                : Math.min(100, Math.round((entry.totalScore / MAX_TOTAL_SCORE) * 100));
+              const isTop1FinalFlame =
+                displayRank === 1 &&
+                entry.isFinalMatchLead &&
+                !entry.isChampion &&
+                !hasChampion;
+              const teamReveal = scoreReveal?.deltasByTeam?.[entry.teamId] || null;
               const teamChange = scoreReveal?.teamChangesById?.[entry.teamId] || null;
-              const allDeltas = scoreReveal?.deltasByTeam?.[entry.teamId] || null;
               const hasScoreFlash = Boolean(
                 teamReveal &&
                   (teamReveal.scoreDelta !== 0 ||
@@ -3699,8 +3217,8 @@ export default function Leaderboard() {
               const rowClasses = [
                 'lb-row',
                 `r${displayRank}`,
-                !isStage1Tab && entry.isCheckmate && !entry.isChampion ? 'is-cm' : '',
-                !isStage1Tab && entry.isChampion ? 'is-champ' : '',
+                isTop1FinalFlame ? 'is-cm' : '',
+                entry.isChampion ? 'is-champ' : '',
                 isMemeActive ? 'is-meme-active' : '',
                 hasScoreFlash ? 'is-score-flash' : '',
                 teamReveal?.isMatchWinner ? 'is-match-winner' : '',
@@ -3736,7 +3254,7 @@ export default function Leaderboard() {
                       style={{ '--flash-d': `${idx * 75}ms` }}
                     />
                   )}
-                  {displayRank === 1 && !isStage1Unplayed && (
+                  {displayRank === 1 && !isUnplayed && (
                     <div className="lb-r1-border" aria-hidden="true" />
                   )}
                   {displayRank === 1 && (
@@ -3755,20 +3273,20 @@ export default function Leaderboard() {
                       </svg>
                     </div>
                   )}
-                  {displayRank === 1 && isCheckmateFlame && <Top1RowFireAura />}
+                  {isTop1FinalFlame && <Top1RowFireAura />}
 
                   <RankBadge
                     rank={displayRank}
                     settled={stagePhase === 'settled'}
-                    unranked={isStage1Unplayed}
+                    unranked={isUnplayed}
                   />
 
                   <div className="lb-team">
                     <MascotMedallion
                       mascot={mascot}
-                      isChampion={!isStage1Tab && entry.isChampion}
-                      isCheckmate={!isStage1Tab && entry.isCheckmate}
-                      isTop1={displayRank === 1 && !isStage1Unplayed}
+                      isChampion={entry.isChampion}
+                      isCheckmate={isTop1FinalFlame}
+                      isTop1={displayRank === 1 && !isUnplayed}
                       settled={stagePhase === 'settled'}
                     />
                     <div className="lb-team-txt">
@@ -3780,7 +3298,7 @@ export default function Leaderboard() {
                           tone="gold"
                           title={entry.teamName}
                         />
-                        {!isStage1Tab && entry.isChampion ? (
+                        {entry.isChampion ? (
                           <span className="lb-row-badge lb-row-badge--champ">Quán Quân</span>
                         ) : null}
                         {teamReveal && teamReveal.rankDelta !== 0 ? (
@@ -3821,134 +3339,38 @@ export default function Leaderboard() {
                     </div>
                   </div>
 
-                  <div
-                    key={`row-cols-${entry.teamId}-${wipeKey}`}
-                    className={`lb-flat-cols ${wipeDirClass}`.trim()}
-                    style={wipeDirClass ? { '--wipe-d': `${idx * 35}ms` } : undefined}
-                  >
-                    {isStage1Tab ? (
-                      <>
-                        {Array.from({ length: warmupSlotsCount }).map((_, wIdx) => {
-                          const m = entry.warmupMatchScores.find(
-                            (item) => item.matchNumber === wIdx + 1
-                          );
-                          const isFreshWarmup = Boolean(
-                            isRevealForCurrentTab &&
-                              scoreReveal.matchLabel === `V${wIdx + 1}` &&
-                              (scoreReveal.type === 'match_add' || scoreReveal.type === 'match_edit')
-                          );
-                          return (
-                            <RoundChip
-                              key={`c-w-${wIdx}`}
-                              label={`V${wIdx + 1}`}
-                              points={m?.points ?? null}
-                              rank={m?.rank ?? null}
-                              isWin={false}
-                              isFresh={isFreshWarmup}
-                              freshSeq={isFreshWarmup ? scoreReveal.seq : 0}
-                              freshDelay={idx * 70}
-                              settled={stagePhase === 'settled'}
-                              title={
-                                m
-                                  ? `V${wIdx + 1} · Top ${m.rank} (+${m.points}đ)`
-                                  : `V${wIdx + 1} · Chưa đấu`
-                              }
-                            />
-                          );
-                        })}
-                        <span className="lb-row-sep" aria-hidden="true" />
-                        <div
-                          key={
-                            allDeltas && allDeltas.warmupDelta !== 0
-                              ? `s1t-${scoreReveal.seq}-${entry.teamId}`
-                              : `s1t-${entry.teamId}`
-                          }
-                          className={`lb-c-s1-total${!hasWarmupPlayed ? ' is-dim' : ''}${
-                            allDeltas && allDeltas.warmupDelta !== 0 ? ' is-metric-pop' : ''
-                          }`}
-                        >
-                          {hasWarmupPlayed ? (
-                            <AnimatedScore
-                              value={entry.warmupPoints}
-                              suffix="đ"
-                              active
-                              instant={preloaderPhase === 'loading'}
-                            />
-                          ) : (
-                            '—'
-                          )}
-                        </div>
-                      </>
-                    ) : (
-                      <>
-                        <div
-                          key={
-                            allDeltas && allDeltas.seedBonusDelta !== 0
-                              ? `kd-${scoreReveal.seq}-${entry.teamId}`
-                              : `kd-${entry.teamId}`
-                          }
-                          className={`lb-cell-kd${!hasWarmupPlayed ? ' is-dim' : ''}${
-                            allDeltas && allDeltas.seedBonusDelta !== 0 ? ' is-metric-pop' : ''
-                          }`}
-                          title={
-                            hasWarmupPlayed
-                              ? `Điểm Khởi đầu: +${entry.seedBonus}đ`
-                              : 'Chưa có KĐ'
-                          }
-                        >
-                          {hasWarmupPlayed ? (
-                            <AnimatedScore
-                              value={entry.seedBonus}
-                              prefix="+"
-                              active
-                              instant={preloaderPhase === 'loading'}
-                            />
-                          ) : (
-                            '—'
-                          )}
-                        </div>
-                        <span className="lb-row-sep" aria-hidden="true" />
-                        {Array.from({ length: stage2SlotsCount }).map((_, sIdx) => {
-                          const matchNo = sIdx + 1;
-                          const label = `V${WARMUP_MATCH_COUNT + matchNo}`;
-                          const m = entry.stage2MatchScores.find(
-                            (item) => item.matchNumber === matchNo
-                          );
-                          const isChampShot =
-                            entry.isChampion && entry.championMatchIndex === matchNo;
-                          const isFreshStage2 = Boolean(
-                            isRevealForCurrentTab &&
-                              scoreReveal.matchLabel === label &&
-                              (scoreReveal.type === 'match_add' || scoreReveal.type === 'match_edit')
-                          );
+                  <div className="lb-flat-cols">
+                    {Array.from({ length: TOTAL_MATCHES }).map((_, mIdx) => {
+                      const matchNo = mIdx + 1;
+                      const label = `V${matchNo}`;
+                      const m = entry.matchScores.find(
+                        (item) => item.matchNumber === matchNo
+                      );
+                      const isFreshMatch = Boolean(
+                        scoreReveal &&
+                          scoreReveal.matchLabel === label &&
+                          (scoreReveal.type === 'match_add' || scoreReveal.type === 'match_edit')
+                      );
 
-                          return (
-                            <RoundChip
-                              key={`c-s2-${sIdx}`}
-                              label={label}
-                              points={
-                                isChampShot
-                                  ? (m?.points ?? STAGE2_POINTS[0])
-                                  : (m?.points ?? null)
-                              }
-                              rank={m?.rank ?? null}
-                              isWin={isChampShot}
-                              isFresh={isFreshStage2}
-                              freshSeq={isFreshStage2 ? scoreReveal.seq : 0}
-                              freshDelay={idx * 70}
-                              settled={stagePhase === 'settled'}
-                              title={
-                                isChampShot
-                                  ? `${label} · Chốt hạ Vô địch (+${m?.points ?? STAGE2_POINTS[0]}đ)`
-                                  : m
-                                    ? `${label} · Top ${m.rank} (+${m.points}đ)`
-                                    : `${label} · Chưa đấu`
-                              }
-                            />
-                          );
-                        })}
-                      </>
-                    )}
+                      return (
+                        <RoundChip
+                          key={`c-m-${mIdx}`}
+                          label={label}
+                          points={m?.points ?? null}
+                          rank={m?.rank ?? null}
+                          isWin={false}
+                          isFresh={isFreshMatch}
+                          freshSeq={isFreshMatch ? scoreReveal.seq : 0}
+                          freshDelay={idx * 70}
+                          settled={stagePhase === 'settled'}
+                          title={
+                            m
+                              ? `${label} · Top ${m.rank} (+${m.points}đ)`
+                              : `${label} · Chưa đấu`
+                          }
+                        />
+                      );
+                    })}
                   </div>
 
                   <div
@@ -3991,7 +3413,7 @@ export default function Leaderboard() {
                       </span>
                     )}
                     <div
-                      className={`lb-total-ring${isCheckmateFlame ? ' is-top1-flame' : ''}${
+                      className={`lb-total-ring${isTop1FinalFlame ? ' is-top1-flame' : ''}${
                         teamReveal && teamReveal.scoreDelta > 0 ? ' is-ring-pulse' : ''
                       }`}
                     >
@@ -4010,43 +3432,24 @@ export default function Leaderboard() {
                           aria-hidden="true"
                         />
                       )}
-                      {isCheckmateFlame && <Top1FlameAura />}
+                      {isTop1FinalFlame && <Top1FlameAura />}
                       <ScoreRingSvg
                         pct={meterPct}
                         arcClassName="lb-ring-arc"
                       />
                       <div className="lb-total-ring-inner">
                         <strong>
-                          {isStage1Tab ? (
-                            hasWarmupPlayed ? (
-                              <AnimatedScore
-                                value={entry.seedBonus}
-                                prefix="+"
-                                active
-                                instant={preloaderPhase === 'loading'}
-                              />
-                            ) : (
-                              '—'
-                            )
+                          {isUnplayed ? (
+                            '—'
                           ) : (
                             <AnimatedScore
-                              value={entry.totalStage2Score}
+                              value={entry.totalScore}
                               active
                               instant={preloaderPhase === 'loading'}
                             />
                           )}
                         </strong>
-                        {(!isStage1Tab || hasWarmupPlayed) && (
-                          <span
-                            key={`ring-sub-${entry.teamId}-${wipeKey}`}
-                            className={wipeDirClass || undefined}
-                            style={wipeDirClass ? { '--wipe-d': `${idx * 35}ms` } : undefined}
-                          >
-                            {isStage1Tab
-                              ? `Hạng ${entry.warmupRank}`
-                              : `/ ${checkmateThreshold}đ`}
-                          </span>
-                        )}
+                        {!isUnplayed && <span>/ {MAX_TOTAL_SCORE}đ</span>}
                       </div>
                     </div>
                     {teamReveal && teamReveal.scoreDelta !== 0 && (
@@ -4079,35 +3482,39 @@ export default function Leaderboard() {
         </section>
         </div>
 
-        {/* Bottom Floating Dock: 2D Capsule Stage Toggle | Champion Trigger */}
+        {/* Bottom Floating Dock: 3-Match Status Pill | Champion Trigger */}
         <section className="lb-legend-bar" aria-label="Điều khiển bảng điểm">
           <div className="lb-dock-center">
             <div
-              className={`lb-cap-pill ${isStage1Tab ? 'is-s1' : 'is-s2'}${
-                isBoardPhaseSwitching ? ' is-sync-switch' : ''
+              className={`lb-series-pill${
+                hasChampion ? ' is-finished' : isFinalMatchStage ? ' is-final' : ''
               }`}
-              role="tablist"
-              aria-label="Chọn chặng thi đấu"
             >
-              <span className="lb-cap-thumb" aria-hidden="true" />
-              <button
-                type="button"
-                role="tab"
-                aria-selected={isStage1Tab}
-                onClick={() => handleSelectStage('warmup')}
-                className={`lb-cap-half lb-cap-half--s1${isStage1Tab ? ' is-active' : ''}`}
-              >
-                <span>Chặng 1</span>
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={!isStage1Tab}
-                onClick={() => handleSelectStage('stage2')}
-                className={`lb-cap-half lb-cap-half--s2${!isStage1Tab ? ' is-active' : ''}`}
-              >
-                <span>Chặng 2</span>
-              </button>
+              {hasChampion ? (
+                <>
+                  <Crown aria-hidden="true" />
+                  <span>
+                    Hoàn thành {TOTAL_MATCHES}/{TOTAL_MATCHES} ván · Quán Quân: {championEntry.teamName}
+                  </span>
+                </>
+              ) : isFinalMatchStage ? (
+                <>
+                  <Flame aria-hidden="true" />
+                  <span>
+                    Ván cuối quyết định · {matches.length}/{TOTAL_MATCHES} ván
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span>
+                    Tiến độ {matches.length}/{TOTAL_MATCHES} ván
+                  </span>
+                  <span className="lb-series-pill-sep" aria-hidden="true">·</span>
+                  <span className="lb-series-pill-scale">
+                    {MATCH_POINTS.map((p) => `+${p}`).join(' / ')}đ
+                  </span>
+                </>
+              )}
             </div>
           </div>
 
@@ -4123,7 +3530,7 @@ export default function Leaderboard() {
               title={
                 hasChampion
                   ? `Mở màn hình vinh danh ${championEntry.teamName}`
-                  : `Chưa xác định đội vô địch — Mở khóa khi có đội chốt hạ Checkmate ${checkmateThreshold}đ`
+                  : `Chưa xác định đội vô địch — Mở khóa sau khi hoàn thành đủ ${TOTAL_MATCHES} ván đấu`
               }
               className={`lb-champ-trigger${hasChampion ? ' is-ready' : ''}`}
             >
@@ -4443,376 +3850,190 @@ export default function Leaderboard() {
             <div className="lb-drawer-body">
               {drawerTab === 'matches' && (
                 <div key="tab-matches" className="lb-drawer-panel space-y-4">
-                  {/* Slim Phase Strip */}
+                  {/* Slim 3-Match Progress & Point Scale Strip */}
                   <div className="lb-drawer-phase-strip">
                     <div className="flex items-center gap-2">
                       <span className="text-[11px] font-bold tracking-[0.12em] text-[#ffe296] uppercase">
-                        Hiển thị
+                        Thể thức 3 ván
                       </span>
-                      <span className="lb-drawer-num rounded-full border border-white/12 bg-black/25 px-2 py-0.5 text-[10.5px] font-bold text-[#c8fff4]/85">
-                        C1 {warmupMatches.length}/{WARMUP_MATCH_COUNT}
+                      <span className="lb-drawer-num rounded-full border border-white/12 bg-black/25 px-2 py-0.5 text-[10.5px] font-bold text-[#c8fff4]/90">
+                        {matches.length}/{TOTAL_MATCHES} ván
                       </span>
                     </div>
-                    <div className="lb-drawer-seg text-[11.5px]">
-                      <button
-                        type="button"
-                        disabled={saving}
-                        onClick={() => handlePhaseSwitch('warmup')}
-                        className={`cursor-pointer rounded-lg px-2.5 py-1 font-bold transition ${
-                          phase === 'warmup'
-                            ? 'bg-[#6beed6]/25 text-[#ebfffc] shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]'
-                            : 'text-[#fff9eb]/65 hover:text-[#fffdf4]'
-                        }`}
-                      >
-                        Chặng 1
-                      </button>
-                      <button
-                        type="button"
-                        disabled={saving}
-                        onClick={() => handlePhaseSwitch('stage2')}
-                        className={`cursor-pointer rounded-lg px-2.5 py-1 font-bold transition ${
-                          phase === 'stage2'
-                            ? 'bg-[#f5cb6c]/25 text-[#fffdf4] shadow-[inset_0_1px_0_rgba(255,248,224,0.28)]'
-                            : 'text-[#fff9eb]/65 hover:text-[#fffdf4]'
-                        }`}
-                      >
-                        Chặng 2
-                      </button>
-                    </div>
+                    <span className="lb-drawer-num rounded-full border border-[#f5cb6c]/35 bg-[#f5cb6c]/12 px-2.5 py-0.5 text-[10.5px] font-bold text-[#ffe69a]">
+                      {MATCH_POINTS.map((p) => `+${p}`).join(' · ')}đ
+                    </span>
                   </div>
 
-                  {/* Checkmate Threshold Control */}
-                  <form
-                    onSubmit={handleSaveCheckmateThreshold}
-                    className="lb-drawer-card space-y-2.5 p-3"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5">
-                        <Flame className="h-3.5 w-3.5 text-[#ff8a65]" aria-hidden="true" />
-                        <span className="text-[11px] font-bold tracking-[0.12em] text-[#ffe296] uppercase">
-                          Mốc Checkmate
-                        </span>
+                  {/* Visual Match Entry Card */}
+                  {editingMatchIndex === null && isSeriesComplete ? (
+                    <div className="lb-drawer-card lb-drawer-card--accent space-y-2 p-4 text-center">
+                      <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full border border-[#f5cb6c]/55 bg-[#f5cb6c]/18 text-[#ffe296]">
+                        <Crown className="h-5 w-5" />
                       </div>
-                      <span className="lb-drawer-num rounded-full border border-[#ff8a65]/40 bg-[#e04d34]/18 px-2 py-0.5 text-[10.5px] font-bold text-[#ffd7c8]">
-                        {checkmateThreshold}đ · từ {estimateMinGamesForCheckmate(checkmateThreshold)} ván
-                      </span>
+                      <h3 className="lb-drawer-heading text-sm text-[#fffdf4]">
+                        Đã hoàn thành đủ {TOTAL_MATCHES}/{TOTAL_MATCHES} ván đấu
+                      </h3>
+                      {championEntry && (
+                        <p className="text-xs font-bold text-[#ffe69a]">
+                          Quán Quân: {championEntry.teamName} ({championEntry.totalScore}đ)
+                        </p>
+                      )}
+                      <p className="text-[11px] text-[#c8fff4]/70">
+                        Bấm biểu tượng Sửa hoặc Xóa ở Lịch sử bên dưới nếu cần điều chỉnh kết quả ván.
+                      </p>
                     </div>
+                  ) : (
+                    <form
+                      onSubmit={handleSaveMatch}
+                      className="lb-drawer-card lb-drawer-card--accent p-4"
+                    >
+                      <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2.5">
+                          <span
+                            key={
+                              editingMatchIndex !== null
+                                ? `edit-${editingMatchIndex}`
+                                : `new-${nextMatchNumber}`
+                            }
+                            className="lb-drawer-no"
+                          >
+                            V{editingMatchIndex !== null ? editingMatchIndex + 1 : nextMatchNumber}
+                          </span>
+                          <div>
+                            <span className="block text-[10px] font-bold tracking-[0.16em] text-[#ffe296]/85 uppercase">
+                              {editingMatchIndex !== null ? 'Đang chỉnh sửa' : 'Chấm điểm'}
+                            </span>
+                            <h3 className="lb-drawer-heading text-sm">
+                              {(editingMatchIndex !== null
+                                ? editingMatchIndex + 1
+                                : nextMatchNumber) === TOTAL_MATCHES
+                                ? 'Ván cuối quyết định'
+                                : `Ván ${
+                                    editingMatchIndex !== null
+                                      ? editingMatchIndex + 1
+                                      : nextMatchNumber
+                                  } / ${TOTAL_MATCHES}`}
+                            </h3>
+                          </div>
+                        </div>
 
-                    <div className="flex flex-wrap items-center gap-2">
-                      <div className="flex items-center gap-1">
-                        <button
-                          type="button"
-                          disabled={saving || previewCheckmateThreshold <= MIN_CHECKMATE_THRESHOLD}
-                          onClick={() =>
-                            setCheckmateDraft(
-                              String(
-                                Math.max(
-                                  MIN_CHECKMATE_THRESHOLD,
-                                  previewCheckmateThreshold - 1
-                                )
-                              )
-                            )
-                          }
-                          aria-label="Giảm mốc Checkmate 1 điểm"
-                          className="lb-drawer-btn-ghost flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg disabled:cursor-not-allowed disabled:opacity-40"
-                        >
-                          <Minus className="h-3.5 w-3.5" />
-                        </button>
-                        <input
-                          type="number"
-                          inputMode="numeric"
-                          min={MIN_CHECKMATE_THRESHOLD}
-                          max={MAX_CHECKMATE_THRESHOLD}
-                          step={1}
-                          value={checkmateDraft}
-                          onChange={(e) => setCheckmateDraft(e.target.value)}
-                          aria-label="Điểm giới hạn Checkmate"
-                          className="lb-drawer-input lb-drawer-num h-8 w-16 px-2 text-center text-xs font-extrabold [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-                        />
-                        <button
-                          type="button"
-                          disabled={saving || previewCheckmateThreshold >= MAX_CHECKMATE_THRESHOLD}
-                          onClick={() =>
-                            setCheckmateDraft(
-                              String(
-                                Math.min(
-                                  MAX_CHECKMATE_THRESHOLD,
-                                  previewCheckmateThreshold + 1
-                                )
-                              )
-                            )
-                          }
-                          aria-label="Tăng mốc Checkmate 1 điểm"
-                          className="lb-drawer-btn-ghost flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg disabled:cursor-not-allowed disabled:opacity-40"
-                        >
-                          <Plus className="h-3.5 w-3.5" />
-                        </button>
+                        {(editingMatchIndex !== null
+                          ? editingMatchIndex + 1
+                          : nextMatchNumber) === TOTAL_MATCHES && (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-[#ff8a65]/55 bg-[#e04d34]/22 px-2.5 py-0.5 text-[10.5px] font-bold text-[#ffd7c8]">
+                            <Flame className="h-3 w-3 text-[#ff9b6a]" aria-hidden="true" />
+                            <span>Ván cuối</span>
+                          </span>
+                        )}
                       </div>
 
-                      <div className="flex items-center gap-1">
-                        {[
-                          { val: 12, tip: '12đ · 4 ván (tính cả 2 ván vòng loại)' },
-                          { val: 14, tip: '14đ · 4–5 ván (gắt hơn)' },
-                          { val: 18, tip: '18đ · 5–6 ván (chuẩn cũ)' },
-                        ].map((preset) => {
-                          const isDraftSelected =
-                            isCheckmateDraftValid && parsedCheckmateDraft === preset.val;
+                      {/* Visual 4-Slot Podium Strip */}
+                      <div className="lb-podium-strip">
+                        {[0, 1, 2, 3].map((pos) => {
+                          const pickedId = placementsDraft[pos];
+                          const pickedTeam =
+                            pickedId !== null ? teamById.get(Number(pickedId)) : null;
+                          const pickedMascot = pickedTeam
+                            ? getTeamVisual(pickedTeam, dualAvatarMap)
+                            : null;
                           return (
                             <button
-                              key={preset.val}
+                              key={pos}
                               type="button"
-                              disabled={saving}
-                              title={preset.tip}
-                              onClick={() => setCheckmateDraft(String(preset.val))}
-                              className={`lb-drawer-num cursor-pointer rounded-lg border px-2 py-1 text-[11px] font-bold transition ${
-                                isDraftSelected
-                                  ? 'border-[#f5cb6c]/70 bg-[#f5cb6c]/22 text-[#fffdf4]'
-                                  : 'border-white/12 bg-black/25 text-[#c8fff4]/75 hover:border-[#f5cb6c]/45 hover:text-[#fffdf4]'
-                              }`}
+                              disabled={!pickedTeam}
+                              onClick={() => {
+                                if (pickedTeam) handlePlacementSelect(pos, '');
+                              }}
+                              title={
+                                pickedTeam
+                                  ? `${pickedTeam.teamName} — bấm để bỏ chọn`
+                                  : `Hạng #${pos + 1}`
+                              }
+                              className={`lb-podium-slot p${pos + 1}${pickedTeam ? ' is-filled' : ''}`}
                             >
-                              {preset.val}đ
+                              {pickedMascot ? (
+                                <img
+                                  key={pickedTeam.id}
+                                  src={pickedMascot.image}
+                                  alt={pickedTeam.teamName}
+                                  className="lb-podium-avatar"
+                                />
+                              ) : (
+                                <span className="lb-podium-empty">+</span>
+                              )}
+                              <span
+                                className={`lb-drawer-num lb-podium-badge inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10.5px] font-bold ${getPlacementBadgeClass(
+                                  pos + 1
+                                )}`}
+                              >
+                                <span>#{pos + 1}</span>
+                                <span className="opacity-80">+{MATCH_POINTS[pos]}</span>
+                              </span>
                             </button>
                           );
                         })}
                       </div>
 
-                      <button
-                        type="submit"
-                        disabled={saving || !hasCheckmateDraftChange}
-                        className="lb-drawer-btn-primary ml-auto inline-flex h-8 cursor-pointer items-center gap-1 rounded-full px-3 text-[11px] font-extrabold tracking-wider uppercase disabled:cursor-not-allowed disabled:opacity-40"
-                      >
-                        <Check className="h-3.5 w-3.5" />
-                        <span>Lưu</span>
-                      </button>
-                    </div>
-
-                    <p
-                      className={`text-[11px] leading-relaxed ${
-                        !isCheckmateDraftValid
-                          ? 'text-[#ff9c87]'
-                          : hasCheckmateDraftChange
-                            ? 'text-[#ffe69a]'
-                            : 'text-[#c8fff4]/70'
-                      }`}
-                    >
-                      {!isCheckmateDraftValid ? (
-                        <>
-                          Nhập số nguyên từ {MIN_CHECKMATE_THRESHOLD} đến{' '}
-                          {MAX_CHECKMATE_THRESHOLD} điểm.
-                        </>
-                      ) : checkmatePreviewStandings ? (
-                        (() => {
-                          const previewChamp = checkmatePreviewStandings.find(
-                            (s) => s.isChampion
+                      {/* 4 Visual Mascot Tap Cards */}
+                      <div className="lb-drawer-team-grid grid grid-cols-2 gap-2">
+                        {teams.map((team) => {
+                          const assignedPos = placementsDraft.indexOf(Number(team.id));
+                          const mascot = getTeamVisual(team, dualAvatarMap);
+                          return (
+                            <button
+                              key={team.id}
+                              type="button"
+                              onClick={() => handleToggleTeamPlacement(team.id)}
+                              title={`${team.teamName} (${team.player1} · ${team.player2})`}
+                              className={`lb-drawer-team-chip flex cursor-pointer items-center gap-2.5 px-2.5 py-2 text-left${
+                                assignedPos !== -1 ? ' is-picked' : ''
+                              }`}
+                            >
+                              <img
+                                src={mascot.image}
+                                alt={mascot.name}
+                                className="h-8 w-8 shrink-0 rounded-full border border-[#f5cb6c]/60 object-cover"
+                              />
+                              <span className="lb-drawer-team-name min-w-0 flex-1 truncate text-[12.5px] text-[#fffdf4]">
+                                {team.teamName}
+                              </span>
+                              {assignedPos !== -1 && (
+                                <span className="lb-drawer-num lb-drawer-pick-badge shrink-0 rounded-full bg-[#f5cb6c] px-1.5 py-0.5 text-[10.5px] font-bold text-[#0a241f]">
+                                  #{assignedPos + 1}
+                                </span>
+                              )}
+                            </button>
                           );
-                          const previewCm = checkmatePreviewStandings.filter(
-                            (s) => s.isCheckmate && !s.isChampion
-                          );
-                          if (previewChamp) {
-                            return `Dự kiến mốc ${previewCheckmateThreshold}đ: ${previewChamp.teamName} vô địch tại V${
-                              WARMUP_MATCH_COUNT + previewChamp.championMatchIndex
-                            }.`;
-                          }
-                          if (previewCm.length > 0) {
-                            return `Dự kiến mốc ${previewCheckmateThreshold}đ: ${previewCm.length} đội bật Checkmate (${previewCm
-                              .map((t) => t.teamName)
-                              .join(', ')}).`;
-                          }
-                          return `Dự kiến mốc ${previewCheckmateThreshold}đ: chưa có đội nào bật Checkmate.`;
-                        })()
-                      ) : (
-                        <>
-                          Tính cả {WARMUP_MATCH_COUNT} ván vòng loại: tối thiểu{' '}
-                          {estimateMinGamesForCheckmate(previewCheckmateThreshold)} ván
-                          {' '}(giới hạn {MIN_CHECKMATE_THRESHOLD}–{MAX_CHECKMATE_THRESHOLD}đ).
-                        </>
-                      )}
-                    </p>
-                  </form>
-
-                  {/* Visual Match Entry Card */}
-                  <form
-                    onSubmit={handleSaveMatch}
-                    className="lb-drawer-card lb-drawer-card--accent p-4"
-                  >
-                    <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2.5">
-                        <span
-                          key={
-                            editingMatch
-                              ? `edit-${editingMatch.stage}-${editingMatch.index}`
-                              : `new-${entryStage}-${
-                                  entryStage === 'warmup' ? nextWarmupNumber : nextStage2Number
-                                }`
-                          }
-                          className="lb-drawer-no"
-                        >
-                          V
-                          {editingMatch
-                            ? editingMatch.stage === 'warmup'
-                              ? editingMatch.index + 1
-                              : WARMUP_MATCH_COUNT + editingMatch.index + 1
-                            : entryStage === 'warmup'
-                              ? nextWarmupNumber
-                              : nextStage2Number}
-                        </span>
-                        <div>
-                          <span className="block text-[10px] font-bold tracking-[0.16em] text-[#ffe296]/85 uppercase">
-                            {editingMatch ? 'Đang chỉnh sửa' : 'Chấm điểm'}
-                          </span>
-                          <h3 className="lb-drawer-heading text-sm">
-                            {editingMatch
-                              ? editingMatch.stage === 'warmup'
-                                ? 'Warm up'
-                                : 'Chung kết'
-                              : entryStage === 'warmup'
-                                ? 'Warm up'
-                                : 'Chung kết'}
-                          </h3>
-                        </div>
+                        })}
                       </div>
 
-                      {!editingMatch && (
-                        <div className="lb-drawer-seg text-[11px]">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setEntryStage('warmup');
-                              setPlacementsDraft([null, null, null, null]);
-                            }}
-                            className={`cursor-pointer rounded-lg px-2.5 py-1 font-bold transition ${
-                              entryStage === 'warmup'
-                                ? 'bg-[#6beed6]/25 text-[#c8fff4] shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]'
-                                : 'text-[#fff9eb]/60 hover:text-[#fffdf4]'
-                            }`}
-                          >
-                            C1
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setEntryStage('stage2');
-                              setPlacementsDraft([null, null, null, null]);
-                            }}
-                            className={`cursor-pointer rounded-lg px-2.5 py-1 font-bold transition ${
-                              entryStage === 'stage2'
-                                ? 'bg-gradient-to-b from-[#ff6347]/90 to-[#b52414]/90 text-[#fffdf4] shadow-[inset_0_1px_0_rgba(255,255,255,0.24)]'
-                                : 'text-[#fff9eb]/60 hover:text-[#fffdf4]'
-                            }`}
-                          >
-                            C2
-                          </button>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Visual 4-Slot Podium Strip */}
-                    <div className="lb-podium-strip">
-                      {[0, 1, 2, 3].map((pos) => {
-                        const pickedId = placementsDraft[pos];
-                        const pickedTeam =
-                          pickedId !== null ? teamById.get(Number(pickedId)) : null;
-                        const pickedMascot = pickedTeam
-                          ? getTeamVisual(pickedTeam, dualAvatarMap)
-                          : null;
-                        return (
-                          <button
-                            key={pos}
-                            type="button"
-                            disabled={!pickedTeam}
-                            onClick={() => {
-                              if (pickedTeam) handlePlacementSelect(pos, '');
-                            }}
-                            title={
-                              pickedTeam
-                                ? `${pickedTeam.teamName} — bấm để bỏ chọn`
-                                : `Hạng #${pos + 1}`
-                            }
-                            className={`lb-podium-slot p${pos + 1}${pickedTeam ? ' is-filled' : ''}`}
-                          >
-                            {pickedMascot ? (
-                              <img
-                                key={pickedTeam.id}
-                                src={pickedMascot.image}
-                                alt={pickedTeam.teamName}
-                                className="lb-podium-avatar"
-                              />
-                            ) : (
-                              <span className="lb-podium-empty">+</span>
-                            )}
-                            <span
-                              className={`lb-drawer-num lb-podium-badge inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10.5px] font-bold ${getPlacementBadgeClass(
-                                pos + 1
-                              )}`}
-                            >
-                              <span>#{pos + 1}</span>
-                              <span className="opacity-80">+{currentPointsScale[pos]}</span>
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-
-                    {/* 4 Visual Mascot Tap Cards */}
-                    <div className="lb-drawer-team-grid grid grid-cols-2 gap-2">
-                      {teams.map((team) => {
-                        const assignedPos = placementsDraft.indexOf(Number(team.id));
-                        const mascot = getTeamVisual(team, dualAvatarMap);
-                        return (
-                          <button
-                            key={team.id}
-                            type="button"
-                            onClick={() => handleToggleTeamPlacement(team.id)}
-                            title={`${team.teamName} (${team.player1} · ${team.player2})`}
-                            className={`lb-drawer-team-chip flex cursor-pointer items-center gap-2.5 px-2.5 py-2 text-left${
-                              assignedPos !== -1 ? ' is-picked' : ''
-                            }`}
-                          >
-                            <img
-                              src={mascot.image}
-                              alt={mascot.name}
-                              className="h-8 w-8 shrink-0 rounded-full border border-[#f5cb6c]/60 object-cover"
-                            />
-                            <span className="lb-drawer-team-name min-w-0 flex-1 truncate text-[12.5px] text-[#fffdf4]">
-                              {team.teamName}
-                            </span>
-                            {assignedPos !== -1 && (
-                              <span className="lb-drawer-num lb-drawer-pick-badge shrink-0 rounded-full bg-[#f5cb6c] px-1.5 py-0.5 text-[10.5px] font-bold text-[#0a241f]">
-                                #{assignedPos + 1}
-                              </span>
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
-
-                    <div className="lb-drawer-form-actions mt-3.5 flex items-center gap-2">
-                      <button
-                        type="submit"
-                        disabled={saving}
-                        className="lb-drawer-btn-primary inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full py-2.5 text-xs font-extrabold tracking-wider uppercase disabled:opacity-55"
-                      >
-                        <Check className="h-4 w-4" />
-                        <span>
-                          {editingMatch
-                            ? 'Cập nhật'
-                            : `Lưu Ván ${
-                                entryStage === 'warmup' ? nextWarmupNumber : nextStage2Number
-                              }`}
-                        </span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setPlacementsDraft([null, null, null, null]);
-                          setEditingMatch(null);
-                        }}
-                        className="lb-drawer-btn-ghost cursor-pointer rounded-full px-4 py-2.5 text-xs font-semibold"
-                      >
-                        {editingMatch ? 'Hủy' : 'Đặt lại'}
-                      </button>
-                    </div>
-                  </form>
+                      <div className="lb-drawer-form-actions mt-3.5 flex items-center gap-2">
+                        <button
+                          type="submit"
+                          disabled={saving}
+                          className="lb-drawer-btn-primary inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full py-2.5 text-xs font-extrabold tracking-wider uppercase disabled:opacity-55"
+                        >
+                          <Check className="h-4 w-4" />
+                          <span>
+                            {editingMatchIndex !== null
+                              ? `Cập nhật V${editingMatchIndex + 1}`
+                              : `Lưu Ván ${nextMatchNumber}`}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPlacementsDraft([null, null, null, null]);
+                            setEditingMatchIndex(null);
+                          }}
+                          className="lb-drawer-btn-ghost cursor-pointer rounded-full px-4 py-2.5 text-xs font-semibold"
+                        >
+                          {editingMatchIndex !== null ? 'Hủy' : 'Đặt lại'}
+                        </button>
+                      </div>
+                    </form>
+                  )}
 
                   {/* Compact Visual Match History */}
                   <div className="space-y-2">
@@ -4821,46 +4042,29 @@ export default function Leaderboard() {
                         Lịch sử
                       </h4>
                       <span className="lb-drawer-num rounded-full border border-white/12 bg-black/20 px-2 py-0.5 text-[10.5px] font-bold text-[#c8fff4]/80">
-                        {warmupMatches.length + stage2Matches.length} ván
+                        {matches.length}/{TOTAL_MATCHES} ván
                       </span>
                     </div>
 
-                    {warmupMatches.length === 0 && stage2Matches.length === 0 ? (
+                    {matches.length === 0 ? (
                       <p className="rounded-2xl border border-dashed border-white/18 bg-white/4 p-3.5 text-center text-xs text-[#c8fff4]/60">
                         Chưa có ván đấu
                       </p>
                     ) : (
                       <div className="space-y-2">
-                        {[
-                          ...warmupMatches.map((m, i) => ({
-                            stage: 'warmup',
-                            index: i,
-                            code: `V${i + 1}`,
-                            stageTag: 'Warm up',
-                            match: m,
-                          })),
-                          ...stage2Matches.map((m, i) => ({
-                            stage: 'stage2',
-                            index: i,
-                            code: `V${WARMUP_MATCH_COUNT + i + 1}`,
-                            stageTag: 'Chung kết',
-                            match: m,
-                          })),
-                        ].map((item, rowIdx) => {
-                          const arr = Array.isArray(item.match)
-                            ? item.match
-                            : item.match?.placements || [];
-                          const isDeleting =
-                            pendingDelete?.stage === item.stage &&
-                            pendingDelete?.index === item.index;
+                        {matches.map((match, i) => {
+                          const code = `V${i + 1}`;
+                          const arr = Array.isArray(match)
+                            ? match
+                            : match?.placements || [];
+                          const isDeleting = pendingDeleteIndex === i;
                           const isRecentlySyncedMatch = Boolean(
                             scoreReveal &&
                               (scoreReveal.type === 'match_add' ||
                                 scoreReveal.type === 'match_edit') &&
-                              scoreReveal.stage === item.stage &&
-                              scoreReveal.matchLabel === item.code
+                              scoreReveal.matchLabel === code
                           );
-                          const summaryTitle = `${item.code} (${item.stageTag}): ${arr
+                          const summaryTitle = `${code}: ${arr
                             .slice(0, 4)
                             .map(
                               (tid, p) =>
@@ -4870,9 +4074,9 @@ export default function Leaderboard() {
 
                           return (
                             <div
-                              key={`${item.stage}-${item.index}`}
+                              key={code}
                               title={summaryTitle}
-                              style={{ '--d': `${Math.min(rowIdx, 6) * 40}ms` }}
+                              style={{ '--d': `${Math.min(i, 6) * 40}ms` }}
                               className={`lb-drawer-match-row${
                                 isRecentlySyncedMatch ? ' is-match-synced' : ''
                               }`}
@@ -4880,12 +4084,12 @@ export default function Leaderboard() {
                               <div className="flex min-w-0 items-center gap-2.5">
                                 <span
                                   className={`lb-drawer-num shrink-0 rounded-lg border px-2 py-0.5 text-[11px] font-bold ${
-                                    item.stage === 'warmup'
-                                      ? 'border-[#6beed6]/45 bg-[#6beed6]/15 text-[#c8fff4]'
+                                    i + 1 === TOTAL_MATCHES
+                                      ? 'border-[#ff8a65]/55 bg-[#e04d34]/22 text-[#ffd7c8]'
                                       : 'border-[#f5cb6c]/55 bg-[#f5cb6c]/18 text-[#ffe296]'
                                   }`}
                                 >
-                                  {item.code}
+                                  {code}
                                 </span>
 
                                 <div className="lb-drawer-history-mascots flex items-center gap-1.5">
@@ -4912,11 +4116,9 @@ export default function Leaderboard() {
                               <div className="flex shrink-0 items-center gap-1.5">
                                 <button
                                   type="button"
-                                  aria-label={`Sửa ${item.code}`}
-                                  title={`Sửa ${item.code}`}
-                                  onClick={() =>
-                                    handleStartEditMatch(item.stage, item.index)
-                                  }
+                                  aria-label={`Sửa ${code}`}
+                                  title={`Sửa ${code}`}
+                                  onClick={() => handleStartEditMatch(i)}
                                   className="lb-drawer-icon-act"
                                 >
                                   <Edit3 className="h-3.5 w-3.5" />
@@ -4924,9 +4126,7 @@ export default function Leaderboard() {
                                 {isDeleting ? (
                                   <button
                                     type="button"
-                                    onClick={() =>
-                                      handleDeleteMatch(item.stage, item.index)
-                                    }
+                                    onClick={() => handleDeleteMatch(i)}
                                     className="lb-drawer-btn-danger cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-bold"
                                   >
                                     Xóa?
@@ -4934,14 +4134,9 @@ export default function Leaderboard() {
                                 ) : (
                                   <button
                                     type="button"
-                                    aria-label={`Xóa ${item.code}`}
-                                    title={`Xóa ${item.code}`}
-                                    onClick={() =>
-                                      setPendingDelete({
-                                        stage: item.stage,
-                                        index: item.index,
-                                      })
-                                    }
+                                    aria-label={`Xóa ${code}`}
+                                    title={`Xóa ${code}`}
+                                    onClick={() => setPendingDeleteIndex(i)}
                                     className="lb-drawer-icon-act lb-drawer-icon-act--del"
                                   >
                                     <Trash2 className="h-3.5 w-3.5" />

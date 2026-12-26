@@ -311,7 +311,7 @@ export default function Admin() {
               Bảng Điểm
             </h2>
             <p className="mt-2.5 max-w-sm text-xs leading-relaxed text-[#fbefd2]/75 sm:text-sm">
-              Theo dõi điểm Warm up, Chặng 2 Checkmate &amp; thứ hạng các đội.
+              Theo dõi điểm 3 ván đấu, tổng điểm tích lũy &amp; thứ hạng các đội.
             </p>
 
             <span
