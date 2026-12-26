@@ -8,7 +8,7 @@ import {
   validateStage2Guesses,
 } from '../../utils/gachaGiveaway';
 import { PrizeThumbnail, RarityBadge } from './PrizeVisual';
-import { getPlayerMascot, GufengActionButton } from './Stage1GachaBanner';
+import { getPlayerAvatar, GufengActionButton } from './Stage1GachaBanner';
 
 // Vị trí 8 người chơi xoay theo quỹ đạo elip quanh Ấn Ngọc chính giữa (lưới 3x3 trên màn hình xl+)
 const ORBIT_GRID_CLASS = [
@@ -705,7 +705,6 @@ export default function Stage2GiveawayStage({
       !isResolvedState;
 
     const orbitClass = extraClass || ORBIT_GRID_CLASS[index] || '';
-    const mascot = player.isGuest ? null : getPlayerMascot(player, index);
 
     const filigreeColor = isWinner
       ? 'text-[#fff0b3]'
@@ -772,80 +771,31 @@ export default function Stage2GiveawayStage({
         >
           <CornerFiligree colorClass={filigreeColor} sizeClass="h-3 w-3" />
 
-          {/* Hàng định danh: huy hiệu linh vật / khách mời + hạng + tên */}
+          {/* Hàng định danh: ảnh đại diện + hạng + tên */}
           <div className="relative z-10 flex w-full min-w-0 items-center justify-center gap-1.5 text-[11px] leading-none sm:gap-2">
-            {player.avatar ? (
-              <span
-                className={`shrink-0 overflow-hidden rounded-full border bg-[#041513] transition ${
-                  compact ? 'h-6 w-6 sm:h-7 sm:w-7' : 'h-7 w-7 sm:h-8 sm:w-8'
-                } ${
-                  isWinner
-                    ? 'border-[#fff0b3] shadow-[0_0_12px_rgba(255,230,154,0.65)]'
-                    : isSpotlightActive
-                      ? 'border-white shadow-[0_0_12px_rgba(255,255,255,0.7)]'
-                      : isTied
-                        ? 'border-[#d8b4fe]/85'
-                        : isExcludedThisCycle
-                          ? 'border-white/20 opacity-50 grayscale'
-                          : player.isGuest
-                            ? 'border-[#7ef0d6]/65 shadow-[0_2px_8px_rgba(0,0,0,0.5)]'
-                            : 'border-[#e9c27a]/55 shadow-[0_2px_8px_rgba(0,0,0,0.5)]'
-                }`}
-              >
-                <img
-                  src={player.avatar}
-                  alt={player.name}
-                  className="h-full w-full object-cover object-center"
-                />
-              </span>
-            ) : player.isGuest ? (
-              <span
-                className={`flex shrink-0 items-center justify-center rounded-full border bg-[#062426] transition ${
-                  compact ? 'h-6 w-6 sm:h-7 sm:w-7' : 'h-7 w-7 sm:h-8 sm:w-8'
-                } ${
-                  isWinner
-                    ? 'border-[#fff0b3] text-[#fff0b3] shadow-[0_0_12px_rgba(255,230,154,0.65)]'
-                    : isSpotlightActive
-                      ? 'border-white text-white shadow-[0_0_12px_rgba(255,255,255,0.7)]'
-                      : isTied
-                        ? 'border-[#d8b4fe]/85 text-[#f3e8ff]'
-                        : isExcludedThisCycle
-                          ? 'border-white/20 text-[#7ef0d6]/35 opacity-55'
-                          : 'border-[#7ef0d6]/65 text-[#7ef0d6] shadow-[0_2px_8px_rgba(0,0,0,0.5)]'
-                }`}
-              >
-                <svg viewBox="0 0 20 20" className="h-3.5 w-3.5" aria-hidden="true">
-                  <path
-                    d="M10 1.8 L11.9 7.6 L18 9.6 L11.9 11.6 L10 17.4 L8.1 11.6 L2 9.6 L8.1 7.6 Z"
-                    fill="currentColor"
-                  />
-                </svg>
-              </span>
-            ) : (
-              mascot && (
-                <span
-                  className={`shrink-0 overflow-hidden rounded-full border bg-[#041513] transition ${
-                    compact ? 'h-6 w-6 sm:h-7 sm:w-7' : 'h-7 w-7 sm:h-8 sm:w-8'
-                  } ${
-                    isWinner
-                      ? 'border-[#fff0b3] shadow-[0_0_12px_rgba(255,230,154,0.65)]'
-                      : isSpotlightActive
-                        ? 'border-white shadow-[0_0_12px_rgba(255,255,255,0.7)]'
-                        : isTied
-                          ? 'border-[#d8b4fe]/85'
-                          : isExcludedThisCycle
-                            ? 'border-white/20 opacity-50 grayscale'
-                            : 'border-[#e9c27a]/55 shadow-[0_2px_8px_rgba(0,0,0,0.5)]'
-                  }`}
-                >
-                  <img
-                    src={mascot.image}
-                    alt={mascot.name}
-                    className="h-full w-full scale-[1.42] object-cover object-center"
-                  />
-                </span>
-              )
-            )}
+            <span
+              className={`shrink-0 overflow-hidden rounded-full border bg-[#041513] transition ${
+                compact ? 'h-6 w-6 sm:h-7 sm:w-7' : 'h-7 w-7 sm:h-8 sm:w-8'
+              } ${
+                isWinner
+                  ? 'border-[#fff0b3] shadow-[0_0_12px_rgba(255,230,154,0.65)]'
+                  : isSpotlightActive
+                    ? 'border-white shadow-[0_0_12px_rgba(255,255,255,0.7)]'
+                    : isTied
+                      ? 'border-[#d8b4fe]/85'
+                      : isExcludedThisCycle
+                        ? 'border-white/20 opacity-50 grayscale'
+                        : player.isGuest
+                          ? 'border-[#7ef0d6]/65 shadow-[0_2px_8px_rgba(0,0,0,0.5)]'
+                          : 'border-[#e9c27a]/55 shadow-[0_2px_8px_rgba(0,0,0,0.5)]'
+              }`}
+            >
+              <img
+                src={getPlayerAvatar(player)}
+                alt={player.name}
+                className="h-full w-full object-cover object-center"
+              />
+            </span>
             <div className="flex min-w-0 flex-col items-start text-left">
               <div className="flex min-w-0 items-center gap-1.5">
                 <span

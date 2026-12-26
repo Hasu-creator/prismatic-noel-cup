@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { TEAM_MASCOTS } from '../../data/mockData';
+import { DEFAULT_AVATAR_IMAGE, normalizeAvatarValue } from '../../utils/avatarUpload';
 import {
   getNextStage1Player,
   getPlayerRemainingRolls,
@@ -15,18 +15,8 @@ import {
 import { PrizeThumbnail, RarityBadge } from './PrizeVisual';
 import Stage1KoiChest from './Stage1KoiChest';
 
-export function getPlayerMascot(player, fallbackIndex = 0) {
-  if (player?.isGuest) return null;
-  if (!Array.isArray(TEAM_MASCOTS) || TEAM_MASCOTS.length === 0) return null;
-  if (player?.mascotId) {
-    const found = TEAM_MASCOTS.find((m) => m.id === player.mascotId);
-    if (found) return found;
-  }
-  const teamIdx = Number(player?.teamId);
-  if (Number.isFinite(teamIdx) && teamIdx >= 1) {
-    return TEAM_MASCOTS[(teamIdx - 1) % TEAM_MASCOTS.length];
-  }
-  return TEAM_MASCOTS[Math.floor(fallbackIndex / 2) % TEAM_MASCOTS.length];
+export function getPlayerAvatar(player) {
+  return normalizeAvatarValue(player?.avatar) || DEFAULT_AVATAR_IMAGE;
 }
 
 export function GufengActionButton({
@@ -321,29 +311,10 @@ export function Stage1PlayerDock({
             : '#e9c27a';
 
   if (layout === 'vertical') {
-    const prevIdx = displayPrevPlayer
-      ? safePlayers.findIndex((p) => String(p.id) === String(displayPrevPlayer.id))
-      : -1;
-    const prevMascot = displayPrevPlayer
-      ? getPlayerMascot(displayPrevPlayer, prevIdx >= 0 ? prevIdx : 0)
-      : null;
     const prevWonColor = displayLastHistory
       ? getWonColor(normalizeRarity(displayLastHistory.rarity))
       : '#6ee7b7';
 
-    const currIdx = displayCurrPlayer
-      ? safePlayers.findIndex((p) => String(p.id) === String(displayCurrPlayer.id))
-      : -1;
-    const currMascot = displayCurrPlayer
-      ? getPlayerMascot(displayCurrPlayer, currIdx >= 0 ? currIdx : 0)
-      : null;
-
-    const upNextIdx = displayUpNextPlayer
-      ? safePlayers.findIndex((p) => String(p.id) === String(displayUpNextPlayer.id))
-      : -1;
-    const upNextMascot = displayUpNextPlayer
-      ? getPlayerMascot(displayUpNextPlayer, upNextIdx >= 0 ? upNextIdx : 0)
-      : null;
     const canPickUpNext = Boolean(
       displayUpNextPlayer &&
         isAdmin &&
@@ -696,7 +667,6 @@ export function Stage1PlayerDock({
                 const latestWon = wonEntries[wonEntries.length - 1];
                 const wonColor = latestWon ? getWonColor(normalizeRarity(latestWon.rarity)) : '#e9c27a';
                 const canSelect = isAdmin && !isDrawing && !revealResult && remRolls > 0;
-                const mascot = getPlayerMascot(player, idx);
 
                 return (
                   <button
@@ -729,31 +699,13 @@ export function Stage1PlayerDock({
                                 : 'rgba(233,194,122,0.45)',
                         }}
                       >
-                        {player.avatar ? (
-                          <img
-                            src={player.avatar}
-                            alt={player.name}
-                            className={`h-full w-full object-cover object-center ${
-                              done ? 'brightness-[0.72] saturate-[0.55]' : ''
-                            }`}
-                          />
-                        ) : mascot ? (
-                          <img
-                            src={mascot.image}
-                            alt={mascot.name}
-                            className={`h-full w-full scale-[1.42] object-cover object-center ${
-                              done ? 'brightness-[0.72] saturate-[0.55]' : ''
-                            }`}
-                          />
-                        ) : (
-                          <span
-                            className={`flex h-full w-full items-center justify-center text-[10px] font-bold ${
-                              player.isGuest ? 'text-[#7ef0d6]' : 'text-[#e9c27a]'
-                            }`}
-                          >
-                            {player.isGuest ? '✦' : String(player.rank).padStart(2, '0')}
-                          </span>
-                        )}
+                        <img
+                          src={getPlayerAvatar(player)}
+                          alt={player.name}
+                          className={`h-full w-full object-cover object-center ${
+                            done ? 'brightness-[0.72] saturate-[0.55]' : ''
+                          }`}
+                        />
                       </div>
                       {latestWon && (
                         <span
@@ -835,29 +787,11 @@ export function Stage1PlayerDock({
                 <GlowingLotusAura size="lg" />
               </div>
               <div className="relative z-10 h-full w-full overflow-hidden rounded-full border-[2.5px] border-[#fff0bd] bg-[#061816] shadow-[0_0_22px_rgba(255,214,112,0.85),0_6px_18px_rgba(0,0,0,0.82),inset_0_0_0_1.5px_rgba(128,74,14,0.85)]">
-                {displayCurrPlayer.avatar ? (
-                  <img
-                    src={displayCurrPlayer.avatar}
-                    alt={displayCurrPlayer.name}
-                    className="h-full w-full object-cover object-center brightness-[1.06] saturate-[1.06]"
-                  />
-                ) : currMascot ? (
-                  <img
-                    src={currMascot.image}
-                    alt={currMascot.name}
-                    className="h-full w-full scale-[1.42] object-cover object-center brightness-[1.1] saturate-[1.12]"
-                  />
-                ) : (
-                  <span
-                    className={`flex h-full w-full items-center justify-center text-sm font-bold ${
-                      displayCurrPlayer.isGuest ? 'text-[#7ef0d6]' : 'text-[#ffe69a]'
-                    }`}
-                  >
-                    {displayCurrPlayer.isGuest
-                      ? '✦'
-                      : String(displayCurrPlayer.rank).padStart(2, '0')}
-                  </span>
-                )}
+                <img
+                  src={getPlayerAvatar(displayCurrPlayer)}
+                  alt={displayCurrPlayer.name}
+                  className="h-full w-full object-cover object-center brightness-[1.06] saturate-[1.06]"
+                />
               </div>
             </div>
             <div
@@ -890,29 +824,11 @@ export function Stage1PlayerDock({
                   className="h-full w-full overflow-hidden rounded-full border-[1.8px] bg-[#061816] shadow-[0_4px_12px_rgba(0,0,0,0.82)]"
                   style={{ borderColor: `${prevWonColor}cc` }}
                 >
-                  {displayPrevPlayer.avatar ? (
-                    <img
-                      src={displayPrevPlayer.avatar}
-                      alt={displayPrevPlayer.name}
-                      className="h-full w-full object-cover object-center brightness-[0.78] saturate-[0.58]"
-                    />
-                  ) : prevMascot ? (
-                    <img
-                      src={prevMascot.image}
-                      alt={prevMascot.name}
-                      className="h-full w-full scale-[1.42] object-cover object-center brightness-[0.78] saturate-[0.58]"
-                    />
-                  ) : (
-                    <span
-                      className={`flex h-full w-full items-center justify-center text-[10px] font-bold ${
-                        displayPrevPlayer.isGuest ? 'text-[#7ef0d6]' : 'text-[#e9c27a]'
-                      }`}
-                    >
-                      {displayPrevPlayer.isGuest
-                        ? '✦'
-                        : String(displayPrevPlayer.rank).padStart(2, '0')}
-                    </span>
-                  )}
+                  <img
+                    src={getPlayerAvatar(displayPrevPlayer)}
+                    alt={displayPrevPlayer.name}
+                    className="h-full w-full object-cover object-center brightness-[0.78] saturate-[0.58]"
+                  />
                 </div>
                 <div
                   className={`absolute -right-1 -bottom-0.5 flex h-[19px] w-[19px] items-center justify-center overflow-hidden rounded-full border bg-[#041b18] p-[1.5px] xl:h-[21px] xl:w-[21px] 2xl:h-[26px] 2xl:w-[26px] ${
@@ -992,25 +908,11 @@ export function Stage1PlayerDock({
                   }}
                 />
                 <div className="relative z-10 h-full w-full overflow-hidden rounded-full border-2 border-[#7ef0d6] bg-[#061816] shadow-[0_0_14px_rgba(110,231,183,0.52),0_4px_12px_rgba(0,0,0,0.82)] transition group-hover:border-[#b9ffea]">
-                  {displayUpNextPlayer.avatar ? (
-                    <img
-                      src={displayUpNextPlayer.avatar}
-                      alt={displayUpNextPlayer.name}
-                      className="h-full w-full object-cover object-center"
-                    />
-                  ) : upNextMascot ? (
-                    <img
-                      src={upNextMascot.image}
-                      alt={upNextMascot.name}
-                      className="h-full w-full scale-[1.42] object-cover object-center"
-                    />
-                  ) : (
-                    <span className="flex h-full w-full items-center justify-center text-[10px] font-bold text-[#7ef0d6]">
-                      {displayUpNextPlayer.isGuest
-                        ? '✦'
-                        : String(displayUpNextPlayer.rank).padStart(2, '0')}
-                    </span>
-                  )}
+                  <img
+                    src={getPlayerAvatar(displayUpNextPlayer)}
+                    alt={displayUpNextPlayer.name}
+                    className="h-full w-full object-cover object-center"
+                  />
                 </div>
               </div>
               <div className="mt-4 rounded-full border border-[#7ef0d6]/34 bg-[#041619]/84 px-2.5 py-1 text-right 2xl:mt-5 2xl:px-3 2xl:py-1.5">
@@ -1082,7 +984,7 @@ export function Stage1PlayerDock({
         <div className="relative pb-1">
           {/* Bố cục lưới 4 cột cho mobile / tablet */}
           <div className="relative z-10 grid grid-cols-4 items-end gap-x-2 gap-y-4 pt-2 sm:flex sm:flex-wrap sm:items-end sm:justify-center sm:gap-x-3 md:gap-x-4">
-            {players.map((player, idx) => {
+            {players.map((player) => {
               const totalRolls = getPlayerTotalRolls(player);
               const usedRolls = getPlayerUsedRolls(player.id, history);
               const remRolls = Math.max(0, totalRolls - usedRolls);
@@ -1094,7 +996,6 @@ export function Stage1PlayerDock({
               const latestTier = latestWon ? normalizeRarity(latestWon.rarity) : null;
               const wonColor = getWonColor(latestTier);
               const canSelect = isAdmin && !isDrawing && !revealResult && remRolls > 0;
-              const mascot = getPlayerMascot(player, idx);
               const tooltipParts = [
                 canSelect
                   ? `Chọn ${player.name} lên quay (còn ${remRolls}/${totalRolls} lượt)`
@@ -1177,39 +1078,17 @@ export function Stage1PlayerDock({
                           : undefined
                       }
                     >
-                      {player.avatar ? (
-                        <img
-                          src={player.avatar}
-                          alt={player.name}
-                          className={`h-full w-full object-cover object-center transition-all duration-300 ${
-                            done
-                              ? 'brightness-[0.62] contrast-[1.06] saturate-[0.45]'
-                              : isCurrent
-                                ? 'brightness-[1.08] contrast-[1.04] saturate-[1.04]'
-                                : 'brightness-[0.98] contrast-[1.02]'
-                          }`}
-                        />
-                      ) : mascot ? (
-                        <img
-                          src={mascot.image}
-                          alt={mascot.name}
-                          className={`h-full w-full scale-[1.42] object-cover object-center transition-all duration-300 ${
-                            done
-                              ? 'brightness-[0.62] contrast-[1.06] saturate-[0.45]'
-                              : isCurrent
-                                ? 'brightness-[1.1] contrast-[1.08] saturate-[1.08]'
-                                : 'brightness-[0.98] contrast-[1.04]'
-                          }`}
-                        />
-                      ) : (
-                        <span
-                          className={`flex h-full w-full items-center justify-center text-xs font-bold ${
-                            player.isGuest ? 'text-[#7ef0d6]' : 'text-[#e9c27a]'
-                          }`}
-                        >
-                          {player.isGuest ? '✦' : String(player.rank).padStart(2, '0')}
-                        </span>
-                      )}
+                      <img
+                        src={getPlayerAvatar(player)}
+                        alt={player.name}
+                        className={`h-full w-full object-cover object-center transition-all duration-300 ${
+                          done
+                            ? 'brightness-[0.62] contrast-[1.06] saturate-[0.45]'
+                            : isCurrent
+                              ? 'brightness-[1.08] contrast-[1.04] saturate-[1.04]'
+                              : 'brightness-[0.98] contrast-[1.02]'
+                        }`}
+                      />
                     </div>
 
                     {latestWon && (

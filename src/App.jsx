@@ -20,9 +20,9 @@ function AppShell() {
   }, [pathname, hash]);
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#0b2724] text-white/92">
+    <div className="flex min-h-dvh flex-col bg-[#0b2724] text-white/92">
       <main className="flex-1">
-        <Suspense fallback={<div className="min-h-screen bg-[#0b2724]" aria-hidden="true" />}>
+        <Suspense fallback={<div className="min-h-dvh bg-[#0b2724]" aria-hidden="true" />}>
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/bang-diem" element={<Leaderboard />} />

@@ -1,41 +1,9 @@
-export const TEAM_MASCOTS = [
-  {
-    id: 'choncc',
-    name: 'Choncc',
-    title: 'Thần Tài Hỷ Lạc',
-    image: '/landing/img/leaderboard/mascot-choncc.png',
-    accent: '#f0b85a',
-  },
-  {
-    id: 'pengu',
-    name: 'Pengu',
-    title: 'Hiệp Khách Cổ Phong',
-    image: '/landing/img/leaderboard/mascot-pengu.png',
-    accent: '#6fd6c2',
-  },
-  {
-    id: 'poro',
-    name: 'Poro',
-    title: 'Ngọc Bích Liên Hoa',
-    image: '/landing/img/leaderboard/mascot-poro.png',
-    accent: '#f39c88',
-  },
-  {
-    id: 'aoshin',
-    name: 'Ao Shin',
-    title: 'Thanh Long Lôi Vân',
-    image: '/landing/img/leaderboard/mascot-aoshin.png',
-    accent: '#8be0d0',
-  },
-];
-
 export const teams = [
   {
     id: 1,
     teamName: 'Song Huy',
     player1: 'Sói Sam',
     player2: 'Serpent',
-    mascotId: 'choncc',
     score: 0,
     spinLeft: 2,
   },
@@ -44,7 +12,6 @@ export const teams = [
     teamName: 'Khi cơn mưa dần tới, chờ chút khi mùa đông dần tan',
     player1: '0430 gaja',
     player2: 'sieudaochich',
-    mascotId: 'pengu',
     score: 0,
     spinLeft: 2,
   },
@@ -53,7 +20,6 @@ export const teams = [
     teamName: 'Chờ gì ạ?',
     player1: 'Dzy',
     player2: 'Phelan',
-    mascotId: 'poro',
     score: 0,
     spinLeft: 2,
   },
@@ -62,7 +28,6 @@ export const teams = [
     teamName: 'samichu',
     player1: 'hâm và vô tư',
     player2: 's4m1',
-    mascotId: 'aoshin',
     score: 0,
     spinLeft: 2,
   },
@@ -197,7 +162,6 @@ export const DEFAULT_GACHA_PLAYERS = teams.flatMap((team, teamIndex) => [
     name: team.player1,
     teamId: team.id,
     teamName: team.teamName,
-    mascotId: team.mascotId,
     totalRolls: 1,
   },
   {
@@ -206,7 +170,6 @@ export const DEFAULT_GACHA_PLAYERS = teams.flatMap((team, teamIndex) => [
     name: team.player2,
     teamId: team.id,
     teamName: team.teamName,
-    mascotId: team.mascotId,
     totalRolls: 1,
   },
 ]);

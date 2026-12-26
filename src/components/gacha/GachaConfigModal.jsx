@@ -26,7 +26,7 @@ import {
   syncPlayersFromStandings,
 } from '../../utils/gachaGiveaway';
 import { PrizeThumbnail } from './PrizeVisual';
-import { getPlayerMascot } from './Stage1GachaBanner';
+import { getPlayerAvatar } from './Stage1GachaBanner';
 
 export default function GachaConfigModal({
   open,
@@ -300,7 +300,6 @@ export default function GachaConfigModal({
                     gachaState?.stage1?.history || []
                   );
                   const totalRolls = getPlayerTotalRolls(player);
-                  const mascot = getPlayerMascot(player, idx);
                   return (
                     <div
                       key={player.id}
@@ -315,21 +314,11 @@ export default function GachaConfigModal({
                             title="Tải ảnh người chơi"
                             className="relative flex h-10 w-10 cursor-pointer items-center justify-center overflow-hidden rounded-full border border-[#e9c27a]/55 bg-[#051412] transition hover:border-[#ffe29b] sm:h-9 sm:w-9"
                           >
-                            {player.avatar ? (
-                              <img
-                                src={player.avatar}
-                                alt={player.name}
-                                className="h-full w-full object-cover"
-                              />
-                            ) : mascot ? (
-                              <img
-                                src={mascot.image}
-                                alt={mascot.name}
-                                className="h-full w-full scale-[1.42] object-cover object-center opacity-85"
-                              />
-                            ) : (
-                              <Camera className="h-3.5 w-3.5 text-[#e9c27a]/75" />
-                            )}
+                            <img
+                              src={getPlayerAvatar(player)}
+                              alt={player.name}
+                              className="h-full w-full object-cover object-center"
+                            />
                             <span className="absolute right-0 bottom-0 flex h-4 w-4 items-center justify-center rounded-full bg-black/75 text-[#ffe29b] ring-1 ring-[#e9c27a]/45">
                               <Camera className="h-2.5 w-2.5" />
                             </span>
@@ -344,7 +333,7 @@ export default function GachaConfigModal({
                             <button
                               type="button"
                               aria-label={`Xóa ảnh ${player.name}`}
-                              title="Xóa ảnh (quay về linh thú)"
+                              title="Xóa ảnh (quay về Thủy Thần mặc định)"
                               onClick={() =>
                                 setDraftPlayers((prev) =>
                                   prev.map((p) => (p.id === player.id ? { ...p, avatar: null } : p))
@@ -505,20 +494,14 @@ export default function GachaConfigModal({
                                 title={`Tải ảnh khách mời ${idx + 1}`}
                                 className="relative flex h-10 w-10 cursor-pointer items-center justify-center overflow-hidden rounded-full border border-[#7ef0d6]/55 bg-[#031314] text-[#7ef0d6]/80 transition hover:border-[#b9ffec] hover:text-[#d8fff5] sm:h-9 sm:w-9"
                               >
-                                {guest.avatar ? (
-                                  <img
-                                    src={guest.avatar}
-                                    alt={guest.name}
-                                    className="h-full w-full object-cover"
-                                  />
-                                ) : (
-                                  <Camera className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-                                )}
-                                {guest.avatar && (
-                                  <span className="absolute right-0 bottom-0 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-black/75 text-[#9bfbe6] ring-1 ring-[#7ef0d6]/45">
-                                    <Camera className="h-2 w-2" />
-                                  </span>
-                                )}
+                                <img
+                                  src={getPlayerAvatar(guest)}
+                                  alt={guest.name}
+                                  className="h-full w-full object-cover object-center"
+                                />
+                                <span className="absolute right-0 bottom-0 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-black/75 text-[#9bfbe6] ring-1 ring-[#7ef0d6]/45">
+                                  <Camera className="h-2 w-2" />
+                                </span>
                                 <input
                                   type="file"
                                   accept="image/*"

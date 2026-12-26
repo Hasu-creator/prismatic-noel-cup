@@ -1,3 +1,4 @@
+export const DEFAULT_AVATAR_IMAGE = '/landing/img/default-avatar.png';
 export const MAX_AVATAR_INPUT_BYTES = 10 * 1024 * 1024;
 export const DEFAULT_AVATAR_SIZE = 256;
 export const DEFAULT_AVATAR_QUALITY = 0.82;
@@ -6,12 +7,26 @@ const MAX_DATA_URL_LENGTH = 120_000;
 const FALLBACK_QUALITY = 0.68;
 
 /**
- * Chuẩn hóa giá trị avatar (chuỗi URL/Data URL hợp lệ hoặc null).
+ * Kiểm tra đường dẫn có phải ảnh linh thú cũ (đã xóa khỏi dự án) hay không.
+ */
+export function isLegacyMascotAvatar(value) {
+  if (typeof value !== 'string') return false;
+  const trimmed = value.trim();
+  if (!trimmed) return false;
+  return (
+    /mascot-(choncc|pengu|poro|aoshin)/i.test(trimmed) ||
+    /\/mascot-[^/]+\.(png|webp|jpe?g)/i.test(trimmed)
+  );
+}
+
+/**
+ * Chuẩn hóa giá trị avatar (chuỗi URL/Data URL hợp lệ hoặc null; chặn ảnh linh thú cũ).
  */
 export function normalizeAvatarValue(value) {
   if (typeof value !== 'string') return null;
   const trimmed = value.trim();
-  return trimmed ? trimmed : null;
+  if (!trimmed || isLegacyMascotAvatar(trimmed)) return null;
+  return trimmed;
 }
 
 function readFileAsDataUrl(file) {
@@ -91,27 +106,30 @@ const dualAvatarCache = new Map();
 
 /**
  * Tạo key cache duy nhất cho cặp avatar 2 tuyển thủ chung đội.
+ * Nếu cả 2 đều chưa có avatar thì trả về null (hiển thị 1 ảnh Thủy Thần duy nhất).
+ * Nếu chỉ 1 người có avatar thì ghép với ảnh Thủy Thần mặc định ở nửa còn lại.
  */
 export function getDualAvatarKey(avatar1, avatar2) {
   const a1 = normalizeAvatarValue(avatar1);
   const a2 = normalizeAvatarValue(avatar2);
-  if (!a1 || !a2) return null;
-  return `${a1}||${a2}`;
+  if (!a1 && !a2) return null;
+  const left = a1 || DEFAULT_AVATAR_IMAGE;
+  const right = a2 || DEFAULT_AVATAR_IMAGE;
+  return `${left}||${right}`;
 }
 
 /**
- * Lấy ảnh ghép team đã có trong cache (hoặc fallback về 1 ảnh nếu chỉ mới có 1 người).
+ * Lấy ảnh ghép team đã có trong cache.
  */
 export function getCachedDualTeamAvatar(avatar1, avatar2) {
-  const a1 = normalizeAvatarValue(avatar1);
-  const a2 = normalizeAvatarValue(avatar2);
-  if (!a1 && !a2) return null;
-  if (!a1 || !a2) return a1 || a2;
-  return dualAvatarCache.get(`${a1}||${a2}`) || null;
+  const key = getDualAvatarKey(avatar1, avatar2);
+  if (!key) return null;
+  return dualAvatarCache.get(key) || null;
 }
 
 /**
  * Tự động ghép 2 ảnh đại diện thành 1 ảnh team vuông chia đôi chéo nhẹ với đường chỉ vàng kim.
+ * Nếu chỉ 1 tuyển thủ có ảnh, nửa còn lại tự điền bằng ảnh Thủy Thần mặc định.
  */
 export async function composeTeamAvatar(
   avatar1,
@@ -121,14 +139,15 @@ export async function composeTeamAvatar(
   const a1 = normalizeAvatarValue(avatar1);
   const a2 = normalizeAvatarValue(avatar2);
   if (!a1 && !a2) return null;
-  if (!a1 || !a2) return a1 || a2;
 
-  const key = `${a1}||${a2}`;
+  const left = a1 || DEFAULT_AVATAR_IMAGE;
+  const right = a2 || DEFAULT_AVATAR_IMAGE;
+  const key = `${left}||${right}`;
   if (dualAvatarCache.has(key)) {
     return dualAvatarCache.get(key);
   }
 
-  const [img1, img2] = await Promise.all([loadImage(a1), loadImage(a2)]);
+  const [img1, img2] = await Promise.all([loadImage(left), loadImage(right)]);
 
   const canvas = document.createElement('canvas');
   canvas.width = size;

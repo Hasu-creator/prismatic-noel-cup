@@ -6,6 +6,7 @@ import {
 import { get, onValue, ref, set } from 'firebase/database';
 import { initialTournamentData } from '../data/mockData';
 import { auth, db, isFirebaseConfigured } from '../lib/firebase';
+import { normalizeAvatarValue } from '../utils/avatarUpload';
 
 const LOCAL_STORAGE_KEY = 'prismatic_noel_tournament_v2';
 const ADMIN_SESSION_KEY = 'prismatic_noel_admin_session';
@@ -69,8 +70,7 @@ function normalizeGachaState(rawGacha, fallbackGacha) {
           name: String(p?.name || `Người chơi ${idx + 1}`),
           teamId: p?.teamId ?? null,
           teamName: String(p?.teamName || ''),
-          mascotId: p?.mascotId ?? null,
-          avatar: typeof p?.avatar === 'string' && p.avatar.trim() ? p.avatar.trim() : null,
+          avatar: normalizeAvatarValue(p?.avatar),
           totalRolls: Number.isFinite(Number(p?.totalRolls))
             ? Math.max(0, Math.floor(Number(p.totalRolls)))
             : 1,
@@ -214,7 +214,7 @@ function normalizeGachaState(rawGacha, fallbackGacha) {
           name: String(item?.name || `Khách mời ${idx + 1}`).trim() || `Khách mời ${idx + 1}`,
           isGuest: true,
           teamName: 'Khách mời Rút thăm',
-          avatar: typeof item?.avatar === 'string' && item.avatar.trim() ? item.avatar.trim() : null,
+          avatar: normalizeAvatarValue(item?.avatar),
           totalRolls: Number.isFinite(Number(item?.totalRolls))
             ? Math.max(0, Math.floor(Number(item.totalRolls)))
             : 1,
@@ -354,18 +354,21 @@ function normalizeGachaState(rawGacha, fallbackGacha) {
   };
 }
 
-function normalizeAvatarString(value) {
-  return typeof value === 'string' && value.trim() ? value.trim() : null;
-}
-
 /**
  * Đối chiếu & đồng bộ 2 chiều avatar + thông tin đội giữa `teams` (/bang-diem) và `gachaState.players` (/vong-quay).
  * - Nếu 1 bên có avatar mà bên kia null (vd sau khi reset mặc định), tự bù lại để 2 trang luôn khớp.
- * - Nếu cả 2 bên đều null (đã xóa ở cả 2 bên), giữ nguyên null.
+ * - Nếu cả 2 bên đều null (đã xóa ở cả 2 bên), giữ nguyên null (hiển thị Thủy Thần mặc định).
+ * - Chặn hoàn toàn đường dẫn ảnh linh thú cũ thông qua `normalizeAvatarValue`.
  */
 function reconcileTeamAndGachaPlayers(teams, gachaPlayers) {
-  const nextTeams = (Array.isArray(teams) ? teams : []).map((t) => ({ ...t }));
-  const nextGachaPlayers = (Array.isArray(gachaPlayers) ? gachaPlayers : []).map((p) => ({ ...p }));
+  const nextTeams = (Array.isArray(teams) ? teams : []).map((t) => {
+    const { mascotId: _ignoredMascot, ...rest } = t || {};
+    return { ...rest };
+  });
+  const nextGachaPlayers = (Array.isArray(gachaPlayers) ? gachaPlayers : []).map((p) => {
+    const { mascotId: _ignoredMascot, ...rest } = p || {};
+    return { ...rest };
+  });
   const claimedIndices = new Set();
 
   nextTeams.forEach((team, teamIdx) => {
@@ -422,13 +425,12 @@ function reconcileTeamAndGachaPlayers(teams, gachaPlayers) {
       claimedIndices.add(idx1);
       const gp1 = nextGachaPlayers[idx1];
       const resolvedAvatar1 =
-        normalizeAvatarString(team.player1Avatar) || normalizeAvatarString(gp1.avatar) || null;
+        normalizeAvatarValue(team.player1Avatar) || normalizeAvatarValue(gp1.avatar) || null;
       team.player1Avatar = resolvedAvatar1;
       nextGachaPlayers[idx1] = {
         ...gp1,
         teamId: team.id,
         teamName: team.teamName || gp1.teamName,
-        mascotId: team.mascotId || gp1.mascotId || null,
         avatar: resolvedAvatar1,
       };
     }
@@ -437,13 +439,12 @@ function reconcileTeamAndGachaPlayers(teams, gachaPlayers) {
       claimedIndices.add(idx2);
       const gp2 = nextGachaPlayers[idx2];
       const resolvedAvatar2 =
-        normalizeAvatarString(team.player2Avatar) || normalizeAvatarString(gp2.avatar) || null;
+        normalizeAvatarValue(team.player2Avatar) || normalizeAvatarValue(gp2.avatar) || null;
       team.player2Avatar = resolvedAvatar2;
       nextGachaPlayers[idx2] = {
         ...gp2,
         teamId: team.id,
         teamName: team.teamName || gp2.teamName,
-        mascotId: team.mascotId || gp2.mascotId || null,
         avatar: resolvedAvatar2,
       };
     }
@@ -487,13 +488,16 @@ export function normalizeTournamentData(raw) {
       : null;
 
   const baseTeams = (Array.isArray(raw.teams) && raw.teams.length > 0 ? raw.teams : fallback.teams).map(
-    (team, idx) => ({
-      ...team,
-      id: Number(team?.id ?? idx + 1),
-      avatar: normalizeAvatarString(team?.avatar),
-      player1Avatar: normalizeAvatarString(team?.player1Avatar),
-      player2Avatar: normalizeAvatarString(team?.player2Avatar),
-    })
+    (team, idx) => {
+      const { mascotId: _ignoredMascot, ...rest } = team || {};
+      return {
+        ...rest,
+        id: Number(rest?.id ?? idx + 1),
+        avatar: normalizeAvatarValue(rest?.avatar),
+        player1Avatar: normalizeAvatarValue(rest?.player1Avatar),
+        player2Avatar: normalizeAvatarValue(rest?.player2Avatar),
+      };
+    }
   );
 
   const normalizedGacha = normalizeGachaState(raw.gachaState, fallback.gachaState);

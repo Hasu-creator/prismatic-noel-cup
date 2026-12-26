@@ -7,10 +7,14 @@
 
 html.lb-no-scroll,
 body.lb-no-scroll {
-  overflow: hidden !important;
-  height: 100dvh !important;
-  max-height: 100dvh !important;
-  overscroll-behavior: none;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  height: auto !important;
+  min-height: 100dvh;
+  max-height: none !important;
+  overscroll-behavior-x: none;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 .lb {
@@ -38,11 +42,14 @@ body.lb-no-scroll {
 
   position: relative;
   isolation: isolate;
-  height: 100dvh;
-  max-height: 100dvh;
+  height: auto;
+  min-height: 100dvh;
+  max-height: none;
   width: 100%;
-  overflow: hidden;
-  overscroll-behavior: none;
+  overflow-x: hidden;
+  overflow-x: clip;
+  overflow-y: visible;
+  overscroll-behavior-x: none;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -72,7 +79,7 @@ body.lb-no-scroll {
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  background: radial-gradient(85% 65% at 50% 28%, #288574, #13403b 68%, #0b2724 100%);
+  background: radial-gradient(85% 65% at 50% 28%, #1d6357, #0e322e 68%, #081e1c 100%);
   overflow: hidden;
 }
 
@@ -83,8 +90,8 @@ body.lb-no-scroll {
   height: 100%;
   object-fit: cover;
   object-position: center center;
-  opacity: 0.68;
-  filter: saturate(0.86) brightness(0.98);
+  opacity: 0.82;
+  filter: saturate(0.92) brightness(0.94);
 }
 
 .lb-bg-v {
@@ -92,11 +99,11 @@ body.lb-no-scroll {
   inset: 0;
   background: linear-gradient(
     to bottom,
-    rgba(11, 39, 36, 0.52) 0%,
-    rgba(16, 58, 52, 0.36) 24%,
-    rgba(22, 76, 67, 0.28) 52%,
-    rgba(30, 88, 78, 0.32) 78%,
-    rgba(38, 96, 88, 0.38) 100%
+    rgba(10, 28, 27, 0.38) 0%,
+    rgba(12, 36, 33, 0.2) 24%,
+    rgba(14, 42, 38, 0.12) 52%,
+    rgba(16, 48, 44, 0.16) 78%,
+    rgba(12, 36, 34, 0.28) 100%
   );
 }
 
@@ -105,9 +112,9 @@ body.lb-no-scroll {
   inset: 0;
   background: radial-gradient(
     68% 64% at 50% 42%,
-    rgba(29, 96, 84, 0.28) 0%,
-    rgba(20, 72, 64, 0.22) 60%,
-    rgba(14, 52, 47, 0.24) 100%
+    rgba(20, 68, 60, 0.14) 0%,
+    rgba(14, 48, 44, 0.11) 60%,
+    rgba(10, 34, 31, 0.16) 100%
   );
 }
 
@@ -115,8 +122,8 @@ body.lb-no-scroll {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(58% 46% at 50% 44%, rgba(44, 138, 120, 0.16), transparent 72%),
-    radial-gradient(48% 36% at 50% 88%, rgba(42, 128, 114, 0.18), transparent 72%);
+    radial-gradient(58% 46% at 50% 44%, rgba(44, 138, 120, 0.07), transparent 72%),
+    radial-gradient(48% 36% at 50% 88%, rgba(42, 128, 114, 0.08), transparent 72%);
 }
 
 .lb-corner {
@@ -1085,14 +1092,17 @@ body.lb-no-scroll {
   flex-direction: column;
   justify-content: center;
   border-radius: 24px;
-  background: linear-gradient(180deg, rgba(24, 78, 69, 0.68) 0%, rgba(13, 48, 43, 0.78) 100%);
-  border: 1px solid rgba(233, 194, 122, 0.34);
-  backdrop-filter: blur(10px) saturate(135%);
-  -webkit-backdrop-filter: blur(10px) saturate(135%);
+  background:
+    radial-gradient(100% 56% at 50% 0%, rgba(62, 166, 146, 0.16) 0%, transparent 55%),
+    linear-gradient(180deg, rgba(11, 40, 36, 0.93) 0%, rgba(7, 27, 25, 0.96) 100%);
+  border: 1.5px solid rgba(245, 206, 118, 0.62);
+  backdrop-filter: blur(12px) saturate(120%);
+  -webkit-backdrop-filter: blur(12px) saturate(120%);
   padding: clamp(18px, 2.4vh, 28px) clamp(18px, 2vw, 30px);
   box-shadow:
-    0 28px 64px -18px rgba(4, 18, 16, 0.52),
-    inset 0 1px 0 rgba(251, 239, 210, 0.28);
+    0 34px 80px -10px rgba(0, 10, 9, 0.85),
+    0 0 0 3px rgba(6, 22, 20, 0.72),
+    inset 0 1px 0 rgba(255, 240, 198, 0.38);
 }
 
 .lb-board::before {
@@ -1509,20 +1519,18 @@ body.lb-no-scroll {
   z-index: 30;
 }
 
-/* Rank 1 — Imperial Gold Glass */
+/* Rank 1 — Imperial Gold & Matte Deep Malachite */
 .lb-row.r1 {
   z-index: 3;
   padding-block: clamp(15px, 2.2vh, 24px);
   margin: 10px 0 8px;
   border-radius: 22px;
-  border: 2px solid rgba(255, 226, 150, 0.72);
-  background: linear-gradient(90deg, rgba(255, 218, 120, 0.46) 0%, rgba(245, 196, 92, 0.25) 38%, rgba(181, 56, 32, 0.12) 72%, rgba(255, 255, 255, 0.05) 100%);
+  border: 2px solid rgba(255, 228, 152, 0.9);
+  background: linear-gradient(90deg, rgba(252, 208, 106, 0.38) 0%, rgba(186, 128, 42, 0.22) 38%, rgba(20, 50, 44, 0.92) 74%, rgba(12, 34, 31, 0.95) 100%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 244, 206, 0.4),
-    inset 0 -2px 14px rgba(255, 132, 42, 0.24),
-    0 10px 34px rgba(224, 77, 52, 0.24),
-    0 0 38px rgba(245, 203, 108, 0.34),
-    0 18px 42px rgba(0, 0, 0, 0.38);
+    inset 0 1px 0 rgba(255, 244, 206, 0.44),
+    0 0 34px rgba(245, 203, 108, 0.26),
+    0 18px 42px rgba(0, 10, 9, 0.52);
 }
 
 /* Top 1 — Viền vàng dày chạy animation GPU-composited + họa tiết Cổ Phong */
@@ -1698,32 +1706,39 @@ body.lb-no-scroll {
   font-size: clamp(30px, 4vh, 40px);
 }
 
-/* Rank 2 — Luminous Jade Cyan Glass */
+/* Rank 2 — Ice-Cyan Matte Glass (tách khỏi nền xanh lục) */
 .lb-row.r2 {
-  background: linear-gradient(90deg, rgba(114, 244, 222, 0.34) 0%, rgba(107, 238, 214, 0.16) 44%, rgba(255, 255, 255, 0.05) 88%);
-  border-color: rgba(114, 244, 222, 0.46);
-  box-shadow: inset 0 1px 0 rgba(212, 255, 246, 0.22);
+  background: linear-gradient(90deg, rgba(184, 232, 248, 0.24) 0%, rgba(76, 150, 174, 0.16) 42%, rgba(12, 38, 42, 0.92) 86%);
+  border-color: rgba(162, 224, 246, 0.48);
+  box-shadow: inset 0 1px 0 rgba(214, 246, 255, 0.22);
 }
 
-/* Rank 3 — Burnished Copper Bronze Glass */
+/* Rank 3 — Burnished Copper Matte Malachite */
 .lb-row.r3 {
-  background: linear-gradient(90deg, rgba(226, 146, 86, 0.34) 0%, rgba(196, 118, 66, 0.16) 44%, rgba(255, 255, 255, 0.045) 88%);
-  border-color: rgba(226, 146, 86, 0.46);
+  background: linear-gradient(90deg, rgba(232, 148, 88, 0.28) 0%, rgba(146, 82, 46, 0.18) 42%, rgba(18, 36, 33, 0.92) 86%);
+  border-color: rgba(234, 156, 100, 0.48);
   box-shadow: inset 0 1px 0 rgba(255, 220, 188, 0.2);
 }
 
-/* Rank 4 — Frosted Slate Glass */
+/* Rank 4 — Matte Deep Malachite Slate */
 .lb-row.r4 {
-  background: linear-gradient(90deg, rgba(168, 218, 210, 0.22) 0%, rgba(145, 198, 190, 0.1) 44%, rgba(255, 255, 255, 0.04) 88%);
-  border-color: rgba(168, 218, 210, 0.24);
+  background: linear-gradient(90deg, rgba(154, 194, 194, 0.16) 0%, rgba(22, 54, 52, 0.62) 44%, rgba(12, 34, 33, 0.92) 88%);
+  border-color: rgba(164, 212, 208, 0.28);
 }
 
-/* Checkmate — Frosted Coral Crimson */
+/* Checkmate — Fiery Coral Crimson Matte */
 .lb-row.is-cm {
   z-index: 2;
-  background: linear-gradient(90deg, rgba(235, 84, 56, 0.38) 0%, rgba(224, 77, 52, 0.18) 44%, rgba(255, 255, 255, 0.06) 88%);
-  border-color: rgba(240, 108, 80, 0.62);
-  box-shadow: inset 0 1px 0 rgba(255, 224, 214, 0.2), 0 12px 28px rgba(224, 77, 52, 0.16);
+  background: linear-gradient(90deg, rgba(238, 82, 54, 0.4) 0%, rgba(146, 36, 26, 0.28) 44%, rgba(24, 22, 24, 0.94) 88%);
+  border-color: rgba(255, 138, 102, 0.84);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 224, 214, 0.22),
+    inset 0 -2px 14px rgba(255, 132, 42, 0.26),
+    0 12px 32px rgba(224, 77, 52, 0.26);
+}
+
+.lb-row.r1.is-cm {
+  z-index: 3;
 }
 
 /* Champion — Frosted Imperial Gold & Crimson */
@@ -1746,6 +1761,19 @@ body.lb-no-scroll {
   white-space: nowrap;
   --rank-grad: linear-gradient(180deg, #fffdf4 10%, #ccefe8 90%);
   filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.48));
+}
+
+.lb-row .lb-rank.lb-rank--unranked {
+  filter: none;
+}
+
+.lb-rank-dash {
+  font-family: var(--font-ios);
+  font-size: clamp(20px, 2.6vh, 26px);
+  line-height: 1;
+  font-weight: 600;
+  color: rgba(220, 255, 248, 0.36);
+  user-select: none;
 }
 
 .lb-rank-img {
@@ -1923,7 +1951,7 @@ body.lb-no-scroll {
 }
 
 .lb-row.r2 .lb-mascot-img {
-  border-color: var(--secondary);
+  border-color: #a6e2f8;
 }
 
 .lb-row.r3 .lb-mascot-img {
@@ -1954,23 +1982,7 @@ body.lb-no-scroll {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transform: scale(1.7);
-}
-
-.lb-mascot-img[data-mascot='choncc'] img {
-  transform: scale(1.88);
-}
-
-.lb-mascot-img[data-mascot='aoshin'] img {
-  transform: scale(1.68);
-}
-
-.lb-mascot-img[data-mascot='pengu'] img {
-  transform: scale(1.58);
-}
-
-.lb-mascot-img[data-mascot='poro'] img {
-  transform: scale(1.64);
+  transform: none;
 }
 
 .lb-mascot-crown {
@@ -2154,8 +2166,8 @@ body.lb-no-scroll {
 }
 
 .lb-ring-track {
-  fill: rgba(6, 22, 19, 0.45);
-  stroke: rgba(255, 255, 255, 0.14);
+  fill: rgba(5, 19, 18, 0.82);
+  stroke: rgba(214, 248, 240, 0.2);
   stroke-width: 5.5;
 }
 
@@ -4690,23 +4702,7 @@ body.lb-no-scroll {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transform: scale(1.7);
-}
-
-.lb-mascot-layer[data-mascot='choncc'] img {
-  transform: scale(1.88);
-}
-
-.lb-mascot-layer[data-mascot='aoshin'] img {
-  transform: scale(1.68);
-}
-
-.lb-mascot-layer[data-mascot='pengu'] img {
-  transform: scale(1.58);
-}
-
-.lb-mascot-layer[data-mascot='poro'] img {
-  transform: scale(1.64);
+  transform: none;
 }
 
 .lb-mascot-layer--out {
@@ -5580,29 +5576,172 @@ body.lb-no-scroll {
   }
 }
 
-/* ---------- Unlock Vertical Scroll on Tablet/Mobile & Short Viewports ---------- */
-@media (max-width: 960px), (max-height: 620px) {
-  html.lb-no-scroll,
-  body.lb-no-scroll {
-    overflow-x: hidden !important;
-    overflow-y: auto !important;
-    height: auto !important;
-    max-height: none !important;
+/* ---------- macOS / Compact-Height Laptop Tuning (fit 100dvh without scroll) ---------- */
+@media (min-width: 961px) and (max-height: 840px) {
+  .lb-top {
+    top: 10px;
   }
 
-  .lb {
-    height: auto;
-    min-height: 100dvh;
-    max-height: none;
-    overflow-x: hidden;
-    overflow-y: visible;
-    justify-content: flex-start;
+  .lb-stage-main {
+    padding: 8px 0 4px;
+    gap: clamp(8px, 1.3vh, 14px);
+  }
+
+  .lb-headline {
+    font-size: clamp(22px, 3.2vh, 34px);
+  }
+
+  .lb-board {
+    padding: clamp(12px, 1.7vh, 20px) clamp(16px, 1.8vw, 24px);
+    border-radius: 22px;
+  }
+
+  .lb-board-irelia {
+    width: clamp(150px, 21vh, 198px);
+    left: -68px;
+    top: -66px;
+  }
+
+  .lb-head {
+    padding-bottom: clamp(6px, 0.9vh, 10px);
+  }
+
+  .lb-rows {
+    padding-top: clamp(6px, 0.9vh, 10px);
+    gap: clamp(6px, 0.95vh, 10px);
+  }
+
+  .lb-row {
+    padding: clamp(8px, 1.25vh, 13px) 18px;
+    border-radius: 16px;
+  }
+
+  .lb-row.r1 {
+    padding-block: clamp(11px, 1.65vh, 18px);
+    margin: 5px 0 4px;
+    border-radius: 20px;
+  }
+
+  .lb-mascot {
+    width: clamp(44px, 5.8vh, 58px);
+    height: clamp(44px, 5.8vh, 58px);
+  }
+
+  .lb-row.r1 .lb-mascot {
+    width: clamp(54px, 7.2vh, 74px);
+    height: clamp(54px, 7.2vh, 74px);
+  }
+
+  .lb-r1-crown {
+    width: clamp(28px, 3.8vh, 38px);
+    top: -15px;
+  }
+
+  .lb-total-ring {
+    width: clamp(64px, 8.2vh, 84px);
+    height: clamp(64px, 8.2vh, 84px);
+  }
+
+  .lb-row.r1 .lb-total-ring {
+    width: clamp(76px, 9.8vh, 102px);
+    height: clamp(76px, 9.8vh, 102px);
+  }
+
+  .lb-total-ring-inner strong {
+    font-size: clamp(20px, 2.7vh, 28px);
+  }
+
+  .lb-row.r1 .lb-total-ring-inner strong {
+    font-size: clamp(25px, 3.3vh, 34px);
+  }
+
+  .lb-c-s1-total {
+    width: clamp(46px, 5.6vh, 56px);
+    height: clamp(46px, 5.6vh, 56px);
+  }
+
+  .lb-cap-half {
+    padding: 8px 22px;
+    font-size: 13.5px;
+  }
+
+  .lb-stage-footer {
+    padding-bottom: 6px;
+  }
+}
+
+@media (min-width: 961px) and (max-height: 720px) {
+  .lb-stage-main {
+    padding: 6px 0 2px;
+    gap: 7px;
+  }
+
+  .lb-headline {
+    font-size: clamp(20px, 3vh, 28px);
+  }
+
+  .lb-board {
+    padding: 10px 18px;
+  }
+
+  .lb-board-irelia {
+    width: 142px;
+    left: -52px;
+    top: -54px;
+  }
+
+  .lb-rows {
+    padding-top: 6px;
+    gap: 5px;
+  }
+
+  .lb-row {
+    padding: 7px 16px;
+  }
+
+  .lb-row.r1 {
+    padding-block: 10px;
+    margin: 4px 0 3px;
+  }
+
+  .lb-cell {
+    min-height: 40px;
+  }
+
+  .lb-total-ring {
+    width: 60px;
+    height: 60px;
+  }
+
+  .lb-row.r1 .lb-total-ring {
+    width: 72px;
+    height: 72px;
+  }
+
+  .lb-mascot {
+    width: 42px;
+    height: 42px;
+  }
+
+  .lb-row.r1 .lb-mascot {
+    width: 50px;
+    height: 50px;
+  }
+
+  .lb-rank-img {
+    height: 28px;
+  }
+
+  .lb-row.r1 .lb-rank-img {
+    height: 38px;
   }
 }
 
 @media (min-width: 961px) and (max-height: 620px) {
   .lb-stage-main {
-    padding-top: 52px;
+    justify-content: flex-start;
+    padding-top: 50px;
+    padding-bottom: 12px;
   }
 }
 
@@ -5673,16 +5812,16 @@ body.lb-no-scroll.lb-overlay-open {
   }
 
   .lb-stage-main {
-    justify-content: flex-start;
-    gap: 12px;
-    padding-top: 6px;
-    padding-bottom: calc(env(safe-area-inset-bottom) + 14px);
+    justify-content: safe center;
+    gap: 10px;
+    padding-top: 4px;
+    padding-bottom: calc(env(safe-area-inset-bottom) + 8px);
   }
 
   .lb-split {
     grid-template-columns: 1fr;
-    gap: 12px;
-    margin-top: 12px;
+    gap: 10px;
+    margin-top: 6px;
   }
 
   .lb-leader {
@@ -5690,8 +5829,12 @@ body.lb-no-scroll.lb-overlay-open {
   }
 
   .lb-board {
-    padding: 14px;
+    padding: 12px;
     border-radius: 20px;
+    box-shadow:
+      0 24px 56px -10px rgba(0, 10, 9, 0.84),
+      0 0 0 2px rgba(6, 22, 20, 0.72),
+      inset 0 1px 0 rgba(255, 240, 198, 0.36);
   }
 
   .lb-board-irelia {
@@ -6065,17 +6208,19 @@ body.lb-no-scroll.lb-overlay-open {
   }
 
   .lb-stage-main {
-    gap: 9px;
+    gap: 7px;
+    padding-top: 2px;
+    padding-bottom: calc(env(safe-area-inset-bottom) + 6px);
   }
 
   .lb-headline {
-    font-size: clamp(19px, 5.6vw, 25px);
-    line-height: 1.32;
+    font-size: clamp(18px, 5.2vw, 23px);
+    line-height: 1.28;
     letter-spacing: 0.06em;
   }
 
   .lb-sub {
-    width: min(300px, 84vw);
+    width: min(260px, 76vw);
     gap: 0;
   }
 
@@ -6133,35 +6278,39 @@ body.lb-no-scroll.lb-overlay-open {
   }
 
   .lb-split {
-    margin-top: 8px;
+    margin-top: 4px;
   }
 
   .lb-board {
-    padding: 10px;
-    border-radius: 18px;
+    padding: 8px 9px;
+    border-radius: 16px;
+    box-shadow:
+      0 20px 48px -8px rgba(0, 10, 9, 0.84),
+      0 0 0 2px rgba(6, 22, 20, 0.72),
+      inset 0 1px 0 rgba(255, 240, 198, 0.36);
   }
 
   .lb-board-irelia {
-    width: 78px;
-    left: -6px;
-    top: -32px;
+    width: 66px;
+    left: -4px;
+    top: -27px;
     bottom: auto;
   }
 
   .lb-rows {
-    gap: 7px;
+    gap: 5px;
   }
 
   .lb-row {
-    grid-template-columns: 56px minmax(0, 1fr) auto;
-    gap: 7px 8px;
-    padding: 9px 10px 9px 13px;
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    gap: 4px 8px;
+    padding: 7px 9px 7px 10px;
     border-radius: 14px;
   }
 
   .lb-row.r1 {
-    padding: 11px 11px 11px 13px;
-    margin: 5px 0 3px;
+    padding: 8px 10px 8px 11px;
+    margin: 3px 0 2px;
     border-radius: 16px;
   }
 
@@ -6172,36 +6321,40 @@ body.lb-no-scroll.lb-overlay-open {
   }
 
   .lb-r1-corner {
-    width: 14px;
-    height: 14px;
+    width: 13px;
+    height: 13px;
   }
 
   .lb-rank {
-    font-size: 20px;
+    font-size: 18px;
+  }
+
+  .lb-rank-dash {
+    font-size: 18px;
   }
 
   .lb-rank-img {
-    height: 26px;
+    height: 22px;
   }
 
   .lb-row.r1 .lb-rank {
-    font-size: 24px;
+    font-size: 22px;
   }
 
   .lb-row.r1 .lb-rank-img {
-    height: 34px;
+    height: 29px;
   }
 
   .lb-r1-crown {
-    width: 28px;
-    top: -11px;
+    width: 24px;
+    top: -10px;
   }
 
   .lb-r1-fire {
-    top: -24px;
-    right: -20px;
-    bottom: -28px;
-    left: -20px;
+    top: -20px;
+    right: -16px;
+    bottom: -24px;
+    left: -16px;
   }
 
   .lb-r1-seal {
@@ -6211,134 +6364,167 @@ body.lb-no-scroll.lb-overlay-open {
   }
 
   .lb-team {
-    gap: 8px;
+    gap: 7px;
   }
 
   .lb-mascot {
-    width: 38px;
-    height: 38px;
+    width: 34px;
+    height: 34px;
   }
 
   .lb-row.r1 .lb-mascot {
-    width: 44px;
-    height: 44px;
+    width: 40px;
+    height: 40px;
   }
 
   .lb-team-name-row {
     flex-wrap: wrap;
-    gap: 3px 6px;
+    gap: 2px 5px;
   }
 
   .lb-team-txt b {
-    font-size: 14px;
-    line-height: 1.25;
+    font-size: 13.5px;
+    line-height: 1.2;
     max-width: 100%;
   }
 
   .lb-row.r1 .lb-team-txt b {
-    font-size: 15.5px;
+    font-size: 14.5px;
   }
 
   .lb-row-badge {
-    font-size: 9px;
-    line-height: 12px;
-    padding: 1.5px 6px;
+    font-size: 8.5px;
+    line-height: 11px;
+    padding: 1.5px 5px;
   }
 
   .lb-team-txt small {
-    font-size: 12px;
-    line-height: 1.25;
+    font-size: 11.5px;
+    line-height: 1.2;
   }
 
   .lb-row.r1 .lb-team-txt small {
-    font-size: 12.5px;
+    font-size: 12px;
   }
 
   .lb-total-ring {
-    width: 56px;
-    height: 56px;
+    width: 48px;
+    height: 48px;
   }
 
   .lb-total-ring-inner strong {
-    font-size: 18px;
+    font-size: 15.5px;
   }
 
   .lb-row.r1 .lb-total-ring {
-    width: 64px;
-    height: 64px;
+    width: 54px;
+    height: 54px;
   }
 
   .lb-row.r1 .lb-total-ring-inner strong {
-    font-size: 20px;
+    font-size: 17.5px;
   }
 
   .lb-row.r1 .lb-cell-main {
-    font-size: 17px;
+    font-size: 15.5px;
   }
 
   .lb-total-ring-inner span {
-    font-size: 9px;
+    font-size: 8px;
+  }
+
+  .lb-row .lb-flat-cols {
+    padding: 5px 2px 1px;
+    margin: 1px -2px 0;
   }
 
   .lb-board.is-s2 .lb-flat-cols {
-    grid-template-columns: 44px 8px repeat(var(--s2-cols, 5), minmax(42px, 58px));
+    grid-template-columns: 42px 6px repeat(var(--s2-cols, 5), minmax(40px, 56px));
     justify-content: safe center;
-    gap: 4px;
+    gap: 3px;
   }
 
   .lb-board.is-s1 .lb-flat-cols {
-    grid-template-columns: repeat(var(--s1-cols, 2), minmax(52px, 64px)) 10px 50px;
+    grid-template-columns: repeat(var(--s1-cols, 2), minmax(54px, 72px)) 10px minmax(56px, 72px);
     justify-content: safe center;
     gap: 4px;
   }
 
   .lb-cell {
-    min-height: 38px;
-    padding: 3px 2px;
-    border-radius: 9px;
+    min-height: 30px;
+    padding: 2px;
+    border-radius: 8px;
+    gap: 1px;
+  }
+
+  .lb-cell::before {
+    font-size: 8.5px;
+    line-height: 10px;
   }
 
   .lb-cell-main {
-    font-size: 15px;
+    font-size: 14px;
   }
 
   .lb-cell-kd {
-    min-width: 42px;
-    padding: 3px 4px;
-    font-size: 13px;
-    border-radius: 9px;
+    min-width: 40px;
+    padding: 2px 4px;
+    font-size: 12.5px;
+    border-radius: 8px;
   }
 
   .lb-c-s1-total {
-    width: 48px;
-    height: 48px;
-    font-size: 12.5px;
+    width: auto;
+    min-width: 54px;
+    height: 32px;
+    padding: 2px 8px;
+    border-radius: 9999px;
+    font-size: 12px;
+    line-height: 1;
+  }
+
+  .lb-c-s1-total::before {
+    font-size: 7px;
+    line-height: 8px;
+    margin-bottom: 1px;
   }
 
   .lb-row-sep {
-    height: 22px;
+    height: 18px;
+  }
+
+  .lb-legend-bar {
+    gap: 7px 8px;
+  }
+
+  .lb-dock-center {
+    order: 1;
+    width: auto;
   }
 
   .lb-cap-pill {
-    width: min(100%, 300px);
-    min-width: 0;
+    width: auto;
+    min-width: 170px;
   }
 
   .lb-cap-half {
-    padding: 9px 14px;
-    font-size: 13px;
+    padding: 7px 14px;
+    font-size: 12.5px;
     line-height: 16px;
   }
 
   .lb-dock-right {
-    width: 100%;
+    order: 2;
+    width: auto;
     justify-content: center;
   }
 
   .lb-champ-trigger {
-    width: min(100%, 300px);
-    padding: 8px 16px;
-    font-size: 12.5px;
+    width: auto;
+    padding: 7px 12px;
+    font-size: 11.5px;
+    line-height: 16px;
+    gap: 6px;
   }
 
   .lb-dock-left {
@@ -6347,6 +6533,14 @@ body.lb-no-scroll.lb-overlay-open {
 
   .lb-c-scale {
     font-size: 11.5px;
+  }
+
+  .lb-stage-footer {
+    padding: 2px 12px calc(env(safe-area-inset-bottom) + 6px);
+  }
+
+  .lb-stage-footer p {
+    font-size: 11px;
   }
 }
 
@@ -6424,35 +6618,39 @@ body.lb-no-scroll.lb-overlay-open {
   }
 
   .lb-row {
-    grid-template-columns: 48px minmax(0, 1fr) auto;
-    gap: 6px;
-    padding: 8px 8px 8px 11px;
+    grid-template-columns: 38px minmax(0, 1fr) auto;
+    gap: 4px 6px;
+    padding: 6px 8px 6px 9px;
   }
 
   .lb-row.r1 {
-    padding: 9px 9px 9px 11px;
+    padding: 7px 9px 7px 10px;
   }
 
   .lb-rank {
-    font-size: 20px;
+    font-size: 16px;
+  }
+
+  .lb-rank-dash {
+    font-size: 16px;
   }
 
   .lb-rank-img {
-    height: 22px;
+    height: 20px;
   }
 
   .lb-row.r1 .lb-rank-img {
-    height: 28px;
+    height: 26px;
   }
 
   .lb-mascot {
-    width: 34px;
-    height: 34px;
+    width: 32px;
+    height: 32px;
   }
 
   .lb-row.r1 .lb-mascot {
-    width: 38px;
-    height: 38px;
+    width: 36px;
+    height: 36px;
   }
 
   .lb-team-txt b {
@@ -6464,33 +6662,33 @@ body.lb-no-scroll.lb-overlay-open {
   }
 
   .lb-team-txt small {
-    font-size: 11.5px;
+    font-size: 11px;
   }
 
   .lb-row.r1 .lb-team-txt small {
-    font-size: 11.5px;
+    font-size: 11px;
   }
 
   .lb-total-ring {
+    width: 44px;
+    height: 44px;
+  }
+
+  .lb-total-ring-inner strong {
+    font-size: 14.5px;
+  }
+
+  .lb-row.r1 .lb-total-ring {
     width: 50px;
     height: 50px;
   }
 
-  .lb-total-ring-inner strong {
+  .lb-row.r1 .lb-total-ring-inner strong {
     font-size: 16px;
   }
 
-  .lb-row.r1 .lb-total-ring {
-    width: 56px;
-    height: 56px;
-  }
-
-  .lb-row.r1 .lb-total-ring-inner strong {
-    font-size: 18px;
-  }
-
   .lb-row.r1 .lb-cell-main {
-    font-size: 15.5px;
+    font-size: 14.5px;
   }
 
   .lb-r1-fire {
@@ -6501,18 +6699,43 @@ body.lb-no-scroll.lb-overlay-open {
   }
 
   .lb-board.is-s2 .lb-flat-cols {
-    grid-template-columns: 40px 6px repeat(var(--s2-cols, 5), minmax(38px, 50px));
-    gap: 3px;
+    grid-template-columns: 38px 5px repeat(var(--s2-cols, 5), minmax(36px, 48px));
+    gap: 2px;
   }
 
   .lb-board.is-s1 .lb-flat-cols {
-    grid-template-columns: repeat(var(--s1-cols, 2), minmax(46px, 58px)) 8px 46px;
+    grid-template-columns: repeat(var(--s1-cols, 2), minmax(46px, 58px)) 8px minmax(48px, 60px);
     gap: 3px;
   }
 
   .lb-cell-kd {
-    min-width: 38px;
+    min-width: 36px;
     font-size: 12px;
+  }
+
+  .lb-dock-center,
+  .lb-dock-right {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .lb-cap-pill,
+  .lb-champ-trigger {
+    width: min(100%, 280px);
+  }
+}
+
+/* ---------- Mobile Landscape / Very Short Screens ---------- */
+@media (max-width: 960px) and (max-height: 540px) {
+  .lb-stage-main {
+    justify-content: flex-start;
+    padding-top: 6px;
+    padding-bottom: 14px;
+  }
+
+  .lb-board-irelia {
+    width: 56px;
+    top: -22px;
   }
 }
 

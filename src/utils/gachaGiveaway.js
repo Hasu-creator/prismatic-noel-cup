@@ -4,6 +4,7 @@ import {
   DEFAULT_RARITY_RATES,
 } from '../data/mockData.js';
 import { calculateStandings } from './scoring.js';
+import { normalizeAvatarValue } from './avatarUpload.js';
 
 export const RARITY_ORDER = ['tier4', 'tier3', 'tier2', 'tier1'];
 
@@ -386,7 +387,7 @@ export function normalizeStage1ExtraPlayers(extraPlayers = []) {
       name,
       isGuest: true,
       teamName: 'Khách mời Rút thăm',
-      avatar: typeof item?.avatar === 'string' && item.avatar.trim() ? item.avatar.trim() : null,
+      avatar: normalizeAvatarValue(item?.avatar),
       totalRolls,
     };
   });
@@ -808,8 +809,7 @@ export function syncPlayersFromStandings(
         name,
         teamId: team.teamId,
         teamName: team.teamName,
-        mascotId: team.mascotId || matched?.mascotId || null,
-        avatar: teamAvatar || matched?.avatar || null,
+        avatar: normalizeAvatarValue(teamAvatar) || normalizeAvatarValue(matched?.avatar) || null,
       });
       rank += 1;
     });
@@ -829,20 +829,16 @@ export function syncPlayersFromStandings(
 
 /**
  * Khởi tạo danh sách 8 tuyển thủ cho Gacha/Giveaway trực tiếp từ danh sách 4 đội hiện tại
- * (giữ nguyên tên đội, tên tuyển thủ, linh thú và ảnh đại diện).
+ * (giữ nguyên tên đội, tên tuyển thủ và ảnh đại diện).
  */
 export function buildGachaPlayersFromTeams(teams = []) {
   if (!Array.isArray(teams) || teams.length === 0) {
     return DEFAULT_GACHA_PLAYERS.map((p) => ({ ...p }));
   }
 
-  const normAvatar = (val) =>
-    typeof val === 'string' && val.trim() ? val.trim() : null;
-
   return teams.flatMap((team, teamIndex) => {
     const teamId = team?.id ?? teamIndex + 1;
     const teamName = String(team?.teamName || `Đội ${teamIndex + 1}`).trim();
-    const mascotId = team?.mascotId || null;
     return [
       {
         id: `p${teamIndex * 2 + 1}`,
@@ -850,8 +846,7 @@ export function buildGachaPlayersFromTeams(teams = []) {
         name: String(team?.player1 || `Tuyển thủ ${teamIndex * 2 + 1}`).trim(),
         teamId,
         teamName,
-        mascotId,
-        avatar: normAvatar(team?.player1Avatar),
+        avatar: normalizeAvatarValue(team?.player1Avatar),
         totalRolls: 1,
       },
       {
@@ -860,8 +855,7 @@ export function buildGachaPlayersFromTeams(teams = []) {
         name: String(team?.player2 || `Tuyển thủ ${teamIndex * 2 + 2}`).trim(),
         teamId,
         teamName,
-        mascotId,
-        avatar: normAvatar(team?.player2Avatar),
+        avatar: normalizeAvatarValue(team?.player2Avatar),
         totalRolls: 1,
       },
     ];

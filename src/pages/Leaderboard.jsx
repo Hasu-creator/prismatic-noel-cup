@@ -25,7 +25,7 @@ import {
 } from 'lucide-react';
 import '../components/leaderboard/leaderboard.css';
 import { TftMarkSvg } from '../components/landing/LandingDefs';
-import { TEAM_MASCOTS, teams as defaultTeams } from '../data/mockData';
+import { teams as defaultTeams } from '../data/mockData';
 import { isFirebaseConfigured } from '../lib/firebase';
 import {
   downloadBackupJson,
@@ -47,10 +47,12 @@ import {
   validateMatchPlacements,
 } from '../utils/scoring';
 import {
+  DEFAULT_AVATAR_IMAGE,
   composeTeamAvatar,
   compressAvatarFile,
   getCachedDualTeamAvatar,
   getDualAvatarKey,
+  normalizeAvatarValue,
 } from '../utils/avatarUpload';
 import { buildGachaPlayersFromTeams } from '../utils/gachaGiveaway';
 
@@ -62,7 +64,7 @@ const CRITICAL_LB_IMAGES = [
     '/landing/img/leaderboard/2nd.png',
     '/landing/img/leaderboard/3rd.png',
     '/landing/img/leaderboard/4th.png',
-    ...TEAM_MASCOTS.map((m) => m.image),
+    DEFAULT_AVATAR_IMAGE,
   ]),
 ];
 
@@ -76,36 +78,26 @@ function isReducedMotionPreferred() {
   );
 }
 
-function getMascotInfo(mascotId, fallbackIndex = 0) {
-  return (
-    TEAM_MASCOTS.find((m) => m.id === mascotId) ||
-    TEAM_MASCOTS[fallbackIndex % TEAM_MASCOTS.length]
-  );
-}
-
-function getTeamVisual(teamOrEntry, fallbackIndex = 0, dualAvatarMap = null) {
-  const base = getMascotInfo(teamOrEntry?.mascotId, fallbackIndex);
-  const manualAvatar =
-    typeof teamOrEntry?.avatar === 'string' && teamOrEntry.avatar.trim()
-      ? teamOrEntry.avatar.trim()
-      : null;
-  const dualKey = manualAvatar
-    ? null
-    : getDualAvatarKey(teamOrEntry?.player1Avatar, teamOrEntry?.player2Avatar);
+function getTeamVisual(teamOrEntry, dualAvatarMap = null) {
+  const manualAvatar = normalizeAvatarValue(teamOrEntry?.avatar);
+  const p1Avatar = normalizeAvatarValue(teamOrEntry?.player1Avatar);
+  const p2Avatar = normalizeAvatarValue(teamOrEntry?.player2Avatar);
+  const dualKey = manualAvatar ? null : getDualAvatarKey(p1Avatar, p2Avatar);
   const autoAvatar = manualAvatar
     ? null
     : (dualKey && dualAvatarMap?.[dualKey]) ||
-      getCachedDualTeamAvatar(teamOrEntry?.player1Avatar, teamOrEntry?.player2Avatar);
-  const resolvedAvatar = manualAvatar || autoAvatar;
-  if (resolvedAvatar) {
-    return {
-      ...base,
-      id: `custom:${resolvedAvatar.slice(-24)}`,
-      image: resolvedAvatar,
-      isCustom: true,
-    };
-  }
-  return { ...base, isCustom: false };
+      getCachedDualTeamAvatar(p1Avatar, p2Avatar) ||
+      p1Avatar ||
+      p2Avatar;
+  const resolvedAvatar = manualAvatar || autoAvatar || DEFAULT_AVATAR_IMAGE;
+  const isDefault = resolvedAvatar === DEFAULT_AVATAR_IMAGE;
+  return {
+    id: isDefault ? 'default:river-sprite' : `custom:${resolvedAvatar.slice(-24)}`,
+    name: teamOrEntry?.teamName || 'Thủy Thần',
+    image: resolvedAvatar,
+    isCustom: !isDefault,
+    source: manualAvatar ? 'manual' : autoAvatar ? 'auto' : 'default',
+  };
 }
 
 function playSoundCue(type, audioCtxRef) {
@@ -357,18 +349,29 @@ function AnimatedScore({ value, prefix = '', suffix = '', active = true, instant
   return <data ref={elRef} value={target} />;
 }
 
-function RankBadge({ rank, settled }) {
-  const prevRankRef = useRef(rank);
+function RankBadge({ rank, settled, unranked = false }) {
+  const effectiveRank = unranked ? null : rank;
+  const prevRankRef = useRef(effectiveRank);
   const [swapping, setSwapping] = useState(false);
 
   useEffect(() => {
     const prev = prevRankRef.current;
-    prevRankRef.current = rank;
-    if (!settled || prev === rank || isReducedMotionPreferred()) return undefined;
+    prevRankRef.current = effectiveRank;
+    if (!settled || unranked || prev === effectiveRank || isReducedMotionPreferred()) {
+      return undefined;
+    }
     setSwapping(true);
     const timer = window.setTimeout(() => setSwapping(false), 520);
     return () => window.clearTimeout(timer);
-  }, [rank, settled]);
+  }, [effectiveRank, settled, unranked]);
+
+  if (unranked) {
+    return (
+      <div className="lb-rank lb-rank--unranked" aria-label="Chưa xếp hạng">
+        <span className="lb-rank-dash" aria-hidden="true">—</span>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -1239,37 +1242,35 @@ function MascotMedallion({
         />
       )}
       {swappingMascot ? (
-        <span className="lb-mascot-img" data-mascot={mascot.isCustom ? 'custom' : mascot.id}>
+        <span className="lb-mascot-img">
           <span
             key={`m-out-${swappingMascot.seq}`}
             className="lb-mascot-layer lb-mascot-layer--out"
-            data-mascot={swappingMascot.prev.isCustom ? 'custom' : swappingMascot.prev.id}
             aria-hidden="true"
           >
             <img
               src={swappingMascot.prev.image}
               alt=""
-              style={swappingMascot.prev.isCustom ? { transform: 'none' } : undefined}
+              className="object-cover object-center"
             />
           </span>
           <span
             key={`m-in-${swappingMascot.seq}`}
             className="lb-mascot-layer lb-mascot-layer--in"
-            data-mascot={mascot.isCustom ? 'custom' : mascot.id}
           >
             <img
               src={mascot.image}
               alt={mascot.name}
-              style={mascot.isCustom ? { transform: 'none' } : undefined}
+              className="object-cover object-center"
             />
           </span>
         </span>
       ) : (
-        <span className="lb-mascot-img" data-mascot={mascot.isCustom ? 'custom' : mascot.id}>
+        <span className="lb-mascot-img">
           <img
             src={mascot.image}
             alt={mascot.name}
-            style={mascot.isCustom ? { transform: 'none' } : undefined}
+            className="object-cover object-center"
           />
         </span>
       )}
@@ -1933,7 +1934,6 @@ export default function Leaderboard() {
         teamName: String(team.teamName || ''),
         player1: String(team.player1 || ''),
         player2: String(team.player2 || ''),
-        mascotId: String(team.mascotId || ''),
         avatar: String(team.avatar || ''),
         player1Avatar: String(team.player1Avatar || ''),
         player2Avatar: String(team.player2Avatar || ''),
@@ -2111,15 +2111,14 @@ export default function Leaderboard() {
           prevT.player1Avatar !== String(team.player1Avatar || '') ||
           prevT.player2Avatar !== String(team.player2Avatar || '')
         : false;
-      const mascotChanged = prevT
-        ? prevT.mascotId !== String(team.mascotId || '') ||
-          prevT.avatar !== String(team.avatar || '')
+      const avatarChanged = prevT
+        ? prevT.avatar !== String(team.avatar || '')
         : false;
-      const anyChanged = nameChanged || playersChanged || mascotChanged;
+      const anyChanged = nameChanged || playersChanged || avatarChanged;
       teamChangesById[tid] = {
         nameChanged,
         playersChanged,
-        mascotChanged,
+        avatarChanged,
         anyChanged,
       };
       if (anyChanged) {
@@ -2127,7 +2126,7 @@ export default function Leaderboard() {
           teamName: team.teamName,
           nameChanged,
           playersChanged,
-          mascotChanged,
+          avatarChanged,
         });
       }
     });
@@ -2163,11 +2162,11 @@ export default function Leaderboard() {
       bannerTone = 'jade';
       if (changedTeams.length === 1) {
         const ct = changedTeams[0];
-        if (ct.mascotChanged && !ct.nameChanged && !ct.playersChanged) {
-          bannerText = `Đổi linh thú · ${ct.teamName}`;
-        } else if (ct.nameChanged && !ct.mascotChanged && !ct.playersChanged) {
+        if (ct.avatarChanged && !ct.nameChanged && !ct.playersChanged) {
+          bannerText = `Cập nhật ảnh đội · ${ct.teamName}`;
+        } else if (ct.nameChanged && !ct.avatarChanged && !ct.playersChanged) {
           bannerText = `Đổi tên đội · ${ct.teamName}`;
-        } else if (ct.playersChanged && !ct.nameChanged && !ct.mascotChanged) {
+        } else if (ct.playersChanged && !ct.nameChanged && !ct.avatarChanged) {
           bannerText = `Cập nhật tuyển thủ · ${ct.teamName}`;
         } else {
           bannerText = `Cập nhật đội · ${ct.teamName}`;
@@ -2364,7 +2363,7 @@ export default function Leaderboard() {
 
   const persistData = useCallback(
     async (nextPartial, successText, undoMeta = null) => {
-      if (!tournamentData) return false;
+      if (!isAdmin || !tournamentData) return false;
       const undoEntry =
         undoMeta && !undoMeta.skipUndo
           ? captureUndoEntry(tournamentData, undoMeta.scope, undoMeta.label)
@@ -2394,7 +2393,7 @@ export default function Leaderboard() {
         setSaving(false);
       }
     },
-    [tournamentData, teams, showToast, captureUndoEntry]
+    [isAdmin, tournamentData, teams, showToast, captureUndoEntry]
   );
 
   const handleAdminLogin = async (event) => {
@@ -2668,17 +2667,19 @@ export default function Leaderboard() {
 
   const handleSaveTeams = async (event) => {
     event.preventDefault();
-    const cleaned = teamsDraft.map((t, idx) => ({
-      ...t,
-      id: Number(t.id ?? idx + 1),
-      teamName: String(t.teamName || `Đội ${idx + 1}`).trim(),
-      player1: String(t.player1 || 'Tuyển thủ 1').trim(),
-      player2: String(t.player2 || 'Tuyển thủ 2').trim(),
-      mascotId: t.mascotId || TEAM_MASCOTS[idx % TEAM_MASCOTS.length].id,
-      avatar: t.avatar || null,
-      player1Avatar: t.player1Avatar || null,
-      player2Avatar: t.player2Avatar || null,
-    }));
+    const cleaned = teamsDraft.map((t, idx) => {
+      const { mascotId: _ignoredMascot, ...rest } = t || {};
+      return {
+        ...rest,
+        id: Number(rest.id ?? idx + 1),
+        teamName: String(rest.teamName || `Đội ${idx + 1}`).trim(),
+        player1: String(rest.player1 || 'Tuyển thủ 1').trim(),
+        player2: String(rest.player2 || 'Tuyển thủ 2').trim(),
+        avatar: normalizeAvatarValue(rest.avatar),
+        player1Avatar: normalizeAvatarValue(rest.player1Avatar),
+        player2Avatar: normalizeAvatarValue(rest.player2Avatar),
+      };
+    });
 
     // Đồng bộ tên tuyển thủ sang danh sách vòng quay nếu khớp id slot (1..8) mà giữ nguyên spinLeft
     const existingPlayers = Array.isArray(tournamentData?.players)
@@ -2699,7 +2700,7 @@ export default function Leaderboard() {
       return { ...player, teamName: team.teamName };
     });
 
-    // Đồng bộ tên tuyển thủ, tên đội & linh thú sang danh sách trang Rút thăm (giữ nguyên id & rank)
+    // Đồng bộ tên tuyển thủ, tên đội & ảnh đại diện sang danh sách trang Rút thăm (giữ nguyên id & rank)
     const prevTeams = Array.isArray(teams) ? teams : [];
     const existingGachaPlayers = Array.isArray(tournamentData?.gachaState?.players)
       ? tournamentData.gachaState.players
@@ -2763,24 +2764,24 @@ export default function Leaderboard() {
 
         if (idx1 !== undefined) {
           claimedGachaIndices.add(idx1);
+          const { mascotId: _ignoredMascot1, ...rest1 } = updatedGachaPlayers[idx1] || {};
           updatedGachaPlayers[idx1] = {
-            ...updatedGachaPlayers[idx1],
+            ...rest1,
             name: team.player1,
             teamId: team.id,
             teamName: team.teamName,
-            mascotId: team.mascotId,
-            avatar: team.player1Avatar || null,
+            avatar: normalizeAvatarValue(team.player1Avatar),
           };
         }
         if (idx2 !== undefined) {
           claimedGachaIndices.add(idx2);
+          const { mascotId: _ignoredMascot2, ...rest2 } = updatedGachaPlayers[idx2] || {};
           updatedGachaPlayers[idx2] = {
-            ...updatedGachaPlayers[idx2],
+            ...rest2,
             name: team.player2,
             teamId: team.id,
             teamName: team.teamName,
-            mascotId: team.mascotId,
-            avatar: team.player2Avatar || null,
+            avatar: normalizeAvatarValue(team.player2Avatar),
           };
         }
       });
@@ -3474,8 +3475,9 @@ export default function Leaderboard() {
 
           <ol className="lb-rows">
             {boardRows.map((entry, idx) => {
-              const mascot = getTeamVisual(entry, idx, dualAvatarMap);
+              const mascot = getTeamVisual(entry, dualAvatarMap);
               const displayRank = isStage1Tab ? entry.warmupRank : entry.rank;
+              const isStage1Unplayed = isStage1Tab && !hasWarmupPlayed;
               const rankMeme =
                 displayRank === 1
                   ? {
@@ -3580,9 +3582,13 @@ export default function Leaderboard() {
                       </svg>
                     </div>
                   )}
-                  {displayRank === 1 && <Top1RowFireAura />}
+                  {displayRank === 1 && isCheckmateFlame && <Top1RowFireAura />}
 
-                  <RankBadge rank={displayRank} settled={stagePhase === 'settled'} />
+                  <RankBadge
+                    rank={displayRank}
+                    settled={stagePhase === 'settled'}
+                    unranked={isStage1Unplayed}
+                  />
 
                   <div className="lb-team">
                     <MascotMedallion
@@ -3620,38 +3626,25 @@ export default function Leaderboard() {
                           </span>
                         ) : null}
                       </div>
-                      {entry.player1Avatar || entry.player2Avatar ? (
-                        <small className="flex min-w-0 max-w-full items-center gap-1 sm:gap-1.5">
-                          <span className="inline-flex min-w-0 items-center gap-1">
-                            {entry.player1Avatar && (
-                              <img
-                                src={entry.player1Avatar}
-                                alt={entry.player1}
-                                className="h-3.5 w-3.5 shrink-0 rounded-full border border-[#e9c27a]/60 object-cover sm:h-4 sm:w-4"
-                              />
-                            )}
-                            <span className="truncate">{entry.player1}</span>
-                          </span>
-                          <span aria-hidden="true" className="shrink-0 opacity-65">·</span>
-                          <span className="inline-flex min-w-0 items-center gap-1">
-                            {entry.player2Avatar && (
-                              <img
-                                src={entry.player2Avatar}
-                                alt={entry.player2}
-                                className="h-3.5 w-3.5 shrink-0 rounded-full border border-[#e9c27a]/60 object-cover sm:h-4 sm:w-4"
-                              />
-                            )}
-                            <span className="truncate">{entry.player2}</span>
-                          </span>
-                        </small>
-                      ) : (
-                        <AnimatedSwapText
-                          as="small"
-                          text={`${entry.player1} · ${entry.player2}`}
-                          settled={stagePhase === 'settled'}
-                          tone="jade"
-                        />
-                      )}
+                      <small className="flex min-w-0 max-w-full items-center gap-1 sm:gap-1.5">
+                        <span className="inline-flex min-w-0 items-center gap-1">
+                          <img
+                            src={normalizeAvatarValue(entry.player1Avatar) || DEFAULT_AVATAR_IMAGE}
+                            alt={entry.player1}
+                            className="h-3.5 w-3.5 shrink-0 rounded-full border border-[#e9c27a]/60 object-cover sm:h-4 sm:w-4"
+                          />
+                          <span className="truncate">{entry.player1}</span>
+                        </span>
+                        <span aria-hidden="true" className="shrink-0 opacity-65">·</span>
+                        <span className="inline-flex min-w-0 items-center gap-1">
+                          <img
+                            src={normalizeAvatarValue(entry.player2Avatar) || DEFAULT_AVATAR_IMAGE}
+                            alt={entry.player2}
+                            className="h-3.5 w-3.5 shrink-0 rounded-full border border-[#e9c27a]/60 object-cover sm:h-4 sm:w-4"
+                          />
+                          <span className="truncate">{entry.player2}</span>
+                        </span>
+                      </small>
                     </div>
                   </div>
 
@@ -4019,7 +4012,7 @@ export default function Leaderboard() {
                   className="lb-champ-trophy"
                 />
                 <MascotMedallion
-                  mascot={getTeamVisual(celebratedTeam, 0, dualAvatarMap)}
+                  mascot={getTeamVisual(celebratedTeam, dualAvatarMap)}
                   isChampion
                   isCheckmate={false}
                   large
@@ -4396,7 +4389,7 @@ export default function Leaderboard() {
                         const pickedTeam =
                           pickedId !== null ? teamById.get(Number(pickedId)) : null;
                         const pickedMascot = pickedTeam
-                          ? getTeamVisual(pickedTeam, pickedTeam.index, dualAvatarMap)
+                          ? getTeamVisual(pickedTeam, dualAvatarMap)
                           : null;
                         return (
                           <button
@@ -4438,9 +4431,9 @@ export default function Leaderboard() {
 
                     {/* 4 Visual Mascot Tap Cards */}
                     <div className="lb-drawer-team-grid grid grid-cols-2 gap-2">
-                      {teams.map((team, idx) => {
+                      {teams.map((team) => {
                         const assignedPos = placementsDraft.indexOf(Number(team.id));
-                        const mascot = getTeamVisual(team, idx, dualAvatarMap);
+                        const mascot = getTeamVisual(team, dualAvatarMap);
                         return (
                           <button
                             key={team.id}
@@ -4574,11 +4567,7 @@ export default function Leaderboard() {
                                 <div className="lb-drawer-history-mascots flex items-center gap-1.5">
                                   {arr.slice(0, 4).map((tid, p) => {
                                     const tInfo = teamById.get(Number(tid));
-                                    const mInfo = getTeamVisual(
-                                      tInfo,
-                                      tInfo?.index ?? p,
-                                      dualAvatarMap
-                                    );
+                                    const mInfo = getTeamVisual(tInfo, dualAvatarMap);
                                     return (
                                       <img
                                         key={`${tid}-${p}`}
@@ -4662,8 +4651,13 @@ export default function Leaderboard() {
                   )}
 
                   {teamsDraft.map((team, idx) => {
-                    const mascot = getMascotInfo(team.mascotId, idx);
-                    const teamVisual = getTeamVisual(team, idx, dualAvatarMap);
+                    const teamVisual = getTeamVisual(team, dualAvatarMap);
+                    const sourceLabel =
+                      teamVisual.source === 'manual'
+                        ? 'Ảnh đội thủ công'
+                        : teamVisual.source === 'auto'
+                          ? 'Tự ghép 2 tuyển thủ'
+                          : 'Mặc định · Thủy Thần';
                     return (
                       <div
                         key={team.id ?? idx}
@@ -4677,14 +4671,14 @@ export default function Leaderboard() {
                             <div className="relative shrink-0">
                               <img
                                 src={teamVisual.image}
-                                alt={teamVisual.isCustom ? team.teamName : mascot.name}
+                                alt={team.teamName || 'Thủy Thần'}
                                 className="h-10 w-10 rounded-full border border-[#f5cb6c]/60 object-cover sm:h-9 sm:w-9"
                               />
                               {team.avatar && (
                                 <button
                                   type="button"
                                   aria-label={`Xóa ảnh đội ${idx + 1}`}
-                                  title="Xóa ảnh đội (quay về linh thú)"
+                                  title="Xóa ảnh đội (dùng ảnh tự động / Thủy Thần)"
                                   onClick={() => handleClearTeamAvatar(idx, 'avatar')}
                                   className="absolute -top-1 -right-1 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full border border-[#ffb2a4]/70 bg-[#5c1610] text-[#ffe9d6] hover:bg-[#7e1f17] sm:h-4 sm:w-4"
                                 >
@@ -4706,24 +4700,9 @@ export default function Leaderboard() {
                               onChange={(e) => handleTeamAvatarUpload(idx, 'avatar', e)}
                             />
                           </label>
-                          <select
-                            value={team.mascotId || mascot.id}
-                            onChange={(e) => {
-                              const val = e.target.value;
-                              setTeamsDraft((prev) =>
-                                prev.map((item, i) =>
-                                  i === idx ? { ...item, mascotId: val } : item
-                                )
-                              );
-                            }}
-                            className="lb-drawer-select min-w-[150px] flex-1 px-2.5 py-1.5 text-xs font-semibold sm:py-1"
-                          >
-                            {TEAM_MASCOTS.map((m) => (
-                              <option key={m.id} value={m.id}>
-                                {m.name} ({m.title})
-                              </option>
-                            ))}
-                          </select>
+                          <span className="truncate text-[11px] font-medium text-[#c8fff4]/70">
+                            {sourceLabel}
+                          </span>
                         </div>
 
                         <input
@@ -4748,20 +4727,14 @@ export default function Leaderboard() {
                                 title="Tải ảnh Tuyển thủ 1"
                                 className="relative flex h-9 w-9 cursor-pointer items-center justify-center overflow-hidden rounded-full border border-[#e9c27a]/45 bg-black/35 text-[#e9c27a]/75 transition hover:border-[#ffe29b] hover:text-[#ffe29b] sm:h-7 sm:w-7"
                               >
-                                {team.player1Avatar ? (
-                                  <img
-                                    src={team.player1Avatar}
-                                    alt={team.player1 || 'Tuyển thủ 1'}
-                                    className="h-full w-full object-cover"
-                                  />
-                                ) : (
-                                  <Camera className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-                                )}
-                                {team.player1Avatar && (
-                                  <span className="absolute right-0 bottom-0 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-black/75 text-[#ffe29b] ring-1 ring-[#e9c27a]/45 sm:hidden">
-                                    <Camera className="h-2 w-2" />
-                                  </span>
-                                )}
+                                <img
+                                  src={normalizeAvatarValue(team.player1Avatar) || DEFAULT_AVATAR_IMAGE}
+                                  alt={team.player1 || 'Tuyển thủ 1'}
+                                  className="h-full w-full object-cover"
+                                />
+                                <span className="absolute right-0 bottom-0 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-black/75 text-[#ffe29b] ring-1 ring-[#e9c27a]/45">
+                                  <Camera className="h-2 w-2" />
+                                </span>
                                 <input
                                   type="file"
                                   accept="image/*"
@@ -4802,20 +4775,14 @@ export default function Leaderboard() {
                                 title="Tải ảnh Tuyển thủ 2"
                                 className="relative flex h-9 w-9 cursor-pointer items-center justify-center overflow-hidden rounded-full border border-[#e9c27a]/45 bg-black/35 text-[#e9c27a]/75 transition hover:border-[#ffe29b] hover:text-[#ffe29b] sm:h-7 sm:w-7"
                               >
-                                {team.player2Avatar ? (
-                                  <img
-                                    src={team.player2Avatar}
-                                    alt={team.player2 || 'Tuyển thủ 2'}
-                                    className="h-full w-full object-cover"
-                                  />
-                                ) : (
-                                  <Camera className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-                                )}
-                                {team.player2Avatar && (
-                                  <span className="absolute right-0 bottom-0 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-black/75 text-[#ffe29b] ring-1 ring-[#e9c27a]/45 sm:hidden">
-                                    <Camera className="h-2 w-2" />
-                                  </span>
-                                )}
+                                <img
+                                  src={normalizeAvatarValue(team.player2Avatar) || DEFAULT_AVATAR_IMAGE}
+                                  alt={team.player2 || 'Tuyển thủ 2'}
+                                  className="h-full w-full object-cover"
+                                />
+                                <span className="absolute right-0 bottom-0 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-black/75 text-[#ffe29b] ring-1 ring-[#e9c27a]/45">
+                                  <Camera className="h-2 w-2" />
+                                </span>
                                 <input
                                   type="file"
                                   accept="image/*"

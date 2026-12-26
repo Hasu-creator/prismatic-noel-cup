@@ -51,6 +51,7 @@ import {
   playGiveawayWin,
   playRarityReveal,
   playTick,
+  preloadChestChargeRiser,
   prewarmGachaAudio,
 } from '../../utils/gachaAudio';
 import { PrizeThumbnail, RarityBadge } from './PrizeVisual';
@@ -139,6 +140,7 @@ export default function GachaGiveawayPage() {
   // Mở khóa & làm ấm sẵn AudioContext + Reverb/Noise buffers sau tương tác đầu tiên
   // để frame bấm giữ / mở rương đầu tiên có độ trễ bằng 0 và không bị khựng trên máy yếu
   useEffect(() => {
+    preloadChestChargeRiser(audioCtxRef);
     const unlockAudio = () => {
       prewarmGachaAudio(audioCtxRef);
     };

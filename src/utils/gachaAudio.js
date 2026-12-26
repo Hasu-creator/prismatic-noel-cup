@@ -6,6 +6,45 @@
 
 const busCache = new WeakMap();
 let hextechPackPromise = null;
+let chargeRiserB64Promise = null;
+
+function fetchChargeRiserRaw() {
+  if (!chargeRiserB64Promise) {
+    chargeRiserB64Promise = import('./chargeRiserData.js')
+      .then((mod) => ({
+        charge_riser: mod?.CHARGE_RISER_B64 || null,
+        charge_riser_peak: mod?.CHARGE_RISER_PEAK_B64 || null,
+      }))
+      .catch(() => null);
+  }
+  return chargeRiserB64Promise;
+}
+
+function hydrateChargeRiserForBus(bus) {
+  if (!bus || bus.chargeRiserHydrated) return;
+  bus.chargeRiserHydrated = true;
+  fetchChargeRiserRaw()
+    .then((pack) => {
+      if (!pack) return;
+      Object.entries(pack).forEach(([key, b64]) => {
+        if (!b64 || bus.samples.has(key)) return;
+        try {
+          const arrayBuf = base64ToArrayBuffer(b64);
+          bus.ctx
+            .decodeAudioData(arrayBuf)
+            .then((decoded) => {
+              if (decoded && !bus.samples.has(key)) {
+                bus.samples.set(key, decoded);
+              }
+            })
+            .catch(() => {});
+        } catch {
+          // Ignore malformed sample payload
+        }
+      });
+    })
+    .catch(() => {});
+}
 
 function base64ToArrayBuffer(b64) {
   const binary = atob(b64);
@@ -243,12 +282,26 @@ function getAudioBus(audioCtxRef, allowResume = true) {
       bassCurve: createSoftDriveCurve(1.8),
       samples: new Map(),
       hextechHydrated: false,
+      chargeRiserHydrated: false,
     };
     busCache.set(ctx, bus);
     hydrateHextechSamplesForBus(bus);
+    hydrateChargeRiserForBus(bus);
     return bus;
   } catch {
     return null;
+  }
+}
+
+/**
+ * Preload the trimmed chest charge riser MP3 into memory immediately on page mount
+ * so holding the chest plays with 0ms latency even on low-end devices.
+ */
+export function preloadChestChargeRiser(audioCtxRef = null) {
+  fetchChargeRiserRaw();
+  if (audioCtxRef?.current) {
+    const bus = getAudioBus(audioCtxRef, false);
+    if (bus) hydrateChargeRiserForBus(bus);
   }
 }
 
@@ -257,6 +310,7 @@ function getAudioBus(audioCtxRef, allowResume = true) {
  * so the first chest hold/open frame has zero buffer allocation jitter.
  */
 export function prewarmGachaAudio(audioCtxRef) {
+  fetchChargeRiserRaw();
   return Boolean(getAudioBus(audioCtxRef, true));
 }
 
@@ -1018,6 +1072,53 @@ function playGoldenBrassSwell(bus, freqs, startTime, { volume = 0.11, duration =
 }
 
 /**
+ * Bright, unmistakable crystalline "TING!" right when the user releases the charged chest.
+ */
+function playReleaseTing(bus, startTime, volume = 0.19) {
+  const ctx = bus.ctx;
+  const out = ctx.createGain();
+  out.gain.setValueAtTime(1, startTime);
+  routeToBus(bus, out, 0.92, 0.54, 0);
+
+  // Crisp metallic/crystal strike partials around G6 (1567.98 Hz)
+  const baseFreq = 1567.98;
+  const partials = [
+    { ratio: 1.0, amp: 1.0, dur: 0.92 },
+    { ratio: 2.004, amp: 0.42, dur: 0.56 },
+    { ratio: 3.012, amp: 0.18, dur: 0.32 },
+    { ratio: 4.52, amp: 0.08, dur: 0.18 },
+  ];
+  partials.forEach((p) => {
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(Math.min(14000, baseFreq * p.ratio), startTime);
+    g.gain.setValueAtTime(0.0001, startTime);
+    g.gain.linearRampToValueAtTime(volume * p.amp, startTime + 0.0025);
+    g.gain.exponentialRampToValueAtTime(0.0002, startTime + p.dur);
+    osc.connect(g);
+    g.connect(out);
+    osc.start(startTime);
+    osc.stop(startTime + p.dur + 0.03);
+  });
+
+  // Delicate 4ms bright strike transient for crisp attack
+  const click = ctx.createBufferSource();
+  click.buffer = bus.whiteNoise;
+  const cf = ctx.createBiquadFilter();
+  cf.type = 'highpass';
+  cf.frequency.setValueAtTime(4500, startTime);
+  const cg = ctx.createGain();
+  cg.gain.setValueAtTime(volume * 0.36, startTime);
+  cg.gain.exponentialRampToValueAtTime(0.0002, startTime + 0.008);
+  click.connect(cf);
+  cf.connect(cg);
+  cg.connect(out);
+  click.start(startTime);
+  click.stop(startTime + 0.012);
+}
+
+/**
  * Airy sweeping whoosh (petals / seal burst / bloom).
  */
 function playWhoosh(
@@ -1165,11 +1266,13 @@ const CHARGE_SHIMMER_NOTES = [
 
 export function createChestAudioController(audioCtxRef) {
   prefetchHextechChestSamples();
+  fetchChargeRiserRaw();
   let enabled = true;
   let chargeNodes = null;
   let releaseNodes = null;
   let shakeNodes = null;
   let isChargingActive = false;
+  let riserReachedPeak = false;
   let lastChargePluckTime = 0;
   let chargeNoteIdx = 0;
   let lastRattleSp = -1;
@@ -1203,6 +1306,7 @@ export function createChestAudioController(audioCtxRef) {
 
   const stopCharging = (fadeSec = 0.05) => {
     isChargingActive = false;
+    riserReachedPeak = false;
     if (chargeNodes) {
       stopNodeGroup(chargeNodes, fadeSec);
       chargeNodes = null;
@@ -1231,48 +1335,109 @@ export function createChestAudioController(audioCtxRef) {
     stopShaking(fadeSec);
   };
 
-  const startKabukiChargeBuffer = (bus) => {
-    const buf = bus?.samples?.get('kabuki_charge');
-    if (!buf) return false;
+  const schedulePeakSustainCycle = (group) => {
+    if (!group || group.mode !== 'riser' || !group.peakBuf) return;
+    const { ctx, master, peakBuf, sources } = group;
+    try {
+      const startAt = Math.max(ctx.currentTime + 0.005, group.nextPeakAt);
+      const xfade = Math.min(0.14, peakBuf.duration * 0.22);
+      const usableDur = Math.max(0.4, peakBuf.duration - 0.04);
+      const step = Math.max(0.35, usableDur - xfade);
+      const fadeOutStart = startAt + step;
+      const stopAt = startAt + usableDur;
+
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.0001, startAt);
+      env.gain.linearRampToValueAtTime(1.0, startAt + xfade);
+      env.gain.setValueAtTime(1.0, fadeOutStart);
+      env.gain.linearRampToValueAtTime(0.0001, stopAt);
+      env.connect(master);
+
+      const src = ctx.createBufferSource();
+      src.buffer = peakBuf;
+      src.connect(env);
+      sources.push(src);
+      src.onended = () => {
+        const idx = sources.indexOf(src);
+        if (idx >= 0) sources.splice(idx, 1);
+      };
+      src.start(startAt);
+      src.stop(stopAt + 0.02);
+
+      group.nextPeakAt = fadeOutStart;
+    } catch {
+      // Ignore scheduling errors
+    }
+  };
+
+  const startChargeRiserBuffer = (bus) => {
+    const introBuf = bus?.samples?.get('charge_riser');
+    if (!introBuf) return false;
+    const peakBuf = bus?.samples?.get('charge_riser_peak') || null;
     try {
       const ctx = bus.ctx;
       const now = ctx.currentTime;
       const master = ctx.createGain();
       master.gain.setValueAtTime(0.0001, now);
-      master.gain.linearRampToValueAtTime(0.8, now + 0.025);
-      routeToBus(bus, master, 1.0, 0.08, 0);
+      master.gain.linearRampToValueAtTime(0.78, now + 0.02);
+      routeToBus(bus, master, 1.0, 0.12, 0);
 
-      const src = ctx.createBufferSource();
-      src.buffer = buf;
-      src.loop = true;
-      src.loopStart = Math.min(1.65, buf.duration * 0.45);
-      src.loopEnd = Math.max(src.loopStart + 0.5, buf.duration - 0.16);
-      src.connect(master);
-      src.start(now);
+      const xfade = 0.14;
+      const introUsable = Math.max(0.4, introBuf.duration - 0.03);
+      const peakStartAt = now + Math.max(0.25, introUsable - xfade);
 
-      chargeNodes = {
-        mode: 'kabuki',
+      const introEnv = ctx.createGain();
+      introEnv.gain.setValueAtTime(1.0, now);
+      if (peakBuf) {
+        introEnv.gain.setValueAtTime(1.0, peakStartAt);
+        introEnv.gain.linearRampToValueAtTime(0.0001, now + introUsable);
+      }
+      introEnv.connect(master);
+
+      const introSrc = ctx.createBufferSource();
+      introSrc.buffer = introBuf;
+      introSrc.loop = false;
+      introSrc.connect(introEnv);
+
+      const sources = [introSrc];
+      const group = {
+        mode: 'riser',
         ctx,
         bus,
         master,
-        sources: [src],
+        peakBuf,
+        nextPeakAt: peakStartAt,
+        sources,
       };
+      introSrc.onended = () => {
+        const idx = sources.indexOf(introSrc);
+        if (idx >= 0) sources.splice(idx, 1);
+      };
+      introSrc.start(now);
+      if (peakBuf) {
+        introSrc.stop(now + introUsable + 0.02);
+        // Pre-schedule first peak cycle immediately so the transition at 2.6s is sample-accurate
+        schedulePeakSustainCycle(group);
+      }
+
+      chargeNodes = group;
+      riserReachedPeak = false;
       return true;
     } catch {
       return false;
     }
   };
 
-  const startKabukiReleaseBuffer = (bus) => {
+  const startKabukiReleaseBuffer = (bus, delaySec = 0) => {
     const buf = bus?.samples?.get('kabuki_release');
     if (!buf) return false;
     try {
       stopRelease(0.02);
       const ctx = bus.ctx;
-      const now = ctx.currentTime;
+      const startAt = ctx.currentTime + Math.max(0, delaySec);
       const master = ctx.createGain();
-      master.gain.setValueAtTime(0.0001, now);
-      master.gain.linearRampToValueAtTime(0.92, now + 0.02);
+      master.gain.setValueAtTime(0.0001, startAt);
+      master.gain.linearRampToValueAtTime(0.92, startAt + 0.02);
       routeToBus(bus, master, 1.0, 0.08, 0);
 
       const src = ctx.createBufferSource();
@@ -1290,7 +1455,7 @@ export function createChestAudioController(audioCtxRef) {
           releaseNodes = null;
         }
       };
-      src.start(now);
+      src.start(startAt);
       releaseNodes = group;
       return true;
     } catch {
@@ -1323,14 +1488,15 @@ export function createChestAudioController(audioCtxRef) {
 
     /**
      * Phase 1: Hold to charge (user gesture — allows resume).
-     * Plays the first half of the Kabuki clappers sound (no drum, no "yoo").
+     * Plays the trimmed airplane riser straight up to its peak and stops cleanly at the peak.
      */
     startCharging() {
       stopAll(0.03);
       isChargingActive = true;
+      riserReachedPeak = false;
       const bus = getRunningBus(true);
       if (!bus) return;
-      if (startKabukiChargeBuffer(bus)) return;
+      if (startChargeRiserBuffer(bus)) return;
       try {
         const ctx = bus.ctx;
         const now = ctx.currentTime;
@@ -1422,24 +1588,31 @@ export function createChestAudioController(audioCtxRef) {
     updateCharging(charge, surge = 0) {
       if (!enabled) return;
       if (!chargeNodes) return;
-      if (chargeNodes.mode === 'kabuki') {
-        const { ctx, master } = chargeNodes;
+      if (chargeNodes.mode === 'riser') {
+        const { ctx, bus, master } = chargeNodes;
         if (ctx.state !== 'running') return;
         try {
-          const c = Math.max(0, Math.min(1, charge));
+          // Attach peak buffer if it finished decoding slightly after intro
+          if (!chargeNodes.peakBuf && bus?.samples?.has('charge_riser_peak')) {
+            chargeNodes.peakBuf = bus.samples.get('charge_riser_peak');
+          }
+          // Keep scheduling seamless crossfaded peak sustain cycles ahead of hardware audio clock
+          if (chargeNodes.peakBuf && ctx.currentTime + 0.45 >= chargeNodes.nextPeakAt) {
+            schedulePeakSustainCycle(chargeNodes);
+          }
           const s = Math.max(0, Math.min(1, surge));
-          master.gain.setTargetAtTime(0.76 + c * 0.16 + s * 0.06, ctx.currentTime, 0.05);
+          master.gain.setTargetAtTime(0.78 + s * 0.09, ctx.currentTime, 0.05);
         } catch {
           // Ignore transient Web Audio errors
         }
         return;
       }
-      // Hot-swap into Kabuki charge clip as soon as first-load decode finishes
-      if (isChargingActive && chargeNodes.bus?.samples?.has('kabuki_charge')) {
+      // Hot-swap into trimmed charge riser as soon as first-load decode finishes
+      if (isChargingActive && !riserReachedPeak && chargeNodes.bus?.samples?.has('charge_riser')) {
         const bus = chargeNodes.bus;
         stopNodeGroup(chargeNodes, 0.03);
         chargeNodes = null;
-        startKabukiChargeBuffer(bus);
+        startChargeRiserBuffer(bus);
         return;
       }
       const { ctx, bus, droneFilter, droneGain, oscWarm, oscFifth, windFilter, windGain } = chargeNodes;
@@ -1483,23 +1656,31 @@ export function createChestAudioController(audioCtxRef) {
     },
 
     /**
-     * Phase 2: Release seal burst -> triggers the FULL Kabuki pre-open sound (clappers + 2 drums, "yoo" removed).
+     * Phase 2: Release seal burst -> plays a crisp "TING!" on release, then runs the existing release/open sound sequence.
      */
     playBurst(chargePower = 0.6, fromUserGesture = false) {
       stopCharging(0.025);
       stopShaking(0.025);
       const bus = getRunningBus(fromUserGesture);
       if (!bus) return;
-      if (startKabukiReleaseBuffer(bus)) return;
       try {
         const ctx = bus.ctx;
         const now = ctx.currentTime;
-        const p = Math.max(0.4, Math.min(1.2, chargePower));
 
-        if (playRegisteredSample(bus, 'burst', now, 0.55 * p, 0.25)) return;
+        // Crisp crystalline "TING!" right on release
+        playReleaseTing(bus, now, 0.19);
+
+        // Follow immediately with the existing release/open audio sequence
+        const followDelay = 0.11;
+        if (startKabukiReleaseBuffer(bus, followDelay)) return;
+
+        const p = Math.max(0.4, Math.min(1.2, chargePower));
+        const followAt = now + followDelay;
+
+        if (playRegisteredSample(bus, 'burst', followAt, 0.55 * p, 0.25)) return;
 
         // Seal break bass drop impact
-        playEpicBassDrop(bus, now, {
+        playEpicBassDrop(bus, followAt, {
           power: 0.68 * p,
           duration: 0.45,
           subStart: 135,
@@ -1507,7 +1688,7 @@ export function createChestAudioController(audioCtxRef) {
         });
 
         // Blooming petal rush
-        playWhoosh(bus, now, {
+        playWhoosh(bus, followAt, {
           duration: 0.38,
           startFreq: 380,
           peakFreq: 2100,
@@ -1515,14 +1696,6 @@ export function createChestAudioController(audioCtxRef) {
           volume: 0.14 * p,
           q: 1.3,
           wet: 0.45,
-        });
-
-        // Jade seal unlock glint
-        playJadeBell(bus, PENTATONIC.A5, now + 0.01, {
-          volume: 0.055 * p,
-          duration: 0.65,
-          pan: 0,
-          wet: 0.5,
         });
       } catch {
         // Ignore audio errors

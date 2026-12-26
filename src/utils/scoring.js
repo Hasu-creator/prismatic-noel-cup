@@ -111,7 +111,6 @@ export function calculateStandings(
       teamName: team.teamName,
       player1: team.player1,
       player2: team.player2,
-      mascotId: team.mascotId || null,
       avatar: team.avatar || null,
       player1Avatar: team.player1Avatar || null,
       player2Avatar: team.player2Avatar || null,

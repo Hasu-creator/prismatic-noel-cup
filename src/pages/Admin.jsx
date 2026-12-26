@@ -3,9 +3,6 @@ import { Link } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowRight,
-  Eye,
-  EyeOff,
-  Lock,
   LogOut,
 } from 'lucide-react';
 import LandingDefs, {
@@ -13,93 +10,10 @@ import LandingDefs, {
   TftMarkSvg,
 } from '../components/landing/LandingDefs';
 import LanternCanvas from '../components/landing/LanternCanvas';
-import { isFirebaseConfigured } from '../lib/firebase';
 import {
-  signInAdmin,
   signOutAdmin,
   subscribeAdminSession,
 } from '../services/tournamentService';
-
-function GoldHairlineDivider({ className = '' }) {
-  return (
-    <div className={`flex items-center justify-center gap-2 ${className}`}>
-      <i className="h-px flex-1 bg-gradient-to-r from-transparent to-[#e9c27a]/80" />
-      <b className="h-1.5 w-1.5 rotate-45 bg-[#e9c27a] shadow-[0_0_8px_rgba(255,200,110,0.7)]" />
-      <i className="h-px flex-1 bg-gradient-to-l from-transparent to-[#e9c27a]/80" />
-    </div>
-  );
-}
-
-function GufengSubmitButton({ label, disabled = false }) {
-  return (
-    <button
-      type="submit"
-      disabled={disabled}
-      className="group relative block h-[56px] w-full cursor-pointer border-0 bg-transparent p-0 transition duration-150 hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-55"
-      style={{
-        filter: 'drop-shadow(0 10px 18px rgba(0, 0, 0, 0.45))',
-      }}
-    >
-      <svg
-        viewBox="0 0 320 60"
-        preserveAspectRatio="none"
-        aria-hidden="true"
-        className="absolute inset-0 h-full w-full"
-      >
-        <path
-          d="M19 5 H301 A12 12 0 0 0 313 17 L318 30.0 L313 43 A12 12 0 0 0 301 55 H19 A12 12 0 0 0 7 43 L2 30.0 L7 17 A12 12 0 0 0 19 5 Z"
-          fill="url(#pr)"
-        />
-        <path
-          d="M19 5 H301 A12 12 0 0 0 313 17 L318 30.0 L313 43 A12 12 0 0 0 301 55 H19 A12 12 0 0 0 7 43 L2 30.0 L7 17 A12 12 0 0 0 19 5 Z"
-          fill="none"
-          stroke="#4a2606"
-          strokeWidth="5"
-        />
-        <path
-          d="M19 5 H301 A12 12 0 0 0 313 17 L318 30.0 L313 43 A12 12 0 0 0 301 55 H19 A12 12 0 0 0 7 43 L2 30.0 L7 17 A12 12 0 0 0 19 5 Z"
-          fill="none"
-          stroke="url(#cg)"
-          strokeWidth="3.2"
-        />
-        <path
-          d="M21 10 H299 A8 8 0 0 0 307 18 L310 30.0 L307 42 A8 8 0 0 0 299 50 H21 A8 8 0 0 0 13 42 L10 30.0 L13 18 A8 8 0 0 0 21 10 Z"
-          fill="none"
-          stroke="#f6d27a"
-          strokeOpacity=".5"
-          strokeWidth=".9"
-        />
-        <g transform="translate(22 30.0) rotate(45)">
-          <rect
-            x="-4"
-            y="-4"
-            width="8"
-            height="8"
-            fill="#a3271b"
-            stroke="url(#cg)"
-            strokeWidth="1.6"
-          />
-          <rect x="-1.8" y="-1.8" width="3.6" height="3.6" fill="#f6d27a" />
-        </g>
-        <g transform="translate(298 30.0) rotate(45)">
-          <rect
-            x="-4"
-            y="-4"
-            width="8"
-            height="8"
-            fill="#a3271b"
-            stroke="url(#cg)"
-            strokeWidth="1.6"
-          />
-          <rect x="-1.8" y="-1.8" width="3.6" height="3.6" fill="#f6d27a" />
-        </g>
-      </svg>
-      <span className="relative grid h-full place-items-center pl-[0.2em] text-[14px] font-extrabold tracking-[0.2em] text-[#ffe9b0] [text-shadow:0_1px_0_rgba(70,10,0,0.65)]">
-        {label}
-      </span>
-    </button>
-  );
-}
 
 function ImperialCrownMedallion({ isHighlighted }) {
   return (
@@ -167,10 +81,6 @@ function ImperialCrownMedallion({ isHighlighted }) {
 
 export default function Admin() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [pinInput, setPinInput] = useState('');
-  const [showPin, setShowPin] = useState(false);
-  const [authError, setAuthError] = useState('');
-  const [authLoading, setAuthLoading] = useState(false);
   const [hoveredSide, setHoveredSide] = useState(null);
 
   useEffect(() => {
@@ -182,131 +92,11 @@ export default function Admin() {
     };
   }, []);
 
-  const handleLogin = async (event) => {
-    event.preventDefault();
-    setAuthError('');
-    setAuthLoading(true);
-    try {
-      await signInAdmin(pinInput);
-      setIsAuthenticated(true);
-      setPinInput('');
-    } catch (error) {
-      setAuthError(error?.message || 'Đăng nhập thất bại.');
-    } finally {
-      setAuthLoading(false);
-    }
-  };
-
   const handleLogout = async () => {
     await signOutAdmin();
     setIsAuthenticated(false);
     setHoveredSide(null);
   };
-
-  if (!isAuthenticated) {
-    return (
-      <section className="relative flex min-h-dvh w-full items-center justify-center overflow-hidden bg-[#071b18] px-4 py-10">
-        <LandingDefs />
-
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0"
-          style={{
-            background:
-              'radial-gradient(75% 60% at 50% 28%, #1d5a50 0%, #0b2724 62%, #061614 100%)',
-          }}
-        />
-        <img
-          src="/landing/img/landing/bg-ext.webp"
-          alt=""
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-[0.12] mix-blend-luminosity"
-        />
-        <LanternCanvas count={5} opacity={0.68} />
-
-        <Link
-          to="/"
-          className="absolute top-4 left-4 z-20 inline-flex items-center gap-1.5 rounded-full border border-[#e9c27a]/35 bg-[#081f1c]/80 px-3.5 py-1.5 text-xs font-semibold tracking-wider text-[#fbefd2]/90 backdrop-blur-md transition hover:border-[#e9c27a]/75 hover:bg-[#103631] hover:text-[#ffe9b0] sm:top-6 sm:left-6"
-        >
-          <ArrowLeft className="h-3.5 w-3.5 text-[#e9c27a]" />
-          <span>Trang chủ</span>
-        </Link>
-
-        <div className="relative z-10 w-full max-w-[430px] rounded-[28px] border border-[#e9c27a]/40 bg-gradient-to-b from-[#103631]/94 to-[#081f1c]/96 p-7 shadow-[0_28px_80px_rgba(0,0,0,0.62),0_0_50px_rgba(233,194,122,0.12)] backdrop-blur-md sm:p-9">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-2.5 rounded-[20px] border border-[#e9c27a]/18"
-          />
-
-          <div className="relative flex flex-col items-center text-center">
-            <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full border-2 border-[#e9c27a]/60 bg-[#071b18] shadow-[0_0_28px_rgba(233,194,122,0.28)]">
-              <TftMarkSvg className="h-9 w-9" />
-            </div>
-
-            <p className="text-[11px] font-bold tracking-[0.26em] text-[#e9c27a] uppercase">
-              Thịnh Yến Hợp Bích · Ban Tổ Chức
-            </p>
-            <h1 className="mt-1 bg-gradient-to-b from-[#fffdf7] via-[#fbefd2] to-[#e9c27a] bg-clip-text pt-1.5 pb-1 font-['Playfair_Display',serif] text-2xl leading-[1.3] font-bold tracking-wide text-transparent sm:text-[28px]">
-              Cổng Quản Trị
-            </h1>
-
-            <GoldHairlineDivider className="mx-auto my-4 w-44" />
-
-            <p className="text-xs leading-relaxed text-[#fbefd2]/75 sm:text-[13px]">
-              {isFirebaseConfigured
-                ? 'Nhập mật khẩu tài khoản Ban Tổ Chức để vào khu vực điều hành.'
-                : 'Chế độ Local Demo — nhập mã PIN Ban Tổ Chức (mặc định: 2026).'}
-            </p>
-          </div>
-
-          <form onSubmit={handleLogin} className="relative mt-6 space-y-4">
-            <div>
-              <label
-                htmlFor="admin-pin"
-                className="mb-1.5 block text-xs font-semibold tracking-wider text-[#fbefd2]/85 uppercase"
-              >
-                Mật khẩu / Mã PIN BTC
-              </label>
-              <div className="relative flex items-center">
-                <Lock className="pointer-events-none absolute left-3.5 h-4 w-4 text-[#e9c27a]/75" />
-                <input
-                  id="admin-pin"
-                  type={showPin ? 'text' : 'password'}
-                  value={pinInput}
-                  onChange={(e) => setPinInput(e.target.value)}
-                  placeholder="Nhập mật khẩu hoặc mã PIN..."
-                  autoFocus
-                  autoComplete="current-password"
-                  className="w-full rounded-xl border border-[#e9c27a]/35 bg-[#061816] py-3 pr-11 pl-10 text-sm text-[#fffdf7] placeholder:text-white/35 outline-none transition focus:border-[#e9c27a] focus:ring-2 focus:ring-[#e9c27a]/25"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPin((prev) => !prev)}
-                  aria-label={showPin ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-                  className="absolute right-2.5 flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#e9c27a]/70 transition hover:bg-[#13403b]/60 hover:text-[#ffe9b0]"
-                >
-                  {showPin ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
-              </div>
-            </div>
-
-            {authError && (
-              <p className="rounded-xl border border-[#d9452b]/55 bg-[#7e1810]/35 px-3.5 py-2.5 text-xs font-medium text-[#ffe9b0]">
-                {authError}
-              </p>
-            )}
-
-            <div className="pt-1">
-              <GufengSubmitButton
-                label={authLoading ? 'ĐANG XÁC THỰC...' : 'MỞ CỔNG BTC'}
-                disabled={authLoading}
-              />
-            </div>
-          </form>
-        </div>
-      </section>
-    );
-  }
 
   const isWheelHovered = hoveredSide === 'wheel';
   const isLeaderboardHovered = hoveredSide === 'leaderboard';
@@ -328,18 +118,20 @@ export default function Admin() {
           <span>Trang chủ</span>
         </Link>
 
-        <div className="hidden items-center gap-2 rounded-full border border-[#e9c27a]/30 bg-[#071b18]/75 px-4 py-1.5 text-[11px] font-bold tracking-[0.22em] text-[#e9c27a]/90 uppercase backdrop-blur-md md:inline-flex">
-          <span>Thịnh Yến Hợp Bích · Cổng BTC</span>
+        <div className="hidden items-center gap-2 rounded-full border border-[#e9c27a]/30 bg-[#071b18]/75 px-4 py-1.5 text-[11px] font-bold tracking-[0.22em] text-[#e9c27a]/90 uppercase backdrop-blur-md md:absolute md:left-1/2 md:inline-flex md:-translate-x-1/2">
+          <span>Thịnh Yến Hợp Bích · Trung Tâm Sự Kiện</span>
         </div>
 
-        <button
-          type="button"
-          onClick={handleLogout}
-          className="pointer-events-auto inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#e9c27a]/35 bg-[#071b18]/80 px-3.5 py-1.5 text-xs font-semibold tracking-wider text-[#fbefd2]/90 backdrop-blur-md transition hover:border-[#d9452b]/75 hover:bg-[#7e1810]/65 hover:text-[#ffe9b0]"
-        >
-          <LogOut className="h-3.5 w-3.5 text-[#e9c27a]" />
-          <span>Đăng xuất</span>
-        </button>
+        {isAuthenticated && (
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="pointer-events-auto inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#e9c27a]/35 bg-[#071b18]/80 px-3.5 py-1.5 text-xs font-semibold tracking-wider text-[#fbefd2]/90 backdrop-blur-md transition hover:border-[#d9452b]/75 hover:bg-[#7e1810]/65 hover:text-[#ffe9b0]"
+          >
+            <LogOut className="h-3.5 w-3.5 text-[#e9c27a]" />
+            <span>Đăng xuất</span>
+          </button>
+        )}
       </div>
 
       {/* Exact 50/50 full-page split grid */}
@@ -433,7 +225,7 @@ export default function Admin() {
               Rút Thăm
             </h2>
             <p className="mt-2.5 max-w-sm text-xs leading-relaxed text-[#fbefd2]/75 sm:text-sm">
-              Gacha Banner TFT &amp; Xả Quà Giveaway — Điều khiển rút thăm trực tiếp.
+              Gacha Banner TFT &amp; Xả Quà Giveaway — Theo dõi &amp; rút thăm trực tiếp.
             </p>
 
             <span
